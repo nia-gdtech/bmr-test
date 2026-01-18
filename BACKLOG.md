@@ -17,6 +17,7 @@
 - Internationalization/localization strategy
 
 ## Done
+- 2026-01-19 Upgrade Prisma to v7 config + fix npm audit (hono override)
 - 2026-01-12 Implement Sales flow (new sale, sales list, invoice list) + invoice numbering
 - 2026-01-12 Implement Employees CRUD (list/search/create/detail/edit)
 - 2026-01-12 Implement Customers Counseling edit flow (edit page + update action)

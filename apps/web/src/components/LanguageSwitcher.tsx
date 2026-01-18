@@ -1,0 +1,46 @@
+"use client";
+
+import { useTransition } from "react";
+
+import { setLanguage } from "@/app/(app)/actions";
+import type { Locale } from "@/lib/i18n";
+
+const options: Array<{ value: Locale; label: string }> = [
+  { value: "id", label: "ID" },
+  { value: "en", label: "EN" },
+  { value: "jp", label: "JP" },
+];
+
+export function LanguageSwitcher({
+  locale,
+  label,
+}: {
+  locale: Locale;
+  label: string;
+}) {
+  const [isPending, startTransition] = useTransition();
+
+  return (
+    <label className="flex items-center gap-2 text-sm text-zinc-700">
+      <span className="hidden sm:inline">{label}</span>
+      <select
+        className="rounded-md border border-zinc-700 bg-zinc-900 px-2 py-1 text-zinc-100 outline-none focus:ring-2 focus:ring-zinc-500 disabled:opacity-60"
+        value={locale}
+        disabled={isPending}
+        onChange={(e) => {
+          const next = e.target.value as Locale;
+          startTransition(async () => {
+            await setLanguage(next);
+          });
+        }}
+        aria-label={label}
+      >
+        {options.map((opt) => (
+          <option key={opt.value} value={opt.value}>
+            {opt.label}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}

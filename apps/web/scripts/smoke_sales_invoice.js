@@ -59,7 +59,13 @@ function redactDatabaseUrl(url) {
   }
 
   const { PrismaClient } = await import("@prisma/client");
-  const prisma = new PrismaClient();
+  const { PrismaPg } = await import("@prisma/adapter-pg");
+  const { Pool } = await import("pg");
+
+  const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+  const prisma = new PrismaClient({
+    adapter: new PrismaPg(pool),
+  });
   const issuedAt = new Date();
   const day = dayKey(issuedAt);
 

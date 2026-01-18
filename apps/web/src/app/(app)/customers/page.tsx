@@ -1,12 +1,14 @@
 import { PageTitle } from "@/components/PageTitle";
 import { prisma } from "@/lib/db";
 import Link from "next/link";
+import { getLocale, t } from "@/lib/i18n";
 
 export default async function CustomersPage({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const locale = await getLocale();
   const sp = await searchParams;
   const q = typeof sp.q === "string" ? sp.q.trim() : "";
 
@@ -33,8 +35,8 @@ export default async function CustomersPage({
   return (
     <div>
       <PageTitle
-        title="Customers"
-        description="Customer list with search & filter. Includes access to assessments and print forms."
+        title={t(locale, "page.members.title")}
+        description={t(locale, "page.members.desc")}
       />
 
       <div className="rounded-lg border border-zinc-200 bg-white p-4">
@@ -43,13 +45,13 @@ export default async function CustomersPage({
             href="/customers/new"
             className="rounded-md bg-zinc-900 px-3 py-2 text-sm font-medium text-white"
           >
-            New Customer
+            {t(locale, "members.new")}
           </Link>
           <Link
             href="/customers/assessments"
             className="rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm"
           >
-            Assessment History
+            {t(locale, "members.assessments")}
           </Link>
         </div>
 
@@ -57,14 +59,14 @@ export default async function CustomersPage({
           <input
             name="q"
             defaultValue={q}
-            placeholder="Search by name"
+            placeholder={t(locale, "members.searchPlaceholder")}
             className="w-full rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm"
           />
           <button
             type="submit"
             className="rounded-md border border-zinc-200 bg-white px-4 py-2 text-sm"
           >
-            Search
+            {t(locale, "common.search")}
           </button>
         </form>
 
@@ -82,7 +84,7 @@ export default async function CustomersPage({
               {customers.length === 0 ? (
                 <tr>
                   <td colSpan={4} className="py-6 text-sm text-zinc-600">
-                    No customers found.
+                    {t(locale, "members.empty")}
                   </td>
                 </tr>
               ) : (

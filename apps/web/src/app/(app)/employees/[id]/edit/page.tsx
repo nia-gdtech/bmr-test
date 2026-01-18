@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import Link from "next/link";
 import { updateEmployeeAction } from "@/app/(app)/employees/actions";
 import { isoDateToInput } from "@/app/(app)/customers/_shared/counseling";
+import { getLocale, t } from "@/lib/i18n";
 
 export default async function EditEmployeePage({
   params,
@@ -11,6 +12,7 @@ export default async function EditEmployeePage({
   params: Promise<{ id: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const locale = await getLocale();
   const { id } = await params;
   const sp = await searchParams;
   const error = typeof sp.error === "string" ? sp.error : null;
@@ -22,12 +24,12 @@ export default async function EditEmployeePage({
   if (!employee) {
     return (
       <div>
-        <PageTitle title="Edit Employee" description="Not found." />
+        <PageTitle title={t(locale, "page.staffEdit.title")} description="Not found." />
         <Link
           href="/employees"
           className="rounded-md border border-zinc-200 bg-white px-4 py-2 text-sm"
         >
-          Back to Employees
+          Back to Staff
         </Link>
       </div>
     );
@@ -42,7 +44,10 @@ export default async function EditEmployeePage({
 
   return (
     <div>
-      <PageTitle title="Edit Employee" description="Update employee details." />
+      <PageTitle
+        title={t(locale, "page.staffEdit.title")}
+        description={t(locale, "page.staffEdit.desc")}
+      />
 
       {error ? (
         <div className="mb-4 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-900">

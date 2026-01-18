@@ -2,6 +2,7 @@ import { PageTitle } from "@/components/PageTitle";
 import { prisma } from "@/lib/db";
 import { getRole } from "@/lib/auth";
 import Link from "next/link";
+import { getLocale, t } from "@/lib/i18n";
 
 export default async function EmployeesPage({
   searchParams,
@@ -13,6 +14,7 @@ export default async function EmployeesPage({
 
   const role = await getRole();
   const canCreate = role === "admin";
+  const locale = await getLocale();
 
   const employees = await prisma.employee.findMany({
     where: q
@@ -42,8 +44,8 @@ export default async function EmployeesPage({
   return (
     <div>
       <PageTitle
-        title="Employees"
-        description="Employee list with search. Admin can manage staff; Management can view."
+        title={t(locale, "page.staff.title")}
+        description={t(locale, "page.staff.desc")}
       />
 
       <div className="rounded-lg border border-zinc-200 bg-white p-4">
@@ -53,7 +55,7 @@ export default async function EmployeesPage({
               href="/employees/new"
               className="rounded-md bg-zinc-900 px-3 py-2 text-sm font-medium text-white"
             >
-              Add Employee
+              {t(locale, "staff.add")}
             </Link>
           ) : null}
         </div>
@@ -62,14 +64,14 @@ export default async function EmployeesPage({
           <input
             name="q"
             defaultValue={q}
-            placeholder="Search by name, email, phone, role"
+            placeholder={t(locale, "staff.searchPlaceholder")}
             className="w-full rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm"
           />
           <button
             type="submit"
             className="rounded-md border border-zinc-200 bg-white px-4 py-2 text-sm"
           >
-            Search
+            {t(locale, "common.search")}
           </button>
         </form>
 
@@ -89,7 +91,7 @@ export default async function EmployeesPage({
               {employees.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="py-6 text-sm text-zinc-600">
-                    No employees found.
+                    {t(locale, "staff.empty")}
                   </td>
                 </tr>
               ) : (

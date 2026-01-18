@@ -1,20 +1,22 @@
 import { PageTitle } from "@/components/PageTitle";
 import Link from "next/link";
 import { createCustomerCounselingAction } from "./actions";
+import { getLocale, t } from "@/lib/i18n";
 
 export default async function NewCustomerPage({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const locale = await getLocale();
   const sp = await searchParams;
   const error = typeof sp.error === "string" ? sp.error : null;
 
   return (
     <div>
       <PageTitle
-        title="New Customer"
-        description="Create customer profile and store counseling data (CS/Admin)."
+        title={t(locale, "page.memberNew.title")}
+        description={t(locale, "page.memberNew.desc")}
       />
 
       {error ? (
@@ -45,7 +47,7 @@ export default async function NewCustomerPage({
               name="fullName"
               required
               className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
-              placeholder="Customer name"
+              placeholder="Member name"
             />
           </label>
 
@@ -231,7 +233,7 @@ export default async function NewCustomerPage({
             type="submit"
             className="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white"
           >
-            Save Customer
+            Save Member
           </button>
           <Link
             href="/customers"

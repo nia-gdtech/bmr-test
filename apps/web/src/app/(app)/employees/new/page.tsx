@@ -2,12 +2,14 @@ import { PageTitle } from "@/components/PageTitle";
 import { prisma } from "@/lib/db";
 import Link from "next/link";
 import { createEmployeeAction } from "@/app/(app)/employees/actions";
+import { getLocale, t } from "@/lib/i18n";
 
 export default async function NewEmployeePage({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const locale = await getLocale();
   const sp = await searchParams;
   const error = typeof sp.error === "string" ? sp.error : null;
 
@@ -21,8 +23,8 @@ export default async function NewEmployeePage({
   return (
     <div>
       <PageTitle
-        title="Add Employee"
-        description="Employee input form (identity, contact, legal, emergency, finance) per System Specification."
+        title={t(locale, "page.staffNew.title")}
+        description={t(locale, "page.staffNew.desc")}
       />
 
       {error ? (

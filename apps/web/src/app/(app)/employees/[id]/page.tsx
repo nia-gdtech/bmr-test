@@ -2,12 +2,14 @@ import { PageTitle } from "@/components/PageTitle";
 import { prisma } from "@/lib/db";
 import { getRole } from "@/lib/auth";
 import Link from "next/link";
+import { getLocale, t } from "@/lib/i18n";
 
 export default async function EmployeeDetailPage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
+  const locale = await getLocale();
   const { id } = await params;
 
   const employee = await prisma.employee.findUnique({
@@ -18,12 +20,12 @@ export default async function EmployeeDetailPage({
   if (!employee) {
     return (
       <div>
-        <PageTitle title="Employee" description="Not found." />
+        <PageTitle title={t(locale, "page.staff.title")} description="Not found." />
         <Link
           href="/employees"
           className="rounded-md border border-zinc-200 bg-white px-4 py-2 text-sm"
         >
-          Back to Employees
+          Back to Staff
         </Link>
       </div>
     );
@@ -36,7 +38,7 @@ export default async function EmployeeDetailPage({
     <div>
       <PageTitle
         title={employee.name}
-        description="Employee profile and details."
+        description={t(locale, "page.staffDetail.desc")}
       />
 
       <div className="grid gap-4 md:grid-cols-2">

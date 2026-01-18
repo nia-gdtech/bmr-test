@@ -21,12 +21,12 @@ export default async function CustomerDetailPage({
   if (!customer) {
     return (
       <div>
-        <PageTitle title="Customer" description="Not found." />
+        <PageTitle title="Member" description="Not found." />
         <Link
           href="/customers"
           className="rounded-md border border-zinc-200 bg-white px-4 py-2 text-sm"
         >
-          Back to Customers
+          Back to Members
         </Link>
       </div>
     );
@@ -36,7 +36,7 @@ export default async function CustomerDetailPage({
     <div>
       <PageTitle
         title={customer.fullName}
-        description="Customer profile and counseling data."
+        description="Member profile and counseling data."
       />
 
       <div className="grid gap-4 md:grid-cols-2">

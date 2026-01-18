@@ -6,6 +6,7 @@ import {
   coerceCounselingPayload,
   isoDateToInput,
 } from "@/app/(app)/customers/_shared/counseling";
+import { getLocale, t } from "@/lib/i18n";
 
 export default async function EditCustomerCounselingPage({
   params,
@@ -14,6 +15,7 @@ export default async function EditCustomerCounselingPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const locale = await getLocale();
   const { id } = await params;
   const sp = await searchParams;
   const error = typeof sp.error === "string" ? sp.error : null;
@@ -26,12 +28,12 @@ export default async function EditCustomerCounselingPage({
   if (!customer) {
     return (
       <div>
-        <PageTitle title="Edit Customer" description="Not found." />
+        <PageTitle title="Edit Member" description="Not found." />
         <Link
           href="/customers"
           className="rounded-md border border-zinc-200 bg-white px-4 py-2 text-sm"
         >
-          Back to Customers
+          Back to Members
         </Link>
       </div>
     );
@@ -57,8 +59,8 @@ export default async function EditCustomerCounselingPage({
   return (
     <div>
       <PageTitle
-        title="Edit Counseling"
-        description="Update customer profile and counseling data."
+        title={t(locale, "page.counselingEdit.title")}
+        description={t(locale, "page.counselingEdit.desc")}
       />
 
       {error ? (
@@ -91,7 +93,7 @@ export default async function EditCustomerCounselingPage({
               required
               defaultValue={customer.fullName}
               className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
-              placeholder="Customer name"
+              placeholder="Member name"
             />
           </label>
 

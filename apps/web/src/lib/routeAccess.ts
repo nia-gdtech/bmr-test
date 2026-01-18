@@ -24,6 +24,14 @@ const accessRules: Array<{ prefix: string; roles: Role[] }> = [
 
   { prefix: "/reports", roles: ["admin", "management"] },
 
+  // Management focus pages
+  { prefix: "/kpi", roles: ["admin", "management"] },
+  { prefix: "/scheduling", roles: ["admin", "management"] },
+
+  // Settings (admin-only) with a management exception for branch list.
+  // Keep this rule before the generic /settings rule.
+  { prefix: "/settings/branches", roles: ["admin", "management"] },
+
   { prefix: "/settings", roles: ["admin"] },
 ];
 

@@ -4,10 +4,10 @@
 This document defines the intended system architecture, technology stack, user experience (UX) direction, data pipelines, and key design decisions.
 
 ## Current Status
-- Repository initialized: in progress
+- Repository initialized: yes
 - Web application scaffold: Next.js (apps/web)
 - Local database: Postgres via docker-compose
-- Business modules: not implemented
+- Business modules: partially implemented (Members, Staff, Sales)
 
 ## Scope
 - Project name: BeMore
@@ -21,9 +21,9 @@ This document defines the intended system architecture, technology stack, user e
 
 ## Roles & Access Control (RBAC)
 - Admin: Full access all modules
-- CS: Customer, Assessment (view), Sales, Invoice
-- Trainer: Customer (view), Assessment (create)
-- Management: Dashboard & Reports (read only)
+- CS: Members, Assessment (view), Sales, Invoice
+- Trainer: Members (view), Assessment (create)
+- Management: Dashboard, Reports, KPI, Scheduling (read only)
 
 RBAC is mandatory and enforced both in the UI and on the server.
 
@@ -56,27 +56,31 @@ RBAC is mandatory and enforced both in the UI and on the server.
 - Analytics/Reporting
 	- Dashboard summary cards (e.g., total customers, employees, sales)
 	- Charts (e.g., new customers over time)
-	- Reports: customer report and sales report (read-only for Management)
+	- Reports: member report and sales report (read-only for Management)
 
 ## UX Direction
 - Target platform: Web application
 
 ### Navigation Structure (planned)
 - Dashboard
-- Customers
-	- Customer List
-	- New Customer
+
+- Members
+	- Member List
+	- New Member
 	- Assessment History
-- Employees
-	- Employee List
-	- Add Employee
+
+- Staff
+	- Staff List
+	- Add Staff
 - Sales
 	- New Sale
 	- Sales List
 	- Invoice List
 - Reports
-	- Customer Report
+	- Member Report
 	- Sales Report
+- KPI (Management focus)
+- Scheduling (Management focus)
 - Settings
 	- Branch (master data)
 	- Package & Price (master data)
@@ -90,20 +94,28 @@ RBAC is mandatory and enforced both in the UI and on the server.
 	- User prints counseling/assessment PDF from saved data
 
 - Selling & invoice
-	- CS creates new sale: select customer, branch, package, apply discount
+	- CS creates new sale: select member, branch, package, apply discount
 	- System calculates final price, saves sale, generates invoice number and invoice PDF
 
 - Employee management
-	- Admin adds employee (identity, contact, legal, emergency, finance)
+	- Admin adds staff (identity, contact, legal, emergency, finance)
 	- Dashboard includes staff summary for management
 
 ## Configuration & Environments
 ### Local development
 - Database: docker-compose Postgres
-	- host: localhost:5432
+	- host: localhost:5433
 	- database: bemore
 	- user: bemore
 	- password: bemore
+
+### Prisma
+- Prisma ORM v7 uses prisma.config.ts to configure the database connection URL.
+- schema.prisma defines datasource provider but does not include a url field.
+
+### Language (i18n)
+- UI language can be switched between JP/ID/EN.
+- Preference is stored in the `bemore_lang` cookie.
 
 ### Staging/Production
 - TBD (deployment approach not yet defined)

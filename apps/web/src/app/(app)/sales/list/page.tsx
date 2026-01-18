@@ -1,12 +1,14 @@
 import { PageTitle } from "@/components/PageTitle";
 import { prisma } from "@/lib/db";
 import Link from "next/link";
+import { getLocale, t } from "@/lib/i18n";
 
 export default async function SalesListPage({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const locale = await getLocale();
   const sp = await searchParams;
   const q = typeof sp.q === "string" ? sp.q.trim() : "";
 
@@ -42,8 +44,8 @@ export default async function SalesListPage({
   return (
     <div>
       <PageTitle
-        title="Sales List"
-        description="Filterable sales history table (per System Specification)."
+        title={t(locale, "page.salesList.title")}
+        description={t(locale, "page.salesList.desc")}
       />
 
       <div className="rounded-lg border border-zinc-200 bg-white p-4">
@@ -52,13 +54,13 @@ export default async function SalesListPage({
             href="/sales/new"
             className="rounded-md bg-zinc-900 px-3 py-2 text-sm font-medium text-white"
           >
-            New Sale
+            {t(locale, "sales.new")}
           </Link>
           <Link
             href="/sales/invoices"
             className="rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm"
           >
-            Invoice List
+            {t(locale, "sales.invoices")}
           </Link>
         </div>
 
@@ -66,14 +68,14 @@ export default async function SalesListPage({
           <input
             name="q"
             defaultValue={q}
-            placeholder="Search customer or invoice number"
+            placeholder={t(locale, "sales.searchPlaceholder")}
             className="w-full rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm"
           />
           <button
             type="submit"
             className="rounded-md border border-zinc-200 bg-white px-4 py-2 text-sm"
           >
-            Search
+            {t(locale, "common.search")}
           </button>
         </form>
 
@@ -81,19 +83,31 @@ export default async function SalesListPage({
           <table className="w-full border-separate border-spacing-0">
             <thead>
               <tr className="text-left text-xs text-zinc-600">
-                <th className="border-b border-zinc-200 pb-2">Invoice</th>
-                <th className="border-b border-zinc-200 pb-2">Date</th>
-                <th className="border-b border-zinc-200 pb-2">Customer</th>
-                <th className="border-b border-zinc-200 pb-2">Branch</th>
-                <th className="border-b border-zinc-200 pb-2">Package</th>
-                <th className="border-b border-zinc-200 pb-2">Final Price</th>
+                <th className="border-b border-zinc-200 pb-2">
+                  {t(locale, "table.invoice")}
+                </th>
+                <th className="border-b border-zinc-200 pb-2">
+                  {t(locale, "table.date")}
+                </th>
+                <th className="border-b border-zinc-200 pb-2">
+                  {t(locale, "table.member")}
+                </th>
+                <th className="border-b border-zinc-200 pb-2">
+                  {t(locale, "table.branch")}
+                </th>
+                <th className="border-b border-zinc-200 pb-2">
+                  {t(locale, "table.package")}
+                </th>
+                <th className="border-b border-zinc-200 pb-2">
+                  {t(locale, "table.finalPrice")}
+                </th>
               </tr>
             </thead>
             <tbody>
               {sales.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="py-6 text-sm text-zinc-600">
-                    No sales found.
+                    {t(locale, "sales.empty")}
                   </td>
                 </tr>
               ) : (

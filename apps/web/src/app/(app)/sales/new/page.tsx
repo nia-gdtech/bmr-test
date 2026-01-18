@@ -3,6 +3,9 @@ import { prisma } from "@/lib/db";
 import Link from "next/link";
 import { createSaleAction } from "@/app/(app)/sales/actions";
 import { isoDateToInput } from "@/app/(app)/customers/_shared/counseling";
+import { getRole } from "@/lib/auth";
+import { isAllowed } from "@/lib/routeAccess";
+import { getLocale, t } from "@/lib/i18n";
 
 export default async function NewSalePage({
   searchParams,
@@ -11,6 +14,9 @@ export default async function NewSalePage({
 }) {
   const sp = await searchParams;
   const error = typeof sp.error === "string" ? sp.error : null;
+
+  const role = await getRole();
+  const locale = await getLocale();
 
   const [branches, packages, customers] = await Promise.all([
     prisma.branch.findMany({
@@ -38,8 +44,8 @@ export default async function NewSalePage({
   return (
     <div>
       <PageTitle
-        title="New Sale"
-        description="Select customer, branch, package; apply discount; system generates invoice number + PDF."
+        title={t(locale, "page.salesNew.title")}
+        description={t(locale, "page.salesNew.desc")}
       />
 
       {error ? (
@@ -54,27 +60,33 @@ export default async function NewSalePage({
         <div className="rounded-lg border border-zinc-200 bg-white p-4 text-sm text-zinc-700">
           <div className="font-medium text-zinc-900">Missing prerequisites</div>
           <p className="mt-2 text-sm text-zinc-600">
-            Sales require at least one Branch, Package, and Customer.
+            Sales require at least one Branch, Package, and Member.
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
-            <Link
-              href="/settings/branches"
-              className="rounded-md border border-zinc-200 bg-white px-4 py-2 text-sm"
-            >
-              Manage Branches
-            </Link>
-            <Link
-              href="/settings/packages"
-              className="rounded-md border border-zinc-200 bg-white px-4 py-2 text-sm"
-            >
-              Manage Packages
-            </Link>
-            <Link
-              href="/customers/new"
-              className="rounded-md border border-zinc-200 bg-white px-4 py-2 text-sm"
-            >
-              Add Customer
-            </Link>
+            {role && isAllowed("/settings/branches", role) ? (
+              <Link
+                href="/settings/branches"
+                className="rounded-md border border-zinc-200 bg-white px-4 py-2 text-sm"
+              >
+                Manage Branches
+              </Link>
+            ) : null}
+            {role && isAllowed("/settings/packages", role) ? (
+              <Link
+                href="/settings/packages"
+                className="rounded-md border border-zinc-200 bg-white px-4 py-2 text-sm"
+              >
+                Manage Packages
+              </Link>
+            ) : null}
+            {role && isAllowed("/customers/new", role) ? (
+              <Link
+                href="/customers/new"
+                className="rounded-md border border-zinc-200 bg-white px-4 py-2 text-sm"
+              >
+                Add Member
+              </Link>
+            ) : null}
             <Link
               href="/sales"
               className="rounded-md border border-zinc-200 bg-white px-4 py-2 text-sm"
@@ -102,7 +114,7 @@ export default async function NewSalePage({
             <div />
 
             <label className="block">
-              <span className="text-sm font-medium">Customer *</span>
+              <span className="text-sm font-medium">Member *</span>
               <select
                 name="customerId"
                 required

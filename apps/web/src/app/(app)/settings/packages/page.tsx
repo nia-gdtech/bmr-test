@@ -1,12 +1,14 @@
 import { PageTitle } from "@/components/PageTitle";
 import { prisma } from "@/lib/db";
 import { createPackageAction } from "@/app/(app)/settings/packages/actions";
+import { getLocale, t } from "@/lib/i18n";
 
 export default async function PackageSettingsPage({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const locale = await getLocale();
   const sp = await searchParams;
   const error = typeof sp.error === "string" ? sp.error : null;
 
@@ -18,7 +20,10 @@ export default async function PackageSettingsPage({
 
   return (
     <div>
-      <PageTitle title="Package & Price" description="Package master data." />
+      <PageTitle
+        title={t(locale, "page.packages.title")}
+        description={t(locale, "page.packages.desc")}
+      />
 
       {error ? (
         <div className="mb-4 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-900">

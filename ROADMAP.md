@@ -24,5 +24,5 @@ High-level milestones, phase goals, and timeline targets.
 - Deployment and release checklist
 
 ## Risks / Blockers
-- Requirements not yet defined.
-- Technology stack not yet selected.
+- Requirements still evolving (some modules are NDA or TBD).
+- Core technology stack selected and scaffolded (Next.js + Postgres + Prisma).

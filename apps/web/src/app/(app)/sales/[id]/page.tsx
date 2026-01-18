@@ -1,12 +1,14 @@
 import { PageTitle } from "@/components/PageTitle";
 import { prisma } from "@/lib/db";
 import Link from "next/link";
+import { getLocale, t } from "@/lib/i18n";
 
 export default async function SaleDetailPage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
+  const locale = await getLocale();
   const { id } = await params;
 
   const sale = await prisma.sale.findUnique({
@@ -22,7 +24,7 @@ export default async function SaleDetailPage({
   if (!sale) {
     return (
       <div>
-        <PageTitle title="Sale" description="Not found." />
+        <PageTitle title={t(locale, "page.sale.title")} description="Not found." />
         <Link
           href="/sales/list"
           className="rounded-md border border-zinc-200 bg-white px-4 py-2 text-sm"
@@ -37,7 +39,7 @@ export default async function SaleDetailPage({
     <div>
       <PageTitle
         title={sale.invoice?.number ?? "Sale"}
-        description="Sale details and invoice (PDF TBD)."
+        description={t(locale, "page.sale.desc")}
       />
 
       <div className="grid gap-4 md:grid-cols-2">
@@ -49,7 +51,7 @@ export default async function SaleDetailPage({
               {new Date(sale.date).toLocaleDateString()}
             </dd>
 
-            <dt className="col-span-1 text-zinc-600">Customer</dt>
+            <dt className="col-span-1 text-zinc-600">Member</dt>
             <dd className="col-span-2 text-zinc-900">
               <Link
                 href={`/customers/${sale.customerId}`}

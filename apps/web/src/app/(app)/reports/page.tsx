@@ -1,11 +1,14 @@
 import { PageTitle } from "@/components/PageTitle";
+import { getLocale, t } from "@/lib/i18n";
 
-export default function ReportsPage() {
+export default async function ReportsPage() {
+  const locale = await getLocale();
+
   return (
     <div>
       <PageTitle
-        title="Reports"
-        description="Read-only analytics for Management; includes customer and sales reports."
+        title={t(locale, "page.reports.title")}
+        description={t(locale, "page.reports.desc")}
       />
 
       <div className="rounded-lg border border-zinc-200 bg-white p-4">
@@ -14,13 +17,13 @@ export default function ReportsPage() {
             href="/reports/customers"
             className="rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm"
           >
-            Customer Report
+            {t(locale, "page.reportMembers.title")}
           </a>
           <a
             href="/reports/sales"
             className="rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm"
           >
-            Sales Report
+            {t(locale, "page.reportSales.title")}
           </a>
         </div>
         <div className="mt-4 text-sm text-zinc-600">

@@ -1,5 +1,13 @@
 # Dev Log
 
+## 2026-01-19
+- Upgraded Prisma to v7 (apps/web) and regenerated Prisma Client.
+- Migrated datasource URL configuration to prisma.config.ts (Prisma v7 style) and removed url from schema.prisma.
+- Updated Prisma Client initialization to pass datasourceUrl from DATABASE_URL.
+- Updated seed/smoke scripts to load dotenv and pass datasourceUrl consistently.
+- Resolved npm audit vulnerabilities by adding an npm override for hono and re-installing dependencies.
+- Verified: prisma generate and eslint lint pass.
+
 ## 2026-01-12
  - Implemented Sales flow: new sale form, sales list, invoice list, and sale detail page.
 - Added default Branch seeding (PIK, Kelapa Gading, Pondok Indah) via Prisma seed.
