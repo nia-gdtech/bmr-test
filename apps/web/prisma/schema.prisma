@@ -1,0 +1,201 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum RoleName {
+  admin
+  cs
+  trainer
+  management
+}
+
+enum RecordStatus {
+  active
+  inactive
+}
+
+enum PackageType {
+  voucher
+  package
+}
+
+enum PaymentStatus {
+  paid
+}
+
+model User {
+  id        String     @id @default(cuid())
+  email     String?    @unique
+  name      String?
+  status    RecordStatus @default(active)
+  roles     UserRole[]
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+}
+
+model UserRole {
+  id     String   @id @default(cuid())
+  userId String
+  role   RoleName
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, role])
+}
+
+model Branch {
+  id        String       @id @default(cuid())
+  name      String       @unique
+  status    RecordStatus @default(active)
+  employees Employee[]
+  customers Customer[]
+  sales     Sale[]
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+}
+
+model Employee {
+  id          String       @id @default(cuid())
+  name        String
+  branchId    String
+  roleLabel   String
+  status      RecordStatus @default(active)
+  address     String?
+  phone       String?
+  email       String?      @unique
+  ktp         String?
+  npwp        String?
+  birthDate   DateTime?
+  emergencyName  String?
+  emergencyPhone String?
+  bankAccountNumber String?
+  bankName         String?
+
+  branch    Branch   @relation(fields: [branchId], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Customer {
+  id           String       @id @default(cuid())
+  fullName     String
+  phone        String?
+  email        String?
+  dateOfBirth  DateTime?
+  gender       String?
+  address      String?
+  branchId     String?
+  status       RecordStatus @default(active)
+
+  branch       Branch?      @relation(fields: [branchId], references: [id])
+  counseling   CounselingResponse?
+  assessments  Assessment[]
+  sales        Sale[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([fullName])
+}
+
+model CounselingResponse {
+  id         String   @id @default(cuid())
+  customerId String   @unique
+  payload    Json
+
+  customer  Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Assessment {
+  id         String   @id @default(cuid())
+  customerId String
+  trainerId  String?
+  notes      String?
+
+  customer Customer       @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  items    AssessmentItem[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([customerId])
+}
+
+model AssessmentItem {
+  id           String  @id @default(cuid())
+  assessmentId String
+  category     String
+  testName     String
+  side         String?
+  gradeRef     String?
+  score        Int?
+
+  assessment Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+
+  @@index([assessmentId])
+}
+
+model Package {
+  id        String      @id @default(cuid())
+  name      String      @unique
+  type      PackageType
+  basePrice Int
+  status    RecordStatus @default(active)
+
+  sales Sale[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Sale {
+  id            String        @id @default(cuid())
+  date          DateTime
+  branchId      String
+  customerId    String
+  packageId     String
+  basePrice     Int
+  discount      Int?          // store as absolute amount for now
+  finalPrice    Int
+  paymentStatus PaymentStatus @default(paid)
+  paymentMethod String?
+  notes         String?
+
+  branch   Branch   @relation(fields: [branchId], references: [id])
+  customer Customer @relation(fields: [customerId], references: [id])
+  package  Package  @relation(fields: [packageId], references: [id])
+  invoice  Invoice?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([date])
+  @@index([branchId])
+  @@index([customerId])
+}
+
+model Invoice {
+  id        String   @id @default(cuid())
+  saleId    String   @unique
+  number    String   @unique
+  issuedAt  DateTime @default(now())
+
+  sale      Sale     @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model InvoiceCounter {
+  // YYYYMMDD
+  day       String   @id
+  // Next sequence number to allocate (1-based); we store the next value to avoid gaps on creation.
+  next      Int      @default(1)
+  updatedAt DateTime @updatedAt
+}

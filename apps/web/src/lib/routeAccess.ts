@@ -1,0 +1,50 @@
+import type { Role } from "@/lib/roles";
+
+export const publicPaths = ["/login", "/forbidden"] as const;
+
+export function isPublicPath(pathname: string): boolean {
+  return publicPaths.some(
+    (p) => pathname === p || pathname.startsWith(`${p}/`),
+  );
+}
+
+// Prefix-based access control. Keep this small and explicit.
+const accessRules: Array<{ prefix: string; roles: Role[] }> = [
+  { prefix: "/dashboard", roles: ["admin", "cs", "trainer", "management"] },
+
+  // Customers
+  { prefix: "/customers/new", roles: ["admin", "cs"] },
+  { prefix: "/customers", roles: ["admin", "cs", "trainer"] },
+
+  // Employees
+  { prefix: "/employees/new", roles: ["admin"] },
+  { prefix: "/employees", roles: ["admin", "management"] },
+
+  { prefix: "/sales", roles: ["admin", "cs"] },
+
+  { prefix: "/reports", roles: ["admin", "management"] },
+
+  { prefix: "/settings", roles: ["admin"] },
+];
+
+export function isAllowed(pathname: string, role: Role): boolean {
+  // Special-case dynamic routes that can't be expressed via prefix-only rules.
+  // Example: /customers/:id/edit should be restricted to Admin/CS.
+  if (pathname.startsWith("/customers/") && pathname.endsWith("/edit")) {
+    return role === "admin" || role === "cs";
+  }
+
+  // Example: /employees/:id/edit should be restricted to Admin.
+  if (pathname.startsWith("/employees/") && pathname.endsWith("/edit")) {
+    return role === "admin";
+  }
+
+  const rule = accessRules.find(
+    (r) => pathname === r.prefix || pathname.startsWith(`${r.prefix}/`),
+  );
+  if (!rule) {
+    // default allow for unknown app routes (can be tightened later)
+    return true;
+  }
+  return rule.roles.includes(role);
+}
