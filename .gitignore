@@ -4,10 +4,30 @@ Thumbs.db
 Desktop.ini
 .vscode/
 
+# JetBrains
+.idea/
+
+# Env files (prevent accidental secret commits)
+.env*
+!.env.example
+!.env.template
+
 # Python
 .venv/
 __pycache__/
 *.pyc
+
+# Node / Next.js (monorepo-wide safety)
+**/node_modules/
+**/.next/
+**/out/
+**/build/
+**/dist/
+**/.turbo/
+**/.cache/
+**/.swc/
+**/.eslintcache
+**/.pnpm-store/
 
 # Logs
 *.log
