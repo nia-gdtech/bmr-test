@@ -26,6 +26,12 @@ export default async function SettingsPage() {
             {t(locale, "settings.packages")}
           </a>
           <a
+            href="/settings/promos"
+            className="rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm"
+          >
+            Promo / Discount
+          </a>
+          <a
             href="/settings/users"
             className="rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm"
           >

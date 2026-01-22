@@ -125,10 +125,12 @@ export default async function SaleDetailPage({
               Invoice List
             </Link>
             <a
-              href="#"
+              href={`/api/sales/${sale.id}/invoice/pdf`}
+              target="_blank"
+              rel="noreferrer"
               className="rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm"
             >
-              Print PDF (TBD)
+              Print PDF
             </a>
           </div>
         </div>

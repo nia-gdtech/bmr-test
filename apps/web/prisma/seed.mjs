@@ -98,6 +98,27 @@ const PACKAGES = [
   },
 ];
 
+const PROMOS = [
+  {
+    name: "Demo Promo 10%",
+    type: "percent",
+    value: 10,
+    status: "active",
+  },
+  {
+    name: "Demo Promo 100rb",
+    type: "amount",
+    value: 100_000,
+    status: "active",
+  },
+  {
+    name: "Demo Promo Expired",
+    type: "percent",
+    value: 15,
+    status: "inactive",
+  },
+];
+
 const BRANCHES = ["PIK", "Kelapa Gading", "Pondok Indah"];
 const DEMO_TAG = "Demo";
 const CUSTOMER_COUNT_PER_BRANCH = 8;
@@ -186,11 +207,110 @@ function randomDateWithin(daysBack) {
   return new Date(now - offset);
 }
 
+function addMonths(date, months) {
+  const d = new Date(date);
+  d.setMonth(d.getMonth() + months);
+  return d;
+}
+
+function parseTotalSessionsFromPackageName(name) {
+  const match = name.match(/(\d+)\s*x\s*kunjungan/i);
+  if (match) return Number(match[1]);
+  if (/\b1x\b/i.test(name)) return 1;
+  return null;
+}
+
+function parseMonthsFromPackageName(name) {
+  const match = name.match(/\((\d+)\s*bulan\)/i);
+  if (match) return Number(match[1]);
+  return null;
+}
+
+async function recomputeCustomerGlobalStatus(tx, customerId) {
+  const now = new Date();
+
+  await tx.customerPass.updateMany({
+    where: {
+      customerId,
+      status: "active",
+      expiresAt: { lt: now },
+    },
+    data: { status: "expired" },
+  });
+
+  const activePass = await tx.customerPass.findFirst({
+    where: {
+      customerId,
+      status: "active",
+      remainingSessions: { gt: 0 },
+      OR: [{ expiresAt: null }, { expiresAt: { gte: now } }],
+    },
+    select: { id: true },
+  });
+
+  if (activePass) {
+    await tx.customer.update({
+      where: { id: customerId },
+      data: { globalStatus: "memberActive" },
+    });
+    return;
+  }
+
+  const anyNonTrialSale = await tx.sale.findFirst({
+    where: {
+      customerId,
+      NOT: {
+        package: { name: { contains: "Trial" } },
+      },
+    },
+    select: { id: true },
+  });
+
+  if (anyNonTrialSale) {
+    await tx.customer.update({
+      where: { id: customerId },
+      data: { globalStatus: "memberInactive" },
+    });
+    return;
+  }
+
+  const anyTrialPaidSale = await tx.sale.findFirst({
+    where: {
+      customerId,
+      package: { name: { contains: "Trial" } },
+    },
+    select: { id: true },
+  });
+
+  await tx.customer.update({
+    where: { id: customerId },
+    data: { globalStatus: anyTrialPaidSale ? "trialPaid" : "trialFree" },
+  });
+}
+
 function makeEmail(slug) {
   return `demo+${slug}@bemore.local`;
 }
 
 async function main() {
+  // Clean up previous demo scheduling/trial data (idempotent seeding).
+  await prisma.sessionBooking.deleteMany({
+    where: { session: { title: { startsWith: `${DEMO_TAG} ` } } },
+  });
+  await prisma.classSession.deleteMany({
+    where: { title: { startsWith: `${DEMO_TAG} ` } },
+  });
+  await prisma.room.deleteMany({
+    where: { name: { startsWith: `${DEMO_TAG} ` } },
+  });
+  await prisma.trialReservation.deleteMany({
+    where: { fullName: { startsWith: `${DEMO_TAG} ` } },
+  });
+
+  await prisma.memberReservation.deleteMany({
+    where: { customer: { fullName: { startsWith: `${DEMO_TAG} ` } } },
+  });
+
   const existingDemoCustomers = await prisma.customer.findMany({
     where: { fullName: { startsWith: `${DEMO_TAG} ` } },
     select: { id: true },
@@ -281,6 +401,46 @@ async function main() {
     `Seeded packages: ${PACKAGES.length} total (${created} created, ${updated} updated).`,
   );
 
+  let promosCreated = 0;
+  let promosUpdated = 0;
+  const nowForPromo = new Date();
+  const promoValidFrom = addMonths(nowForPromo, -1);
+  const promoValidTo = addMonths(nowForPromo, 1);
+
+  for (const promo of PROMOS) {
+    const existing = await prisma.promo.findUnique({
+      where: { name: promo.name },
+      select: { id: true, type: true, value: true, status: true },
+    });
+
+    await prisma.promo.upsert({
+      where: { name: promo.name },
+      create: {
+        ...promo,
+        validFrom: promo.name.includes("Expired") ? addMonths(nowForPromo, -6) : promoValidFrom,
+        validTo: promo.name.includes("Expired") ? addMonths(nowForPromo, -3) : promoValidTo,
+      },
+      update: {
+        type: promo.type,
+        value: promo.value,
+        status: promo.status,
+      },
+    });
+
+    if (!existing) promosCreated++;
+    else if (
+      existing.type !== promo.type ||
+      existing.value !== promo.value ||
+      existing.status !== promo.status
+    ) {
+      promosUpdated++;
+    }
+  }
+
+  console.log(
+    `Seeded promos: ${PROMOS.length} total (${promosCreated} created, ${promosUpdated} updated).`,
+  );
+
   console.log(
     `Seeded branches: ${BRANCHES.length} total (${branchesCreated} created).`,
   );
@@ -291,6 +451,10 @@ async function main() {
   const packageRows = await prisma.package.findMany({
     where: { status: "active" },
     select: { id: true, name: true, basePrice: true },
+  });
+  const promoRows = await prisma.promo.findMany({
+    where: { status: "active" },
+    select: { id: true, name: true },
   });
 
   const seedTimestamp = Date.now();
@@ -363,8 +527,18 @@ async function main() {
   let counselingCreated = 0;
   let assessmentsCreated = 0;
   let assessmentItemsCreated = 0;
+  let trialReservationsCreated = 0;
+  let membershipsCreated = 0;
+  let roomsCreated = 0;
+  let sessionsCreated = 0;
+  let bookingsCreated = 0;
+  let availabilityCreated = 0;
+
+  // Used later for scheduling + trial reservations.
+  const createdCustomersByBranch = new Map();
 
   for (const branch of branchRows) {
+    createdCustomersByBranch.set(branch.id, []);
     for (let i = 0; i < CUSTOMER_COUNT_PER_BRANCH; i += 1) {
       const first = pick(FIRST_NAMES);
       const last = pick(LAST_NAMES);
@@ -387,6 +561,7 @@ async function main() {
       });
 
       customersCreated++;
+      createdCustomersByBranch.get(branch.id).push(customer);
 
       if (i % 2 === 0) {
         await prisma.counselingResponse.upsert({
@@ -411,7 +586,7 @@ async function main() {
       }
 
       if (i % 3 === 0) {
-        const assessment = await prisma.assessment.create({
+        await prisma.assessment.create({
           data: {
             customerId: customer.id,
             trainerId: null,
@@ -448,24 +623,50 @@ async function main() {
         assessmentItemsCreated += 3;
       }
 
-      const salesToCreate = 1 + Math.floor(Math.random() * MAX_SALES_PER_CUSTOMER);
+      // Create different customer scenarios to cover all status flows.
+      // - i%4==0: trialFree (no sales)
+      // - i%4==1: trialPaid (trial sale only)
+      // - i%4==2: memberActive (non-trial sale + active pass)
+      // - i%4==3: memberInactive (non-trial sale + exhausted pass)
+      const scenario = i % 4;
+
+      const salesToCreate = scenario === 0 ? 0 : 1 + Math.floor(Math.random() * MAX_SALES_PER_CUSTOMER);
+
       for (let s = 0; s < salesToCreate; s += 1) {
-        const pkg = pick(packageRows);
         const date = randomDateWithin(60);
-        const discount = s % 2 === 0 ? 0 : Math.floor(pkg.basePrice * 0.1);
-        const finalPrice = pkg.basePrice - discount;
+
+        let pkg;
+        if (scenario === 1) {
+          pkg = packageRows.find((p) => p.name.includes("Trial")) || pick(packageRows);
+        } else if (scenario === 2 || scenario === 3) {
+          const nonTrial = packageRows.filter((p) => !p.name.includes("Trial"));
+          pkg = pick(nonTrial.length ? nonTrial : packageRows);
+        } else {
+          pkg = pick(packageRows);
+        }
+
+        const promo = promoRows.length && s % 2 === 1 ? pick(promoRows) : null;
+        const discount = promo
+          ? 0
+          : s % 2 === 0
+            ? 0
+            : Math.floor(pkg.basePrice * 0.1);
+
+        const finalPrice = Math.max(0, pkg.basePrice - discount);
 
         await prisma.$transaction(async (tx) => {
           const allocation = await allocateInvoiceNumber(tx, date);
 
-          await tx.sale.create({
+          const sale = await tx.sale.create({
             data: {
               date,
               branchId: branch.id,
               customerId: customer.id,
               packageId: pkg.id,
+              saleType: s === 0 ? "new" : "renewal",
               basePrice: pkg.basePrice,
               discount: discount || null,
+              promoId: promo?.id ?? null,
               finalPrice,
               paymentStatus: "paid",
               paymentMethod: s % 2 === 0 ? "cash" : "transfer",
@@ -477,11 +678,211 @@ async function main() {
                 },
               },
             },
+            include: {
+              package: { select: { name: true } },
+            },
           });
+
+          // Create a pass for non-trial packages to support ticket/pass features.
+          if (!sale.package.name.includes("Trial")) {
+            const totalSessions = parseTotalSessionsFromPackageName(sale.package.name) ?? 1;
+            const months = parseMonthsFromPackageName(sale.package.name);
+            const expiresAt = months ? addMonths(date, months) : null;
+
+            const exhausted = scenario === 3 && s === 0;
+
+            await tx.customerPass.create({
+              data: {
+                customerId: customer.id,
+                saleId: sale.id,
+                totalSessions,
+                remainingSessions: exhausted ? 0 : totalSessions,
+                expiresAt,
+                status: exhausted ? "exhausted" : "active",
+              },
+            });
+          }
+
+          await recomputeCustomerGlobalStatus(tx, customer.id);
         });
 
         salesCreated++;
         invoicesCreated++;
+      }
+
+      // Membership module: create membership records for some customers.
+      if (scenario === 2 || scenario === 3) {
+        const startedAt = randomDateWithin(120);
+        const endedAt = scenario === 3 ? addMonths(startedAt, 1) : null;
+        await prisma.membership.create({
+          data: {
+            customerId: customer.id,
+            branchId: branch.id,
+            status: scenario === 3 ? "inactive" : "active",
+            startedAt,
+            endedAt,
+            notes: `Demo membership for ${fullName}`,
+          },
+        });
+        membershipsCreated++;
+      }
+    }
+
+    // Trial Reservations module: create some rows per branch.
+    const branchCustomers = createdCustomersByBranch.get(branch.id);
+    const trialDates = [
+      addMonths(new Date(), 0),
+      addMonths(new Date(), 0),
+      addMonths(new Date(), 0),
+      addMonths(new Date(), 0),
+    ];
+
+    const trialStatuses = ["scheduled", "done", "noShow", "canceled"];
+    for (let t = 0; t < 4; t += 1) {
+      const trialAt = new Date();
+      trialAt.setDate(trialAt.getDate() + (t - 1));
+      trialAt.setHours(10 + t, 0, 0, 0);
+
+      await prisma.trialReservation.create({
+        data: {
+          bookingDate: trialDates[t],
+          whatsapp: `08${Math.floor(100000000 + Math.random() * 900000000)}`,
+          fullName: `${DEMO_TAG} Trial ${t + 1} ${branch.name}`,
+          age: 20 + t,
+          gender: t % 2 === 0 ? "female" : "male",
+          branchId: branch.id,
+          trialAt,
+          whyBooking: "Coba dulu",
+          status: trialStatuses[t],
+          notes: `Demo trial reservation (${trialStatuses[t]})`,
+          customerId: t === 0 && branchCustomers.length ? branchCustomers[0].id : null,
+        },
+      });
+      trialReservationsCreated++;
+    }
+
+    // Member Reservations module: create a couple of scheduled member reservations
+    // matching the demo scheduling dates.
+    const memberResDates = [new Date(2026, 0, 22), new Date(2026, 0, 23)];
+    for (let i = 0; i < 2; i += 1) {
+      const customer = branchCustomers[i % Math.max(1, branchCustomers.length)] ?? null;
+      if (!customer) break;
+
+      const start = new Date(1970, 0, 1, 10 + i, 0, 0, 0);
+      const end = new Date(1970, 0, 1, 11 + i, 0, 0, 0);
+      await prisma.memberReservation.create({
+        data: {
+          branchId: branch.id,
+          customerId: customer.id,
+          date: memberResDates[i],
+          startTime: start,
+          endTime: end,
+          status: "scheduled",
+          notes: `${DEMO_TAG} Member reservation`,
+        },
+      });
+    }
+  }
+
+  // Scheduling module: rooms + trainer availability + sessions + bookings
+  const demoTrainers = await prisma.employee.findMany({
+    where: {
+      roleLabel: "Trainer",
+      name: { startsWith: `${DEMO_TAG} ` },
+      status: "active",
+    },
+    select: { id: true, branchId: true, name: true },
+  });
+
+  if (demoTrainers.length) {
+    await prisma.trainerAvailability.deleteMany({
+      where: { trainerId: { in: demoTrainers.map((t) => t.id) } },
+    });
+
+    for (const trainer of demoTrainers) {
+      for (const dayOfWeek of [1, 2, 3, 4, 5]) {
+        await prisma.trainerAvailability.create({
+          data: {
+            trainerId: trainer.id,
+            dayOfWeek,
+            startTime: new Date(1970, 0, 1, 8, 0, 0, 0),
+            endTime: new Date(1970, 0, 1, 17, 0, 0, 0),
+          },
+        });
+        availabilityCreated++;
+      }
+    }
+  }
+
+  for (const branch of branchRows) {
+    const roomA = await prisma.room.upsert({
+      where: { branchId_name: { branchId: branch.id, name: `${DEMO_TAG} Studio A` } },
+      create: {
+        branchId: branch.id,
+        name: `${DEMO_TAG} Studio A`,
+        capacity: 10,
+        status: "active",
+      },
+      update: { capacity: 10, status: "active" },
+    });
+    const roomB = await prisma.room.upsert({
+      where: { branchId_name: { branchId: branch.id, name: `${DEMO_TAG} Studio B` } },
+      create: {
+        branchId: branch.id,
+        name: `${DEMO_TAG} Studio B`,
+        capacity: 20,
+        status: "active",
+      },
+      update: { capacity: 20, status: "active" },
+    });
+    roomsCreated += 2;
+
+    const branchTrainers = demoTrainers.filter((t) => t.branchId === branch.id);
+    const branchCustomers = createdCustomersByBranch.get(branch.id) ?? [];
+
+    const baseDate = new Date(2026, 0, 22);
+    const dates = [baseDate, new Date(2026, 0, 23)];
+
+    for (const date of dates) {
+      for (let s = 0; s < 6; s += 1) {
+        const startHour = 8 + s * 2;
+        const kind = s % 4 === 0 ? "freeTrial" : s % 4 === 1 ? "paidTrial" : s % 4 === 2 ? "paidSession" : "groupSession";
+        const roomId = s % 2 === 0 ? roomA.id : roomB.id;
+        const trainerId = branchTrainers.length ? pick(branchTrainers).id : null;
+
+        const session = await prisma.classSession.create({
+          data: {
+            title: `${DEMO_TAG} ${branch.name} Session ${date.toISOString().slice(0, 10)} ${startHour}:00`,
+            branchId: branch.id,
+            roomId,
+            trainerId,
+            date,
+            startTime: new Date(1970, 0, 1, startHour, 0, 0, 0),
+            endTime: new Date(1970, 0, 1, startHour + 1, 0, 0, 0),
+            capacity: kind === "groupSession" ? 8 : 1,
+            kind,
+            status: "scheduled",
+            notes: "Demo schedule item",
+          },
+        });
+        sessionsCreated++;
+
+        // Add bookings for some sessions.
+        if (branchCustomers.length) {
+          const bookingCount = kind === "groupSession" ? 3 : 1;
+          for (let b = 0; b < bookingCount; b += 1) {
+            const c = branchCustomers[(s + b) % branchCustomers.length];
+            await prisma.sessionBooking.create({
+              data: {
+                sessionId: session.id,
+                customerId: c.id,
+                status: b === 0 && s % 3 === 0 ? "attended" : "registered",
+                notes: "Demo booking",
+              },
+            });
+            bookingsCreated++;
+          }
+        }
       }
     }
   }
@@ -492,6 +893,12 @@ async function main() {
     `Seeded counseling: ${counselingCreated}, assessments: ${assessmentsCreated}, assessment items: ${assessmentItemsCreated}.`,
   );
   console.log(`Seeded sales: ${salesCreated}, invoices: ${invoicesCreated}.`);
+  console.log(
+    `Seeded memberships: ${membershipsCreated}, trial reservations: ${trialReservationsCreated}.`,
+  );
+  console.log(
+    `Seeded scheduling: rooms ${roomsCreated}, sessions ${sessionsCreated}, bookings ${bookingsCreated}, availability ${availabilityCreated}.`,
+  );
 }
 
 main()

@@ -1,4 +1,4 @@
-import { getRole } from "@/lib/auth";
+import { getBranchId, getRole } from "@/lib/auth";
 import { roleLabels } from "@/lib/roles";
 import { NavLink } from "@/components/NavLink";
 import { logoutAction } from "@/app/(auth)/login/actions";
@@ -10,17 +10,19 @@ export default async function AppLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   const role = await getRole();
+  const branchId = await getBranchId();
   const locale = await getLocale();
 
   const navItems: Array<{ href: string; label: string }> = [
-    { href: "/dashboard", label: t(locale, "nav.dashboard") },
     { href: "/customers", label: t(locale, "nav.members") },
+    { href: "/trial-reservations", label: t(locale, "nav.trials") },
+    { href: "/member-reservations", label: t(locale, "nav.memberReservations") },
+    { href: "/memberships", label: t(locale, "nav.memberships") },
     { href: "/employees", label: t(locale, "nav.staff") },
     { href: "/sales", label: t(locale, "nav.sales") },
-    { href: "/reports", label: t(locale, "nav.reports") },
-    { href: "/kpi", label: t(locale, "nav.kpi") },
     { href: "/scheduling", label: t(locale, "nav.scheduling") },
-    { href: "/settings/branches", label: t(locale, "nav.branches") },
+    { href: "/kpi", label: t(locale, "nav.kpi") },
+    { href: "/reports", label: t(locale, "nav.reports") },
     { href: "/settings", label: t(locale, "nav.settings") },
   ];
 
@@ -29,10 +31,11 @@ export default async function AppLayout({
     : navItems;
 
   const primaryHrefs = new Set([
-    "/dashboard",
     "/customers",
     "/employees",
     "/sales",
+    "/scheduling",
+    "/kpi",
   ]);
 
   const primaryNavItems = visibleNavItems.filter((item) =>
@@ -47,7 +50,7 @@ export default async function AppLayout({
       <header className="border-b border-zinc-200 bg-white">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
           <div className="flex items-center gap-4">
-            <a href="/dashboard" className="text-sm font-semibold">
+            <a href="/kpi" className="text-sm font-semibold">
               BeMore
             </a>
             <nav className="hidden items-center gap-1 md:flex">
@@ -87,6 +90,11 @@ export default async function AppLayout({
             <span className="text-xs text-zinc-600">
               {t(locale, "ui.role")}: {role ? roleLabels[role] : "(none)"}
             </span>
+            {role === "cs" || role === "trainer" ? (
+              <span className="text-xs text-zinc-600">
+                Branch: {branchId ? branchId.slice(0, 8) : "(not set)"}
+              </span>
+            ) : null}
             <form action={logoutAction}>
               <button
                 type="submit"

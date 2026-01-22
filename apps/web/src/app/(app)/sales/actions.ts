@@ -2,6 +2,37 @@
 
 import { prisma } from "@/lib/db";
 import { redirect } from "next/navigation";
+import { recomputeCustomerGlobalStatus } from "@/lib/customerStatus";
+import { requireBranchId, requireRole } from "@/lib/auth";
+
+type PassInfo = {
+  totalSessions: number;
+  expiresAt: Date | null;
+  isTrial: boolean;
+};
+
+function addMonths(date: Date, months: number): Date {
+  const d = new Date(date);
+  d.setMonth(d.getMonth() + months);
+  return d;
+}
+
+function parsePassInfoFromPackageName(name: string, saleDate: Date): PassInfo {
+  const normalized = name.toLowerCase();
+  const isTrial = normalized.includes("trial");
+
+  // Visits: "- 4x Kunjungan" etc.
+  const visitsMatch = name.match(/\b(\d+)\s*x\s*kunjungan\b/i);
+  const totalSessions = visitsMatch ? Math.max(0, Number(visitsMatch[1])) : 1;
+
+  // Duration: "(1 Bulan)", "(3 Bulan)", "(6 Bulan)", "(9 Bulan)"
+  const monthsMatch = name.match(/\((\d+)\s*Bulan\)/i);
+  const months = monthsMatch ? Math.max(0, Number(monthsMatch[1])) : 0;
+  const expiresAt = months > 0 ? addMonths(saleDate, months) : null;
+
+  return { totalSessions, expiresAt, isTrial };
+}
+
 
 function parseOptionalDate(value: FormDataEntryValue | null): Date | null {
   if (!value) return null;
@@ -20,38 +51,56 @@ function parseOptionalInt(value: FormDataEntryValue | null): number | null {
   return Math.trunc(n);
 }
 
-function dayKey(d: Date): string {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}${m}${day}`;
+function periodYYMM(d: Date): string {
+  const yy = String(d.getFullYear()).slice(-2);
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  return `${yy}${mm}`;
 }
 
-function formatInvoiceNumber(day: string, seq: number): string {
-  return `INV-${day}-${String(seq).padStart(4, "0")}`;
+function formatInvoiceNumber(branchCode: string, yymm: string, seq: number): string {
+  return `BM${branchCode}-${yymm}/${String(seq).padStart(4, "0")}`;
 }
 
-async function allocateInvoiceNumber(tx: typeof prisma, issuedAt: Date) {
-  const day = dayKey(issuedAt);
+async function allocateInvoiceNumber(
+  tx: typeof prisma,
+  args: { branchId: string; issuedAt: Date },
+) {
+  const { branchId, issuedAt } = args;
+  const yymm = periodYYMM(issuedAt);
 
-  // We store the next value. Returned `next` is the next available after this allocation.
-  // So the allocated sequence is `next - 1`.
-  const counter = await tx.invoiceCounter.upsert({
-    where: { day },
-    create: { day, next: 2 },
-    update: { next: { increment: 1 } },
+  const branch = await tx.branch.findUnique({
+    where: { id: branchId },
+    select: { code: true },
   });
 
-  const seq = counter.next - 1;
-  return formatInvoiceNumber(day, seq);
+  const branchCode = (branch?.code || "XXX").toUpperCase();
+
+  const seqRow = await tx.invoiceSequence.upsert({
+    where: { branchId_period: { branchId, period: yymm } },
+    create: { branchId, period: yymm, next: 2 },
+    update: { next: { increment: 1 } },
+    select: { next: true },
+  });
+
+  const seq = seqRow.next - 1;
+  return formatInvoiceNumber(branchCode, yymm, seq);
 }
 
 export async function createSaleAction(formData: FormData) {
+  const role = await requireRole();
+  const scopedBranchId = role === "cs" || role === "trainer" ? await requireBranchId() : null;
+
   const branchId = String(formData.get("branchId") ?? "").trim();
   const customerId = String(formData.get("customerId") ?? "").trim();
   const packageId = String(formData.get("packageId") ?? "").trim();
+  const saleTypeRaw = String(formData.get("saleType") ?? "new").trim();
+  const promoIdRaw = String(formData.get("promoId") ?? "").trim();
 
   if (!branchId) redirect("/sales/new?error=missing_branch");
+
+  if (scopedBranchId && branchId !== scopedBranchId) {
+    redirect("/sales/new?error=branch_forbidden");
+  }
   if (!customerId) redirect("/sales/new?error=missing_customer");
   if (!packageId) redirect("/sales/new?error=missing_package");
 
@@ -61,10 +110,13 @@ export async function createSaleAction(formData: FormData) {
     String(formData.get("paymentMethod") ?? "").trim() || null;
   const notes = String(formData.get("notes"))?.trim() || null;
 
+  const saleType = saleTypeRaw === "renewal" ? "renewal" : "new";
+  const promoId = promoIdRaw ? promoIdRaw : null;
+
   const created = await prisma.$transaction(async (tx) => {
     const pkg = await tx.package.findUnique({
       where: { id: packageId },
-      select: { basePrice: true, status: true },
+      select: { basePrice: true, status: true, name: true },
     });
 
     if (!pkg || pkg.status !== "active") {
@@ -72,17 +124,42 @@ export async function createSaleAction(formData: FormData) {
     }
 
     const basePrice = pkg.basePrice;
-    const discountAmount = discount && discount > 0 ? discount : 0;
+    let discountAmount = discount && discount > 0 ? discount : 0;
+
+    if (promoId) {
+      const promo = await tx.promo.findUnique({
+        where: { id: promoId },
+        select: { status: true, type: true, value: true, validFrom: true, validTo: true },
+      });
+
+      const now = new Date();
+      const isActive =
+        promo?.status === "active" &&
+        (!promo.validFrom || promo.validFrom <= now) &&
+        (!promo.validTo || promo.validTo >= now);
+
+      if (promo && isActive) {
+        if (promo.type === "amount") {
+          discountAmount += Math.max(0, promo.value);
+        } else {
+          const pct = Math.max(0, promo.value);
+          discountAmount += Math.round((basePrice * pct) / 100);
+        }
+      }
+    }
+
     const finalPrice = Math.max(0, basePrice - discountAmount);
 
     const issuedAt = new Date();
+
+    const passInfo = parsePassInfoFromPackageName(pkg.name, saleDate);
 
     // Basic retry in case of unique conflicts under concurrency.
     for (let attempt = 0; attempt < 3; attempt++) {
       try {
         const number = await allocateInvoiceNumber(
           tx as typeof prisma,
-          issuedAt,
+          { branchId, issuedAt },
         );
 
         const sale = await tx.sale.create({
@@ -91,8 +168,10 @@ export async function createSaleAction(formData: FormData) {
             branchId,
             customerId,
             packageId,
+            saleType,
             basePrice,
             discount: discountAmount || null,
+            promoId,
             finalPrice,
             paymentStatus: "paid",
             paymentMethod,
@@ -106,6 +185,29 @@ export async function createSaleAction(formData: FormData) {
           },
           select: { id: true },
         });
+
+        // Create pass/ticket (used to determine active vs inactive member).
+        await tx.customerPass.create({
+          data: {
+            customerId,
+            saleId: sale.id,
+            totalSessions: passInfo.totalSessions,
+            remainingSessions: passInfo.totalSessions,
+            expiresAt: passInfo.expiresAt,
+            status: "active",
+          },
+        });
+
+        // Status logic:
+        // - Trial purchase -> trialPaid
+        // - Any non-trial ticket purchase -> memberActive
+        await tx.customer.update({
+          where: { id: customerId },
+          data: { globalStatus: passInfo.isTrial ? "trialPaid" : "memberActive" },
+        });
+
+        // Also normalize based on pass expiry/exhaustion.
+        await recomputeCustomerGlobalStatus(tx as typeof prisma, customerId);
 
         return sale;
       } catch (err) {

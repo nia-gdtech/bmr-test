@@ -1,17 +1,29 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { clearRole, setRole } from "@/lib/auth";
+import { clearBranchId, clearRole, setBranchId, setRole } from "@/lib/auth";
 import type { Role } from "@/lib/roles";
 import { roles } from "@/lib/roles";
 
 export async function loginAction(formData: FormData) {
   const role = String(formData.get("role") ?? "");
   const nextPath = String(formData.get("next") ?? "");
+  const branchId = String(formData.get("branchId") ?? "").trim();
 
   if ((roles as readonly string[]).includes(role)) {
     await setRole(role as Role);
-    redirect(nextPath.startsWith("/") ? nextPath : "/dashboard");
+
+    // Branch is required for scoped roles.
+    if (role === "cs" || role === "trainer") {
+      if (!branchId) {
+        redirect("/login");
+      }
+      await setBranchId(branchId);
+    } else {
+      await setBranchId(null);
+    }
+
+    redirect(nextPath.startsWith("/") ? nextPath : "/kpi");
   }
 
   // fallback
@@ -20,5 +32,6 @@ export async function loginAction(formData: FormData) {
 
 export async function logoutAction() {
   await clearRole();
+  await clearBranchId();
   redirect("/login");
 }

@@ -10,6 +10,7 @@ enum RoleName {
   admin
   cs
   trainer
+  marketing
   management
 }
 
@@ -25,6 +26,65 @@ enum PackageType {
 
 enum PaymentStatus {
   paid
+}
+
+enum TrialReservationStatus {
+  scheduled
+  done
+  noShow
+  canceled
+}
+
+enum MembershipStatus {
+  active
+  inactive
+  withdrawn
+  notRenewed
+}
+
+enum SaleType {
+  new
+  renewal
+}
+
+enum CustomerGlobalStatus {
+  trialFree
+  trialPaid
+  memberActive
+  memberInactive
+}
+
+enum CustomerPassStatus {
+  active
+  exhausted
+  expired
+}
+
+enum DiscountType {
+  amount
+  percent
+}
+
+enum SessionKind {
+  freeTrial
+  paidTrial
+  paidSession
+  groupSession
+}
+
+enum SessionStatus {
+  scheduled
+  confirmed
+  done
+  canceled
+}
+
+enum AttendanceStatus {
+  registered
+  attended
+  noShow
+  late
+  canceled
 }
 
 model User {
@@ -50,10 +110,19 @@ model UserRole {
 model Branch {
   id        String       @id @default(cuid())
   name      String       @unique
+  code      String?      @unique
   status    RecordStatus @default(active)
   employees Employee[]
   customers Customer[]
   sales     Sale[]
+  rooms     Room[]
+  sessions  ClassSession[]
+  kpiSnapshots KpiSnapshot[]
+  trialReservations TrialReservation[]
+  memberReservations MemberReservation[]
+  invoiceSequences InvoiceSequence[]
+  businessKpis BusinessKpiSnapshot[]
+  memberships Membership[]
   createdAt DateTime     @default(now())
   updatedAt DateTime     @updatedAt
 }
@@ -76,6 +145,8 @@ model Employee {
   bankName         String?
 
   branch    Branch   @relation(fields: [branchId], references: [id])
+  sessions  ClassSession[]
+  availability TrainerAvailability[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
@@ -90,16 +161,130 @@ model Customer {
   address      String?
   branchId     String?
   status       RecordStatus @default(active)
+  globalStatus CustomerGlobalStatus @default(trialFree)
 
   branch       Branch?      @relation(fields: [branchId], references: [id])
   counseling   CounselingResponse?
   assessments  Assessment[]
   sales        Sale[]
+  bookings     SessionBooking[]
+  memberships  Membership[]
+  trialReservations TrialReservation[]
+  memberReservations MemberReservation[]
+  passes       CustomerPass[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([fullName])
+}
+
+model MemberReservation {
+  id          String                 @id @default(cuid())
+  bookingDate DateTime               @default(now())
+  branchId    String
+  customerId  String
+
+  // Desired schedule on a specific day (similar to the spreadsheet).
+  date        DateTime               @db.Date
+  startTime   DateTime?              @db.Time(6)
+  endTime     DateTime?              @db.Time(6)
+
+  status      TrialReservationStatus @default(scheduled)
+  notes       String?
+
+  branch      Branch   @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  customer    Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([date])
+  @@index([branchId])
+  @@index([customerId])
+  @@index([status])
+}
+
+model CustomerPass {
+  id              String            @id @default(cuid())
+  customerId      String
+  saleId          String            @unique
+  totalSessions   Int
+  remainingSessions Int
+  startedAt       DateTime          @default(now())
+  expiresAt       DateTime?
+  status          CustomerPassStatus @default(active)
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  sale     Sale     @relation(fields: [saleId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([customerId])
+  @@index([expiresAt])
+  @@index([status])
+}
+
+model TrialReservation {
+  id          String                 @id @default(cuid())
+  bookingDate DateTime               @default(now())
+  whatsapp    String?
+  fullName    String
+  age         Int?
+  gender      String?
+  branchId    String?
+  trialAt     DateTime?
+  whyBooking  String?
+  status      TrialReservationStatus @default(scheduled)
+  notes       String?
+
+  customerId  String?
+  customer    Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  branch      Branch?   @relation(fields: [branchId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([bookingDate])
+  @@index([trialAt])
+  @@index([branchId])
+  @@index([customerId])
+}
+
+model Membership {
+  id          String           @id @default(cuid())
+  customerId  String
+  branchId    String?
+  status      MembershipStatus @default(active)
+  startedAt   DateTime         @default(now())
+  endedAt     DateTime?
+  notes       String?
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  branch   Branch?  @relation(fields: [branchId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([customerId])
+  @@index([branchId])
+  @@index([status])
+}
+
+model Promo {
+  id        String       @id @default(cuid())
+  name      String       @unique
+  type      DiscountType
+  value     Int
+  status    RecordStatus @default(active)
+  validFrom DateTime?
+  validTo   DateTime?
+
+  sales Sale[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 model CounselingResponse {
@@ -160,8 +345,10 @@ model Sale {
   branchId      String
   customerId    String
   packageId     String
+  saleType      SaleType      @default(new)
   basePrice     Int
   discount      Int?          // store as absolute amount for now
+  promoId       String?
   finalPrice    Int
   paymentStatus PaymentStatus @default(paid)
   paymentMethod String?
@@ -170,7 +357,9 @@ model Sale {
   branch   Branch   @relation(fields: [branchId], references: [id])
   customer Customer @relation(fields: [customerId], references: [id])
   package  Package  @relation(fields: [packageId], references: [id])
+  promo    Promo?   @relation(fields: [promoId], references: [id], onDelete: SetNull)
   invoice  Invoice?
+  pass     CustomerPass?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -191,10 +380,161 @@ model Invoice {
   updatedAt DateTime @updatedAt
 }
 
+model InvoiceSequence {
+  id       String @id @default(cuid())
+  branchId String
+  // YYMM
+  period   String
+  // Next sequence number to allocate (1-based); we store the next value to avoid gaps on creation.
+  next     Int    @default(1)
+
+  branch   Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  updatedAt DateTime @updatedAt
+
+  @@unique([branchId, period])
+  @@index([branchId])
+}
+
+// Legacy counter retained to avoid dropping existing data.
+// New invoices should use InvoiceSequence instead.
 model InvoiceCounter {
   // YYYYMMDD
   day       String   @id
   // Next sequence number to allocate (1-based); we store the next value to avoid gaps on creation.
   next      Int      @default(1)
   updatedAt DateTime @updatedAt
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Scheduling & KPI
+// ─────────────────────────────────────────────────────────────────────────────
+
+model Room {
+  id        String       @id @default(cuid())
+  name      String
+  branchId  String
+  capacity  Int          @default(20)
+  status    RecordStatus @default(active)
+
+  branch   Branch         @relation(fields: [branchId], references: [id])
+  sessions ClassSession[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([branchId, name])
+}
+
+model ClassSession {
+  id          String        @id @default(cuid())
+  title       String
+  branchId    String
+  roomId      String?
+  trainerId   String?
+  date        DateTime      @db.Date
+  startTime   DateTime      @db.Time(6)
+  endTime     DateTime      @db.Time(6)
+  capacity    Int           @default(20)
+  kind        SessionKind   @default(paidSession)
+  groupName   String?
+  status      SessionStatus @default(scheduled)
+  onTimeStart Boolean?
+  notes       String?
+
+  branch   Branch   @relation(fields: [branchId], references: [id])
+  room     Room?    @relation(fields: [roomId], references: [id])
+  trainer  Employee? @relation(fields: [trainerId], references: [id])
+  bookings SessionBooking[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([branchId])
+  @@index([trainerId])
+  @@index([date])
+}
+
+model SessionBooking {
+  id         String           @id @default(cuid())
+  sessionId  String
+  customerId String
+  status     AttendanceStatus @default(registered)
+  checkedInAt DateTime?
+  notes      String?
+
+  session  ClassSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  customer Customer     @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([sessionId, customerId])
+  @@index([sessionId])
+  @@index([customerId])
+}
+
+model TrainerAvailability {
+  id         String   @id @default(cuid())
+  trainerId  String
+  dayOfWeek  Int      // 0=Sunday, 1=Monday, etc.
+  startTime  DateTime @db.Time(6)
+  endTime    DateTime @db.Time(6)
+
+  trainer Employee @relation(fields: [trainerId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([trainerId])
+}
+
+model KpiSnapshot {
+  id             String   @id @default(cuid())
+  branchId       String
+  periodStart    DateTime @db.Date
+  periodEnd      DateTime @db.Date
+  attendanceRate Float?
+  noShowRate     Float?
+  occupancyRate  Float?
+  utilizationRate Float?
+  cancellationRate Float?
+  onTimeStartRate Float?
+  conflictRate   Float?
+
+  branch Branch @relation(fields: [branchId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([branchId, periodStart, periodEnd])
+  @@index([branchId])
+}
+
+model BusinessKpiSnapshot {
+  id          String   @id @default(cuid())
+  branchId    String?
+  // YYYY-MM
+  period      String
+
+  trialDone          Int @default(0)
+  ticketBuyersNew    Int @default(0)
+  ticketBuyersRenew  Int @default(0)
+  activeMembers      Int @default(0)
+  conductHours       Int @default(0)
+  withdrawalsNotRenewed Int @default(0)
+  totalSalesAmount   Int @default(0)
+
+  // Derived metrics (materialized for faster dashboard)
+  ticketBuyRateNew     Float?
+  averageVisitsPerMonth Float?
+  customerUnitPrice     Float?
+  oneSessionUnitPrice   Float?
+
+  branch Branch? @relation(fields: [branchId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([branchId, period])
+  @@index([period])
 }

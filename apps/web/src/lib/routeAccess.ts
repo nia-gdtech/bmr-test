@@ -10,23 +10,28 @@ export function isPublicPath(pathname: string): boolean {
 
 // Prefix-based access control. Keep this small and explicit.
 const accessRules: Array<{ prefix: string; roles: Role[] }> = [
-  { prefix: "/dashboard", roles: ["admin", "cs", "trainer", "management"] },
+  { prefix: "/dashboard", roles: ["admin", "cs", "trainer", "marketing", "management"] },
+
+  { prefix: "/trial-reservations", roles: ["admin", "cs", "marketing", "management"] },
+  { prefix: "/member-reservations", roles: ["admin", "cs", "marketing", "management"] },
+  { prefix: "/memberships", roles: ["admin", "cs", "trainer", "marketing", "management"] },
 
   // Customers
-  { prefix: "/customers/new", roles: ["admin", "cs"] },
-  { prefix: "/customers", roles: ["admin", "cs", "trainer"] },
+  { prefix: "/customers/new", roles: ["admin", "cs", "marketing"] },
+  { prefix: "/customers", roles: ["admin", "cs", "trainer", "marketing"] },
 
   // Employees
   { prefix: "/employees/new", roles: ["admin"] },
   { prefix: "/employees", roles: ["admin", "management"] },
 
-  { prefix: "/sales", roles: ["admin", "cs"] },
+  // Sales: creation is restricted, but tracking is visible to more roles.
+  { prefix: "/sales", roles: ["admin", "cs", "marketing", "management"] },
 
-  { prefix: "/reports", roles: ["admin", "management"] },
+  { prefix: "/reports", roles: ["marketing", "management"] },
 
   // Management focus pages
-  { prefix: "/kpi", roles: ["admin", "management"] },
-  { prefix: "/scheduling", roles: ["admin", "management"] },
+  { prefix: "/kpi", roles: ["admin", "cs", "marketing", "management"] },
+  { prefix: "/scheduling", roles: ["admin", "cs", "trainer", "marketing", "management"] },
 
   // Settings (admin-only) with a management exception for branch list.
   // Keep this rule before the generic /settings rule.
@@ -36,10 +41,15 @@ const accessRules: Array<{ prefix: string; roles: Role[] }> = [
 ];
 
 export function isAllowed(pathname: string, role: Role): boolean {
+  // Sales creation should be limited to Admin/CS.
+  if (pathname === "/sales/new" || pathname.startsWith("/sales/new/")) {
+    return role === "admin" || role === "cs";
+  }
+
   // Special-case dynamic routes that can't be expressed via prefix-only rules.
   // Example: /customers/:id/edit should be restricted to Admin/CS.
   if (pathname.startsWith("/customers/") && pathname.endsWith("/edit")) {
-    return role === "admin" || role === "cs";
+    return role === "admin" || role === "cs" || role === "marketing";
   }
 
   // Example: /employees/:id/edit should be restricted to Admin.

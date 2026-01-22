@@ -11,7 +11,7 @@ export default async function CustomerReportPage() {
         description={t(locale, "page.reportMembers.desc")}
       />
       <div className="rounded-lg border border-zinc-200 bg-white p-4 text-sm text-zinc-600">
-        Placeholder: member metrics.
+        Placeholder: customer metrics.
       </div>
     </div>
   );

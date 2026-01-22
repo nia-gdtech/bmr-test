@@ -1,0 +1,55 @@
+"use server";
+
+import { prisma } from "@/lib/db";
+import { redirect } from "next/navigation";
+
+function parseOptionalDate(value: FormDataEntryValue | null): Date | null {
+  if (!value) return null;
+  const s = String(value).trim();
+  if (!s) return null;
+  const d = new Date(s);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+export async function createMembershipAction(formData: FormData) {
+  const customerId = String(formData.get("customerId") ?? "").trim();
+  const branchId = String(formData.get("branchId") ?? "").trim() || null;
+  const statusRaw = String(formData.get("status") ?? "active").trim();
+  const notes = String(formData.get("notes") ?? "").trim() || null;
+
+  if (!customerId) redirect("/memberships?error=missing_customer");
+
+  const allowed = new Set(["active", "inactive", "withdrawn", "notRenewed"]);
+  const status = allowed.has(statusRaw) ? statusRaw : "active";
+
+  await prisma.membership.create({
+    data: {
+      customerId,
+      branchId,
+      status: status as "active" | "inactive" | "withdrawn" | "notRenewed",
+      notes,
+    },
+  });
+
+  redirect("/memberships");
+}
+
+export async function updateMembershipAction(membershipId: string, formData: FormData) {
+  const statusRaw = String(formData.get("status") ?? "active").trim();
+  const endedAt = parseOptionalDate(formData.get("endedAt"));
+  const notes = String(formData.get("notes") ?? "").trim() || null;
+
+  const allowed = new Set(["active", "inactive", "withdrawn", "notRenewed"]);
+  const status = allowed.has(statusRaw) ? statusRaw : "active";
+
+  await prisma.membership.update({
+    where: { id: membershipId },
+    data: {
+      status: status as "active" | "inactive" | "withdrawn" | "notRenewed",
+      endedAt,
+      notes,
+    },
+  });
+
+  redirect("/memberships");
+}

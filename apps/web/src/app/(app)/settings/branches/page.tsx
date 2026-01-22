@@ -1,6 +1,9 @@
 import { PageTitle } from "@/components/PageTitle";
 import { prisma } from "@/lib/db";
-import { createBranchAction } from "@/app/(app)/settings/branches/actions";
+import {
+  createBranchAction,
+  updateBranchCodeAction,
+} from "@/app/(app)/settings/branches/actions";
 import { getRole } from "@/lib/auth";
 import { getLocale, t } from "@/lib/i18n";
 
@@ -19,7 +22,7 @@ export default async function BranchSettingsPage({
   const branches = await prisma.branch.findMany({
     orderBy: { createdAt: "desc" },
     take: 100,
-    select: { id: true, name: true, status: true, createdAt: true },
+    select: { id: true, name: true, code: true, status: true, createdAt: true },
   });
 
   return (
@@ -43,6 +46,11 @@ export default async function BranchSettingsPage({
               placeholder={t(locale, "branches.namePlaceholder")}
               className="w-full max-w-md rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm"
             />
+            <input
+              name="code"
+              placeholder="Branch code (e.g. PIK)"
+              className="w-full max-w-[180px] rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm"
+            />
             <button
               type="submit"
               className="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white"
@@ -59,6 +67,7 @@ export default async function BranchSettingsPage({
                 <th className="border-b border-zinc-200 pb-2">
                   {t(locale, "common.name")}
                 </th>
+                <th className="border-b border-zinc-200 pb-2">Code</th>
                 <th className="border-b border-zinc-200 pb-2">
                   {t(locale, "common.status")}
                 </th>
@@ -70,7 +79,7 @@ export default async function BranchSettingsPage({
             <tbody>
               {branches.length === 0 ? (
                 <tr>
-                  <td colSpan={3} className="py-6 text-sm text-zinc-600">
+                  <td colSpan={4} className="py-6 text-sm text-zinc-600">
                     {t(locale, "branches.empty")}
                   </td>
                 </tr>
@@ -79,6 +88,29 @@ export default async function BranchSettingsPage({
                   <tr key={b.id} className="text-sm">
                     <td className="border-b border-zinc-100 py-3 font-medium text-zinc-900">
                       {b.name}
+                    </td>
+                    <td className="border-b border-zinc-100 py-3 text-zinc-700">
+                      {canCreate ? (
+                        <form
+                          action={updateBranchCodeAction.bind(null, b.id)}
+                          className="flex items-center gap-2"
+                        >
+                          <input
+                            name="code"
+                            defaultValue={b.code ?? ""}
+                            placeholder="PIK"
+                            className="w-[120px] rounded-md border border-zinc-200 bg-white px-2 py-1 text-sm"
+                          />
+                          <button
+                            type="submit"
+                            className="rounded-md border border-zinc-200 bg-white px-3 py-1 text-xs font-medium"
+                          >
+                            Save
+                          </button>
+                        </form>
+                      ) : (
+                        (b.code ?? "-")
+                      )}
                     </td>
                     <td className="border-b border-zinc-100 py-3 text-zinc-700">
                       {b.status}

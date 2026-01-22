@@ -27,7 +27,7 @@ export default async function ReportsPage() {
           </a>
         </div>
         <div className="mt-4 text-sm text-zinc-600">
-          Placeholder charts/tables.
+          Placeholder: analysis charts/tables.
         </div>
       </div>
     </div>

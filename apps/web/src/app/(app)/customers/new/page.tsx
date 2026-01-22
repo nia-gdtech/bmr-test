@@ -2,6 +2,8 @@ import { PageTitle } from "@/components/PageTitle";
 import Link from "next/link";
 import { createCustomerCounselingAction } from "./actions";
 import { getLocale, t } from "@/lib/i18n";
+import { prisma } from "@/lib/db";
+import { getBranchId, getRole } from "@/lib/auth";
 
 export default async function NewCustomerPage({
   searchParams,
@@ -9,8 +11,17 @@ export default async function NewCustomerPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const locale = await getLocale();
+  const role = await getRole();
+  const scopedBranchId = role === "cs" || role === "trainer" ? await getBranchId() : null;
   const sp = await searchParams;
   const error = typeof sp.error === "string" ? sp.error : null;
+
+  const branches = await prisma.branch.findMany({
+    where: { status: "active" },
+    orderBy: { name: "asc" },
+    select: { id: true, name: true, code: true },
+    take: 200,
+  });
 
   return (
     <div>
@@ -40,6 +51,22 @@ export default async function NewCustomerPage({
           </label>
 
           <div />
+
+          <label className="block">
+            <span className="text-sm font-medium">Branch</span>
+            <select
+              name="branchId"
+              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              defaultValue={scopedBranchId ?? branches[0]?.id ?? ""}
+            >
+              <option value="">—</option>
+              {branches.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name}{b.code ? ` (${b.code})` : ""}
+                </option>
+              ))}
+            </select>
+          </label>
 
           <label className="block">
             <span className="text-sm font-medium">Full Name *</span>

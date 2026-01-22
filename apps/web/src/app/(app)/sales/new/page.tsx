@@ -18,7 +18,7 @@ export default async function NewSalePage({
   const role = await getRole();
   const locale = await getLocale();
 
-  const [branches, packages, customers] = await Promise.all([
+  const [branches, packages, customers, promos] = await Promise.all([
     prisma.branch.findMany({
       where: { status: "active" },
       orderBy: { name: "asc" },
@@ -35,6 +35,12 @@ export default async function NewSalePage({
       where: { status: "active" },
       orderBy: { createdAt: "desc" },
       select: { id: true, fullName: true },
+      take: 200,
+    }),
+    prisma.promo.findMany({
+      where: { status: "active" },
+      orderBy: { createdAt: "desc" },
+      select: { id: true, name: true, type: true, value: true },
       take: 200,
     }),
   ]);
@@ -156,6 +162,34 @@ export default async function NewSalePage({
                 {packages.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.name} ({p.type}) — {p.basePrice.toLocaleString()}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="block">
+              <span className="text-sm font-medium">Sale Type</span>
+              <select
+                name="saleType"
+                defaultValue="new"
+                className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              >
+                <option value="new">New</option>
+                <option value="renewal">Renewal</option>
+              </select>
+            </label>
+
+            <label className="block">
+              <span className="text-sm font-medium">Promo</span>
+              <select
+                name="promoId"
+                defaultValue=""
+                className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              >
+                <option value="">—</option>
+                {promos.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name} ({p.type} {p.value})
                   </option>
                 ))}
               </select>

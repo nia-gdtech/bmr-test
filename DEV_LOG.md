@@ -1,5 +1,14 @@
 # Dev Log
 
+## 2026-01-22
+- Implemented branch-scoped access controls (role + selected-branch cookies) so CS/Trainer can only mutate data within their own branch.
+- Switched default landing from Dashboard to KPI and implemented monthly KPI page (12 KPI list).
+- Renamed Reports to Analysis Dashboard and restricted access to Marketing/Management.
+- Built DB-backed Scheduling daily grid per branch and enabled CS to create conduct schedules directly from reservations.
+- Added Member Reservations module and integrated member reservations into the Scheduling reservation selector.
+- Resolved Prisma drift by resetting the dev DB and syncing schema; re-seeded comprehensive dummy data.
+- Fixed TypeScript errors for PDF API routes (Response body typing) and added @types/pg.
+
 ## 2026-01-19
 - Upgraded Prisma to v7 (apps/web) and regenerated Prisma Client.
 - Migrated datasource URL configuration to prisma.config.ts (Prisma v7 style) and removed url from schema.prisma.

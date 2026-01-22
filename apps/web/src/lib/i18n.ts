@@ -10,16 +10,19 @@ export async function getLocale(): Promise<Locale> {
   const raw = cookieStore.get(LOCALE_COOKIE)?.value;
   return (locales as readonly string[]).includes(raw ?? "")
     ? (raw as Locale)
-    : "id";
+    : "en";
 }
 
 const translations = {
   id: {
     "nav.dashboard": "Dasbor",
     "nav.members": "Anggota",
+    "nav.trials": "Trial",
+    "nav.memberReservations": "Reservasi Member",
+    "nav.memberships": "Membership",
     "nav.staff": "Staf",
     "nav.sales": "Penjualan",
-    "nav.reports": "Laporan",
+    "nav.reports": "Dasbor Analisis",
     "nav.settings": "Pengaturan",
     "nav.branches": "Cabang",
     "nav.kpi": "Indikator Kinerja Utama",
@@ -57,6 +60,12 @@ const translations = {
     "page.memberNew.title": "Anggota Baru",
     "page.memberNew.desc":
       "Buat profil anggota dan simpan data konseling (CS/Admin).",
+    "page.trials.title": "Trial Reservation",
+    "page.trials.desc":
+      "Catat booking trial (walk-in/WA), jadwalkan, dan tandai Trial Done.",
+    "page.memberships.title": "Membership",
+    "page.memberships.desc":
+      "Kelola status member aktif, withdrawal, dan not renewed.",
     "page.assessments.title": "Riwayat Assessment",
     "page.assessments.desc":
       "Lihat semua assessment yang terhubung per anggota; cetak PDF akan ditambahkan.",
@@ -84,12 +93,12 @@ const translations = {
     "page.sale.title": "Penjualan",
     "page.sale.desc": "Detail penjualan dan invoice (PDF TBD).",
 
-    "page.reports.title": "Laporan",
+    "page.reports.title": "Dasbor Analisis",
     "page.reports.desc":
-      "Analitik read-only untuk Manajemen; mencakup laporan anggota dan penjualan.",
-    "page.reportMembers.title": "Laporan Anggota",
+      "Analitik read-only untuk Marketing & Manajemen; mencakup analisis anggota dan penjualan.",
+    "page.reportMembers.title": "Analisis Anggota",
     "page.reportMembers.desc": "Placeholder analitik.",
-    "page.reportSales.title": "Laporan Penjualan",
+    "page.reportSales.title": "Analisis Penjualan",
     "page.reportSales.desc": "Placeholder analitik.",
 
     "page.settings.title": "Pengaturan",
@@ -97,6 +106,8 @@ const translations = {
       "Master data khusus Admin: cabang, paket & harga, user & role.",
     "page.packages.title": "Paket & Harga",
     "page.packages.desc": "Master data paket.",
+    "page.promos.title": "Promo / Discount",
+    "page.promos.desc": "Master data promo & diskon (Admin).",
     "page.users.title": "User & Role",
     "page.users.desc": "Administrasi kontrol akses.",
 
@@ -110,9 +121,9 @@ const translations = {
     "branches.namePlaceholder": "Nama cabang",
     "branches.empty": "Belum ada cabang.",
     "page.kpi.title": "Indikator Kinerja Utama",
-    "page.kpi.desc": "Halaman ringkasan kinerja untuk Manajemen (sementara placeholder).",
+    "page.kpi.desc": "Ringkasan KPI operasional, kontrak data, dan target performa.",
     "page.scheduling.title": "Penjadwalan",
-    "page.scheduling.desc": "Halaman jadwal untuk Manajemen (sementara placeholder).",
+    "page.scheduling.desc": "Roster operasional, kontrol konflik, dan pemetaan warna cabang.",
 
     "members.new": "Anggota Baru",
     "members.assessments": "Riwayat Assessment",
@@ -141,9 +152,12 @@ const translations = {
   en: {
     "nav.dashboard": "Dashboard",
     "nav.members": "Members",
+    "nav.trials": "Trials",
+    "nav.memberReservations": "Member Reservations",
+    "nav.memberships": "Membership",
     "nav.staff": "Staff",
     "nav.sales": "Sales",
-    "nav.reports": "Reports",
+    "nav.reports": "Analysis",
     "nav.settings": "Settings",
     "nav.branches": "Branches",
     "nav.kpi": "KPI",
@@ -181,6 +195,11 @@ const translations = {
     "page.memberNew.title": "New Member",
     "page.memberNew.desc":
       "Create member profile and store counseling data (CS/Admin).",
+    "page.trials.title": "Trial Reservations",
+    "page.trials.desc":
+      "Record trial bookings (walk-in/WhatsApp), schedule, and mark Trial Done.",
+    "page.memberships.title": "Membership",
+    "page.memberships.desc": "Manage active members, withdrawals, and not-renewed.",
     "page.assessments.title": "Assessment History",
     "page.assessments.desc":
       "View all assessments linked per member; printing to PDF will be added.",
@@ -207,12 +226,12 @@ const translations = {
     "page.sale.title": "Sale",
     "page.sale.desc": "Sale details and invoice (PDF TBD).",
 
-    "page.reports.title": "Reports",
+    "page.reports.title": "Analysis Dashboard",
     "page.reports.desc":
-      "Read-only analytics for Management; includes member and sales reports.",
-    "page.reportMembers.title": "Member Report",
+      "Read-only analytics for Marketing & Management; includes customer and sales analysis.",
+    "page.reportMembers.title": "Customer Analysis",
     "page.reportMembers.desc": "Analytics placeholder.",
-    "page.reportSales.title": "Sales Report",
+    "page.reportSales.title": "Sales Analysis",
     "page.reportSales.desc": "Analytics placeholder.",
 
     "page.settings.title": "Settings",
@@ -220,6 +239,8 @@ const translations = {
       "Admin-only master data: branch, package & price, user & role.",
     "page.packages.title": "Package & Price",
     "page.packages.desc": "Package master data.",
+    "page.promos.title": "Promo / Discount",
+    "page.promos.desc": "Promo & discount master data (Admin).",
     "page.users.title": "User & Role",
     "page.users.desc": "Access control administration.",
 
@@ -233,9 +254,9 @@ const translations = {
     "branches.namePlaceholder": "Branch name",
     "branches.empty": "No branches yet.",
     "page.kpi.title": "KPI",
-    "page.kpi.desc": "Management-focused KPI overview (placeholder).",
+    "page.kpi.desc": "Operational KPI overview, data contract, and targets.",
     "page.scheduling.title": "Scheduling",
-    "page.scheduling.desc": "Management-focused scheduling (placeholder).",
+    "page.scheduling.desc": "Operational roster, conflict controls, and branch color mapping.",
 
     "members.new": "New Member",
     "members.assessments": "Assessment History",
@@ -264,9 +285,12 @@ const translations = {
   jp: {
     "nav.dashboard": "ダッシュボード",
     "nav.members": "会員",
+    "nav.trials": "体験予約",
+    "nav.memberReservations": "会員予約",
+    "nav.memberships": "会員ステータス",
     "nav.staff": "スタッフ",
     "nav.sales": "販売",
-    "nav.reports": "レポート",
+    "nav.reports": "分析",
     "nav.settings": "設定",
     "nav.branches": "支店",
     "nav.kpi": "KPI",
@@ -304,6 +328,11 @@ const translations = {
     "page.memberNew.title": "会員登録",
     "page.memberNew.desc":
       "会員プロフィール作成とカウンセリングデータ保存（CS/管理者）。",
+    "page.trials.title": "体験予約",
+    "page.trials.desc":
+      "体験予約（来店/WhatsApp）を記録し、日程設定とTrial Doneの管理を行います。",
+    "page.memberships.title": "会員ステータス",
+    "page.memberships.desc": "会員の有効/退会/更新なしを管理します。",
     "page.assessments.title": "アセスメント履歴",
     "page.assessments.desc":
       "会員ごとのアセスメント一覧。PDF 印刷は追加予定。",
@@ -330,18 +359,20 @@ const translations = {
     "page.sale.title": "販売",
     "page.sale.desc": "販売詳細と請求書（PDF TBD）。",
 
-    "page.reports.title": "レポート",
+    "page.reports.title": "分析ダッシュボード",
     "page.reports.desc":
-      "マネジメント向け閲覧専用アナリティクス（会員・販売レポート）。",
-    "page.reportMembers.title": "会員レポート",
+      "マーケティング/マネジメント向け閲覧専用の分析（顧客・販売）。",
+    "page.reportMembers.title": "顧客分析",
     "page.reportMembers.desc": "分析プレースホルダー。",
-    "page.reportSales.title": "販売レポート",
+    "page.reportSales.title": "販売分析",
     "page.reportSales.desc": "分析プレースホルダー。",
 
     "page.settings.title": "設定",
     "page.settings.desc": "管理者専用マスタ：支店、プラン/価格、ユーザー/役割。",
     "page.packages.title": "プランと価格",
     "page.packages.desc": "プランのマスタデータ。",
+    "page.promos.title": "プロモ / 割引",
+    "page.promos.desc": "プロモ・割引のマスターデータ（管理者）。",
     "page.users.title": "ユーザーと役割",
     "page.users.desc": "アクセス制御の管理。",
 
@@ -354,9 +385,9 @@ const translations = {
     "branches.namePlaceholder": "支店名",
     "branches.empty": "支店がありません。",
     "page.kpi.title": "KPI",
-    "page.kpi.desc": "マネジメント向け KPI 概要（プレースホルダー）。",
+    "page.kpi.desc": "運営KPIの概要、データ契約、目標値のまとめ。",
     "page.scheduling.title": "スケジュール",
-    "page.scheduling.desc": "マネジメント向け スケジューリング（プレースホルダー）。",
+    "page.scheduling.desc": "運営ロスター、競合管理、拠点カラーのマッピング。",
 
     "members.new": "会員登録",
     "members.assessments": "アセスメント履歴",

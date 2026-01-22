@@ -7,7 +7,7 @@ This document defines the intended system architecture, technology stack, user e
 - Repository initialized: yes
 - Web application scaffold: Next.js (apps/web)
 - Local database: Postgres via docker-compose
-- Business modules: partially implemented (Members, Staff, Sales)
+- Business modules: implemented (Customers, Employees, Sales/Invoices, Scheduling, KPI, Analysis Dashboard, Settings)
 
 ## Scope
 - Project name: BeMore
@@ -21,9 +21,10 @@ This document defines the intended system architecture, technology stack, user e
 
 ## Roles & Access Control (RBAC)
 - Admin: Full access all modules
-- CS: Members, Assessment (view), Sales, Invoice
-- Trainer: Members (view), Assessment (create)
-- Management: Dashboard, Reports, KPI, Scheduling (read only)
+- CS: Customers, Reservations, Sales/Invoices, Scheduling (branch-scoped edits)
+- Trainer: Scheduling (branch-scoped), Assessments (where applicable)
+- Marketing: Analysis Dashboard (read)
+- Management: KPI + Analysis Dashboard + Scheduling (read)
 
 RBAC is mandatory and enforced both in the UI and on the server.
 
@@ -34,6 +35,10 @@ RBAC is mandatory and enforced both in the UI and on the server.
 - ORM/data access: Prisma (schema at apps/web/prisma/schema.prisma)
 - Authentication: TBD (internal login recommended); must support role-based authorization
 - Document generation: PDF generation for counseling/assessment forms and invoices (implementation TBD)
+
+### Authorization notes (Implementation)
+- Current implementation uses cookie-based role selection plus a selected-branch cookie.
+- Server Actions enforce branch scope for CS/Trainer mutations.
 
 ### High-level Components
 - Web UI: role-aware navigation and forms
@@ -62,7 +67,7 @@ RBAC is mandatory and enforced both in the UI and on the server.
 - Target platform: Web application
 
 ### Navigation Structure (planned)
-- Dashboard
+- KPI (default landing)
 
 - Members
 	- Member List
@@ -77,8 +82,10 @@ RBAC is mandatory and enforced both in the UI and on the server.
 	- Sales List
 	- Invoice List
 - Reports
-	- Member Report
-	- Sales Report
+
+- Analysis Dashboard (Marketing/Management)
+	- Customer Analysis
+	- Sales Analysis
 - KPI (Management focus)
 - Scheduling (Management focus)
 - Settings
@@ -167,9 +174,8 @@ This is a proposed relational model aligned to the system specification; exact s
 - Reliability: stable invoice numbering and reproducible PDFs
 
 ## Out of Scope / TBD
-- Scheduling module: listed as NDA in the system specification; details TBD
-- KPI module: listed as NDA in the system specification; details TBD
-- Exact authentication method (email/password vs SSO) and PDF rendering library
+- Exact authentication method (email/password vs SSO)
+- KPI definition source of truth and governance (which KPI are official, and change-control)
 
 ## Implementation Notes
 - Current web app includes a temporary role-cookie login scaffold to enable RBAC and route protection during early development.

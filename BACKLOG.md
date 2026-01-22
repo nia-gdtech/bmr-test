@@ -1,22 +1,26 @@
 # Backlog
 
 ## In Progress
-- (none)
+- Unify reservations (trial + member) into one operational workflow
 
 ## Next Up (High Priority)
 - Implement real authentication (replace role-cookie scaffold)
-- Implement CRUD: Branches (Settings > Branch)
+- Decide Prisma migration strategy for team workflows (migrations vs db push)
 
 ## Upcoming (Medium Priority)
-- Draft reporting queries (dashboard + customer/sales reports)
-- Implement PDF generation (counseling, assessment, invoice)
-- Clarify Scheduling and KPI requirements (currently NDA)
+- Draft additional analysis queries (marketing/management)
+- Automate pass/ticket consumption based on attendance (Scheduling -> Sales linkage)
 
 ## Backlog (Future Consideration)
 - Automation and continuous integration (CI)
 - Internationalization/localization strategy
 
 ## Done
+- 2026-01-22 Implement Scheduling daily grid + reservation-based conduct scheduling
+- 2026-01-22 Implement monthly KPI page and make KPI the default landing
+- 2026-01-22 Rename Reports -> Analysis Dashboard and restrict to Marketing/Management
+- 2026-01-22 Implement Member Reservations module and integrate into Scheduling
+- 2026-01-22 Implement PDF generation (counseling + invoice) and fix TS/typecheck
 - 2026-01-19 Upgrade Prisma to v7 config + fix npm audit (hono override)
 - 2026-01-12 Implement Sales flow (new sale, sales list, invoice list) + invoice numbering
 - 2026-01-12 Implement Employees CRUD (list/search/create/detail/edit)

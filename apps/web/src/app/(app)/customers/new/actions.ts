@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
+import { requireBranchId, requireRole } from "@/lib/auth";
 
 function parseOptionalDate(value: FormDataEntryValue | null): Date | null {
   if (!value) return null;
@@ -20,12 +21,21 @@ function parseOptionalNumber(value: FormDataEntryValue | null): number | null {
 }
 
 export async function createCustomerCounselingAction(formData: FormData) {
+  const role = await requireRole();
+  const scopedBranchId = role === "cs" || role === "trainer" ? await requireBranchId() : null;
+
   const fullName = String(formData.get("fullName") ?? "").trim();
   const phone = String(formData.get("phone") ?? "").trim() || null;
   const email = String(formData.get("email") ?? "").trim() || null;
   const dateOfBirth = parseOptionalDate(formData.get("dateOfBirth"));
   const gender = String(formData.get("gender") ?? "").trim() || null;
   const address = String(formData.get("address") ?? "").trim() || null;
+  const rawBranchId = String(formData.get("branchId") ?? "").trim() || null;
+  const branchId = scopedBranchId ?? rawBranchId;
+
+  if (scopedBranchId && rawBranchId && rawBranchId !== scopedBranchId) {
+    redirect("/customers/new?error=branch_forbidden");
+  }
 
   if (!fullName) {
     redirect("/customers/new?error=missing_name");
@@ -72,6 +82,7 @@ export async function createCustomerCounselingAction(formData: FormData) {
       dateOfBirth,
       gender,
       address,
+      branchId,
       counseling: {
         create: {
           payload: counselingPayload,
@@ -88,12 +99,16 @@ export async function updateCustomerCounselingAction(
   customerId: string,
   formData: FormData,
 ) {
+  const role = await requireRole();
+  const scopedBranchId = role === "cs" || role === "trainer" ? await requireBranchId() : null;
+
   const fullName = String(formData.get("fullName") ?? "").trim();
   const phone = String(formData.get("phone") ?? "").trim() || null;
   const email = String(formData.get("email") ?? "").trim() || null;
   const dateOfBirth = parseOptionalDate(formData.get("dateOfBirth"));
   const gender = String(formData.get("gender") ?? "").trim() || null;
   const address = String(formData.get("address") ?? "").trim() || null;
+  const rawBranchId = String(formData.get("branchId") ?? "").trim() || null;
 
   if (!fullName) {
     redirect(`/customers/${customerId}/edit?error=missing_name`);
@@ -132,6 +147,19 @@ export async function updateCustomerCounselingAction(
     },
   };
 
+  if (scopedBranchId) {
+    const existing = await prisma.customer.findUnique({
+      where: { id: customerId },
+      select: { branchId: true },
+    });
+    if (existing?.branchId && existing.branchId !== scopedBranchId) {
+      redirect(`/customers/${customerId}/edit?error=branch_forbidden`);
+    }
+    if (rawBranchId && rawBranchId !== scopedBranchId) {
+      redirect(`/customers/${customerId}/edit?error=branch_forbidden`);
+    }
+  }
+
   await prisma.customer.update({
     where: { id: customerId },
     data: {
@@ -141,6 +169,7 @@ export async function updateCustomerCounselingAction(
       dateOfBirth,
       gender,
       address,
+      branchId: scopedBranchId ?? rawBranchId,
       counseling: {
         upsert: {
           create: { payload: counselingPayload },
