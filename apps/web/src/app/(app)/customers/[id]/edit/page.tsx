@@ -18,7 +18,7 @@ export default async function EditCustomerCounselingPage({
 }) {
   const locale = await getLocale();
   const role = await getRole();
-  const scopedBranchId = role === "cs" || role === "trainer" ? await getBranchId() : null;
+  const scopedBranchId = role === "cs" ? await getBranchId() : null;
   const { id } = await params;
   const sp = await searchParams;
   const error = typeof sp.error === "string" ? sp.error : null;

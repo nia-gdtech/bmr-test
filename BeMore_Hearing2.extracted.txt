@@ -1,0 +1,142 @@
+
+
+===== PAGE 1 / 3 =====
+
+CORE BUSINESS FLOW
+No Journey Stage User / Role Aktivitas Utama Sistem Mendukung DenganOutput ke User Refer to: Note
+1 Trial ReservationCS dicontact customer di whatsapp/customer 
+walk in-> trial reservation schedullingCatat data trial reservationSchedule reserved 
+2025 - TRIAL RESERVATION 
+LIST (DATE IN) (1) (yang difill 
+kuning)
+BOOKING DATE, 
+WHATSAPP, 
+NAME, AGE, 
+GENDER, 
+BRANCH, TRIAL 
+DATE, TRIAL 
+TIME, WHY 
+BOOKING TRIAL 
+2
+Counseling
+Customer Mengisi form counseling sheet Data dicatat oleh CSData pelanggan tercatatLembar Konseling Be more 
+(Revisi Januari 2026 - ii)3 CS Cetak form konseling Generate PDF otomatisForm konseling
+4 Assessment Trainer Mengisi assessment customer Form assessment digitalData assessmentAsessment sheet（一般）-1
+5 Assessment ReviewCS / Trainer Melihat riwayat assessment Data terhubung ke customerRiwayat assessment
+6 Member 
+Registration CS Input data customer ke sistem Validasi & simpan dataProfil customer
+2026 - TRIAL RESERVATION 
+LIST (DATE IN) (1) (lengkapin 
+dari trial reservation, semua 
+kolom)
+7 Sales Entry CS Membuat transaksi baru Load paket & harga Draft penjualan Pricelist BeMore.jpeg Bisa new atau 
+renewal
+8 Pricing CS Memilih paket & diskon Hitung otomatis Harga final Pricelist BeMore.jpeg
+9 Invoice CreationSistem Generate invoice Nomor & PDF otomatisInvoice Blank Invoice.pdf
+Invoice Number: 
+BM{BranchCode}
+-YYMM/XXXX
+10 Sales TrackingManagement, Admin, 
+CS, Marketing Melihat histori penjualan Tabel & filter Data penjualan daily, 
+weekly, monthly 
+11 Employee SetupAdmin Mengelola data karyawan Role & status Data karyawan
+12 Branch Setup Admin Mengelola cabang Master data cabang Data cabang
+13 Pricing Setup Admin Mengelola paket & harga Master data harga Daftar harga Pricelist BeMore.jpeg
+14 Access ControlAdmin Mengatur role & akses Permission system Hak akses
+15 KPI CalculationSistem Menghitung KPI bulanan otomatisAggregation engine (trial, 
+sales, conduct, member)KPI per bulan ★Be more Indonesia - Management Sheets (1)
+Trial list, Sales, 
+Conduct
+16 KPI MonitoringManagement, 
+Marketing, CS Melihat KPI performa KPI dashboard Grafik & angka KPI★Be more Indonesia - Management Sheets (1)KPI Dashboard
+17 Business AnalysisManagement, 
+Marketing, CS Analisa customer & trial Analysis dashboard Insight customer Analisis Data Customer Be more Indonesia (2024-2025) .xlsxCounseling sheet
+
+===== PAGE 2 / 3 =====
+
+18 Scheduling 
+Management CS, Marketing, AdminMonitoring jadwal & trainer Schedule & availability 
+system Jadwal per cabangOCT.2025 - Booking List BemoreBooking list
+19 Trainer PerformanceAll Role Melihat performa trainer Summary per trainerLaporan trainer OCT.2025 - Booking List Bemore
+Booking & 
+conduct
+Role and Access Control
+No Modul / Fitur Trainer CS (Per Branch) Marketing Admin Management
+1 Customer DataView Create / Edit Create / Edit Full View
+2 Trainer Data View (self) Create / Edit View Full View
+3 Counseling SheetView only Create / Edit Create / Edit Full View
+4 Assessment Create / Edit (Trial only)View View Full View
+5 Scheduling View (own schedule)Create / Edit (branch) Create / Edit (all branch)Full View
+6 Trainer Shift View (self) View Create / Edit Full View
+7 Sales Entry - Create / Edit View Full View
+8 Invoice Generation- Create - Full View
+9 Membership View Create / Edit View Full View
+10Reporting & KPI- View (all branch) View (all branch) Full View
+11Pricing / Package- - - Create / Edit / DeleteView
+12Promo / Discount- - - Create / Edit / DeleteView
+13Branch Setup / Switch Branch- View - Full View
+14User & Role Management- - - Full View
+KPI PER MONTH
+No KPI Definisi Sumber Data
+1 Trial Booking
+Trial reservation yang 
+sudah dijalankan (Trial 
+Done)
+Trial Reservation List
+2 Ticket Buyers – NewPembelian tiket setelah 
+trial Sales (New)
+3 Ticket Buyers – 
+Renewal Pembelian tiket renewalSales (Renewal)
+4 Ticket Buy Rate – 
+New Ticket new ÷ Trial DoneTrial + Sales
+5 Ticket Buy Rate – 
+Renewal
+Renewal ÷ Target 
+renewal Sales + Membership
+6 Membership Jumlah member aktifCustomer + Membership
+
+===== PAGE 3 / 3 =====
+
+7 Session / ConductTotal sesi terlaksana (1 
+sesi = 1 jam) Booking / Conduct
+8 Withdrawals / Not 
+Renewed Member tidak renewalMembership status
+9 Average Visits / 
+Month
+Conduct ÷ Active 
+Member Conduct + Membership
+10Customer Unit PriceTotal sales ÷ Active 
+member Sales
+11One-session Unit 
+Price Total sales ÷ ConductSales + Conduct
+12Monthly Sales per 
+Branch Total sales per cabangSales + Branch
+Marketing Analysis Dashboard
+No Analysis DimensionKeterangan
+1 Gender Dipisah trial & member 
+aktif
+2 Age Distribusi usia
+3 Tujuan ProgramGoal mengikuti program
+4 Sumber InformasiChannel acquisition
+5 Interest di BeMoreMinat layanan
+Schedulling per Branch
+No Field Keterangan
+1 Nama trainer Nama trainer
+2 Nama customer 
+(trial and member)
+Ada personal dan ada 
+group
+- ga ada assessment 
+untuk group, tapi 
+counselling semua 
+member
+- admin input group 
+setting (schedule time, 
+group name)
+3 Date, time
+4 Summary per trainer
+FreeTrial, Paid Trial, 
+Paid session, Group 
+Session
+Refer to booking list 
+bemore

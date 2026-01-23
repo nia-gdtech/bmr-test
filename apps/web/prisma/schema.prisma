@@ -146,6 +146,8 @@ model Employee {
 
   branch    Branch   @relation(fields: [branchId], references: [id])
   sessions  ClassSession[]
+  trialReservations TrialReservation[] @relation("TrialReservationTrainer")
+  memberReservations MemberReservation[] @relation("MemberReservationTrainer")
   availability TrainerAvailability[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -185,6 +187,8 @@ model MemberReservation {
   branchId    String
   customerId  String
 
+  trainerId   String?
+
   // Desired schedule on a specific day (similar to the spreadsheet).
   date        DateTime               @db.Date
   startTime   DateTime?              @db.Time(6)
@@ -195,6 +199,7 @@ model MemberReservation {
 
   branch      Branch   @relation(fields: [branchId], references: [id], onDelete: Cascade)
   customer    Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  trainer     Employee? @relation("MemberReservationTrainer", fields: [trainerId], references: [id], onDelete: SetNull)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -202,6 +207,7 @@ model MemberReservation {
   @@index([date])
   @@index([branchId])
   @@index([customerId])
+  @@index([trainerId])
   @@index([status])
 }
 
@@ -239,9 +245,12 @@ model TrialReservation {
   status      TrialReservationStatus @default(scheduled)
   notes       String?
 
+  trainerId   String?
+
   customerId  String?
   customer    Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
   branch      Branch?   @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  trainer     Employee? @relation("TrialReservationTrainer", fields: [trainerId], references: [id], onDelete: SetNull)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -250,6 +259,7 @@ model TrialReservation {
   @@index([trialAt])
   @@index([branchId])
   @@index([customerId])
+  @@index([trainerId])
 }
 
 model Membership {

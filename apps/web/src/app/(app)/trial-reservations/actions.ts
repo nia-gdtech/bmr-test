@@ -38,7 +38,7 @@ function parseOptionalDateTime(dateValue: FormDataEntryValue | null, timeValue: 
 
 export async function createTrialReservationAction(formData: FormData) {
   const role = await requireRole();
-  const scopedBranchId = role === "cs" || role === "trainer" ? await requireBranchId() : null;
+  const scopedBranchId = role === "cs" ? await requireBranchId() : null;
 
   const fullName = String(formData.get("fullName") ?? "").trim();
   const whatsapp = String(formData.get("whatsapp") ?? "").trim() || null;
@@ -78,7 +78,7 @@ export async function createTrialReservationAction(formData: FormData) {
 
 export async function updateTrialStatusAction(trialId: string, formData: FormData) {
   const role = await requireRole();
-  const scopedBranchId = role === "cs" || role === "trainer" ? await requireBranchId() : null;
+  const scopedBranchId = role === "cs" ? await requireBranchId() : null;
 
   const status = String(formData.get("status") ?? "").trim();
   if (!trialId) redirect("/trial-reservations?error=missing_trial");
@@ -106,7 +106,7 @@ export async function updateTrialStatusAction(trialId: string, formData: FormDat
 
 export async function convertTrialToCustomerAction(trialId: string) {
   const role = await requireRole();
-  const scopedBranchId = role === "cs" || role === "trainer" ? await requireBranchId() : null;
+  const scopedBranchId = role === "cs" ? await requireBranchId() : null;
 
   if (!trialId) redirect("/trial-reservations?error=missing_trial");
 

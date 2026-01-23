@@ -14,15 +14,12 @@ export default async function AppLayout({
   const locale = await getLocale();
 
   const navItems: Array<{ href: string; label: string }> = [
-    { href: "/customers", label: t(locale, "nav.members") },
-    { href: "/trial-reservations", label: t(locale, "nav.trials") },
-    { href: "/member-reservations", label: t(locale, "nav.memberReservations") },
-    { href: "/memberships", label: t(locale, "nav.memberships") },
-    { href: "/employees", label: t(locale, "nav.staff") },
-    { href: "/sales", label: t(locale, "nav.sales") },
+    { href: "/reservations", label: t(locale, "nav.reservations") },
     { href: "/scheduling", label: t(locale, "nav.scheduling") },
+    { href: "/sales", label: t(locale, "nav.sales") },
     { href: "/kpi", label: t(locale, "nav.kpi") },
-    { href: "/reports", label: t(locale, "nav.reports") },
+    { href: "/members", label: t(locale, "nav.member") },
+    { href: "/employees", label: t(locale, "nav.staff") },
     { href: "/settings", label: t(locale, "nav.settings") },
   ];
 
@@ -30,20 +27,7 @@ export default async function AppLayout({
     ? navItems.filter((item) => isAllowed(item.href, role))
     : navItems;
 
-  const primaryHrefs = new Set([
-    "/customers",
-    "/employees",
-    "/sales",
-    "/scheduling",
-    "/kpi",
-  ]);
-
-  const primaryNavItems = visibleNavItems.filter((item) =>
-    primaryHrefs.has(item.href),
-  );
-  const secondaryNavItems = visibleNavItems.filter(
-    (item) => !primaryHrefs.has(item.href),
-  );
+  const primaryNavItems = visibleNavItems;
 
   return (
     <div className="min-h-screen bg-zinc-50">
@@ -59,29 +43,6 @@ export default async function AppLayout({
                   {item.label}
                 </NavLink>
               ))}
-              {secondaryNavItems.length > 0 ? (
-                <div className="relative">
-                  <details className="group">
-                    <summary className="list-none flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm text-zinc-700 hover:bg-zinc-100 hover:text-zinc-900 group-open:bg-zinc-100 group-open:text-zinc-900 [&::-webkit-details-marker]:hidden">
-                      {t(locale, "nav.more")}
-                      <span className="text-[10px] text-zinc-500">▾</span>
-                    </summary>
-                    <div className="absolute left-0 top-full z-20 mt-2 min-w-[200px] rounded-lg border border-zinc-200 bg-white p-2 shadow-lg">
-                      <div className="flex flex-col gap-1">
-                        {secondaryNavItems.map((item) => (
-                          <NavLink
-                            key={item.href}
-                            href={item.href}
-                            className="block w-full text-left"
-                          >
-                            {item.label}
-                          </NavLink>
-                        ))}
-                      </div>
-                    </div>
-                  </details>
-                </div>
-              ) : null}
             </nav>
           </div>
 
@@ -90,7 +51,7 @@ export default async function AppLayout({
             <span className="text-xs text-zinc-600">
               {t(locale, "ui.role")}: {role ? roleLabels[role] : "(none)"}
             </span>
-            {role === "cs" || role === "trainer" ? (
+            {role === "cs" ? (
               <span className="text-xs text-zinc-600">
                 Branch: {branchId ? branchId.slice(0, 8) : "(not set)"}
               </span>

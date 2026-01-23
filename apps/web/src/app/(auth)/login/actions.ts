@@ -13,8 +13,8 @@ export async function loginAction(formData: FormData) {
   if ((roles as readonly string[]).includes(role)) {
     await setRole(role as Role);
 
-    // Branch is required for scoped roles.
-    if (role === "cs" || role === "trainer") {
+    // Branch is required only for CS.
+    if (role === "cs") {
       if (!branchId) {
         redirect("/login");
       }

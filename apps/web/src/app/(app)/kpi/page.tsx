@@ -1,5 +1,6 @@
 import { PageTitle } from "@/components/PageTitle";
 import { prisma } from "@/lib/db";
+import { getBranchId, getRole } from "@/lib/auth";
 import { getLocale, t } from "@/lib/i18n";
 
 type PassExpiryRow = {
@@ -72,10 +73,16 @@ export const dynamic = "force-dynamic";
 export default async function KpiPage({
   searchParams,
 }: {
-  searchParams?: Record<string, string | string[] | undefined>;
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const locale = await getLocale();
-  const sp = searchParams ?? {};
+  const numberFormatIntEn = new Intl.NumberFormat("en-US", {
+    maximumFractionDigits: 0,
+  });
+  const role = await getRole();
+  const branchId = await getBranchId();
+  const scopedBranchId = role === "cs" && branchId ? branchId : null;
+  const sp = searchParams ? await searchParams : {};
   const monthParam = typeof sp.month === "string" ? sp.month : undefined;
   const { year, month } = parseMonthParam(monthParam);
   const monthStart = startOfMonthUtc(year, month);
@@ -83,7 +90,7 @@ export default async function KpiPage({
   const monthLabel = `${String(year)}-${String(month).padStart(2, "0")}`;
 
   const branches: BranchRow[] = await prisma.branch.findMany({
-    where: { status: "active" },
+    where: { status: "active", ...(scopedBranchId ? { id: scopedBranchId } : {}) },
     orderBy: { name: "asc" },
     select: { id: true, name: true, code: true },
     take: 500,
@@ -101,6 +108,7 @@ export default async function KpiPage({
     prisma.trialReservation.findMany({
       where: {
         status: "done",
+        ...(scopedBranchId ? { branchId: scopedBranchId } : {}),
         OR: [
           { trialAt: { gte: monthStart, lt: monthEndExclusive } },
           { trialAt: null, bookingDate: { gte: monthStart, lt: monthEndExclusive } },
@@ -120,6 +128,7 @@ export default async function KpiPage({
       where: {
         date: { gte: monthStart, lt: monthEndExclusive },
         paymentStatus: "paid",
+        ...(scopedBranchId ? { branchId: scopedBranchId } : {}),
       },
       select: {
         id: true,
@@ -134,12 +143,13 @@ export default async function KpiPage({
     }),
     prisma.customer.groupBy({
       by: ["branchId"],
-      where: { globalStatus: "memberActive" },
+      where: { globalStatus: "memberActive", ...(scopedBranchId ? { branchId: scopedBranchId } : {}) },
       _count: { _all: true },
     }),
     prisma.membership.findMany({
       where: {
         status: { in: ["withdrawn", "notRenewed"] },
+        ...(scopedBranchId ? { branchId: scopedBranchId } : {}),
         OR: [
           { endedAt: { gte: monthStart, lt: monthEndExclusive } },
           { updatedAt: { gte: monthStart, lt: monthEndExclusive } },
@@ -152,6 +162,7 @@ export default async function KpiPage({
       ? prisma.customerPass.findMany({
           where: {
             expiresAt: { gte: monthStart, lt: monthEndExclusive },
+            ...(scopedBranchId ? { sale: { branchId: scopedBranchId } } : {}),
           },
           select: {
             customerId: true,
@@ -164,7 +175,10 @@ export default async function KpiPage({
     prisma.sessionBooking.findMany({
       where: {
         status: "attended",
-        session: { date: { gte: monthStart, lt: monthEndExclusive } },
+        session: {
+          date: { gte: monthStart, lt: monthEndExclusive },
+          ...(scopedBranchId ? { branchId: scopedBranchId } : {}),
+        },
       },
       select: {
         id: true,
@@ -397,15 +411,15 @@ export default async function KpiPage({
                   <td className="border-b border-zinc-100 px-3 py-3 text-zinc-700">
                     {r.customerUnitPrice == null
                       ? "—"
-                      : Math.round(r.customerUnitPrice).toLocaleString()}
+                      : numberFormatIntEn.format(Math.round(r.customerUnitPrice))}
                   </td>
                   <td className="border-b border-zinc-100 px-3 py-3 text-zinc-700">
                     {r.oneSessionUnitPrice == null
                       ? "—"
-                      : Math.round(r.oneSessionUnitPrice).toLocaleString()}
+                      : numberFormatIntEn.format(Math.round(r.oneSessionUnitPrice))}
                   </td>
                   <td className="border-b border-zinc-100 px-3 py-3 text-zinc-700">
-                    {r.totalSalesAmount.toLocaleString()}
+                    {numberFormatIntEn.format(r.totalSalesAmount)}
                   </td>
                 </tr>
               ))}

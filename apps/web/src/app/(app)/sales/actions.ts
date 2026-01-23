@@ -88,21 +88,33 @@ async function allocateInvoiceNumber(
 
 export async function createSaleAction(formData: FormData) {
   const role = await requireRole();
-  const scopedBranchId = role === "cs" || role === "trainer" ? await requireBranchId() : null;
+  const scopedBranchId = role === "cs" ? await requireBranchId() : null;
 
   const branchId = String(formData.get("branchId") ?? "").trim();
-  const customerId = String(formData.get("customerId") ?? "").trim();
+  const customerIdRaw = String(formData.get("customerId") ?? "").trim();
+  const customerName = String(formData.get("customerName") ?? "").trim();
+  const customerPhone = String(formData.get("customerPhone") ?? "").trim();
+  const customerEmail = String(formData.get("customerEmail") ?? "").trim();
   const packageId = String(formData.get("packageId") ?? "").trim();
   const saleTypeRaw = String(formData.get("saleType") ?? "new").trim();
   const promoIdRaw = String(formData.get("promoId") ?? "").trim();
 
-  if (!branchId) redirect("/sales/new?error=missing_branch");
+  const saleType = saleTypeRaw === "renewal" ? "renewal" : "new";
+  const errorBase = `/sales?mode=${saleType}`;
+
+  if (!branchId) redirect(`${errorBase}&error=missing_branch`);
 
   if (scopedBranchId && branchId !== scopedBranchId) {
-    redirect("/sales/new?error=branch_forbidden");
+    redirect(`${errorBase}&error=branch_forbidden`);
   }
-  if (!customerId) redirect("/sales/new?error=missing_customer");
-  if (!packageId) redirect("/sales/new?error=missing_package");
+
+  const customerId = customerIdRaw;
+  if (saleType === "renewal") {
+    if (!customerId) redirect(`${errorBase}&error=missing_customer`);
+  } else {
+    if (!customerId && !customerName) redirect(`${errorBase}&error=missing_customer`);
+  }
+  if (!packageId) redirect(`${errorBase}&error=missing_package`);
 
   const saleDate = parseOptionalDate(formData.get("date")) ?? new Date();
   const discount = parseOptionalInt(formData.get("discount"));
@@ -110,17 +122,32 @@ export async function createSaleAction(formData: FormData) {
     String(formData.get("paymentMethod") ?? "").trim() || null;
   const notes = String(formData.get("notes"))?.trim() || null;
 
-  const saleType = saleTypeRaw === "renewal" ? "renewal" : "new";
   const promoId = promoIdRaw ? promoIdRaw : null;
 
   const created = await prisma.$transaction(async (tx) => {
+    const resolvedCustomerId = customerId
+      ? customerId
+      : (
+          await tx.customer.create({
+            data: {
+              fullName: customerName,
+              phone: customerPhone || null,
+              email: customerEmail || null,
+              branchId,
+              status: "active",
+              globalStatus: "trialFree",
+            },
+            select: { id: true },
+          })
+        ).id;
+
     const pkg = await tx.package.findUnique({
       where: { id: packageId },
       select: { basePrice: true, status: true, name: true },
     });
 
     if (!pkg || pkg.status !== "active") {
-      redirect("/sales/new?error=invalid_package");
+      redirect(`${errorBase}&error=invalid_package`);
     }
 
     const basePrice = pkg.basePrice;
@@ -166,7 +193,7 @@ export async function createSaleAction(formData: FormData) {
           data: {
             date: saleDate,
             branchId,
-            customerId,
+            customerId: resolvedCustomerId,
             packageId,
             saleType,
             basePrice,
@@ -189,7 +216,7 @@ export async function createSaleAction(formData: FormData) {
         // Create pass/ticket (used to determine active vs inactive member).
         await tx.customerPass.create({
           data: {
-            customerId,
+            customerId: resolvedCustomerId,
             saleId: sale.id,
             totalSessions: passInfo.totalSessions,
             remainingSessions: passInfo.totalSessions,
@@ -202,12 +229,12 @@ export async function createSaleAction(formData: FormData) {
         // - Trial purchase -> trialPaid
         // - Any non-trial ticket purchase -> memberActive
         await tx.customer.update({
-          where: { id: customerId },
+          where: { id: resolvedCustomerId },
           data: { globalStatus: passInfo.isTrial ? "trialPaid" : "memberActive" },
         });
 
         // Also normalize based on pass expiry/exhaustion.
-        await recomputeCustomerGlobalStatus(tx as typeof prisma, customerId);
+        await recomputeCustomerGlobalStatus(tx as typeof prisma, resolvedCustomerId);
 
         return sale;
       } catch (err) {

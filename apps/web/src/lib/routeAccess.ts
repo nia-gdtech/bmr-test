@@ -12,6 +12,9 @@ export function isPublicPath(pathname: string): boolean {
 const accessRules: Array<{ prefix: string; roles: Role[] }> = [
   { prefix: "/dashboard", roles: ["admin", "cs", "trainer", "marketing", "management"] },
 
+  { prefix: "/reservations", roles: ["admin", "cs", "marketing", "management"] },
+  { prefix: "/members", roles: ["admin", "cs", "trainer", "marketing", "management"] },
+
   { prefix: "/trial-reservations", roles: ["admin", "cs", "marketing", "management"] },
   { prefix: "/member-reservations", roles: ["admin", "cs", "marketing", "management"] },
   { prefix: "/memberships", roles: ["admin", "cs", "trainer", "marketing", "management"] },

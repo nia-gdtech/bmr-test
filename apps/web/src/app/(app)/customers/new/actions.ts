@@ -22,7 +22,7 @@ function parseOptionalNumber(value: FormDataEntryValue | null): number | null {
 
 export async function createCustomerCounselingAction(formData: FormData) {
   const role = await requireRole();
-  const scopedBranchId = role === "cs" || role === "trainer" ? await requireBranchId() : null;
+  const scopedBranchId = role === "cs" ? await requireBranchId() : null;
 
   const fullName = String(formData.get("fullName") ?? "").trim();
   const phone = String(formData.get("phone") ?? "").trim() || null;
@@ -100,7 +100,7 @@ export async function updateCustomerCounselingAction(
   formData: FormData,
 ) {
   const role = await requireRole();
-  const scopedBranchId = role === "cs" || role === "trainer" ? await requireBranchId() : null;
+    const scopedBranchId = role === "cs" ? await requireBranchId() : null;
 
   const fullName = String(formData.get("fullName") ?? "").trim();
   const phone = String(formData.get("phone") ?? "").trim() || null;

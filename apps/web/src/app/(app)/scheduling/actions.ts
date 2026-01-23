@@ -19,7 +19,7 @@ function parseTimeOnly(value: string): Date {
 
 export async function createSessionWithOptionalBookingAction(formData: FormData) {
   const role = await requireRole();
-  const scopedBranchId = role === "cs" || role === "trainer" ? await requireBranchId() : null;
+  const scopedBranchId = role === "cs" ? await requireBranchId() : null;
 
   const branchId = String(formData.get("branchId") || "");
   const branchCode = String(formData.get("branchCode") || "");
@@ -171,7 +171,7 @@ export async function createSessionWithOptionalBookingAction(formData: FormData)
 
 export async function addBookingToSessionAction(sessionId: string, formData: FormData) {
   const role = await requireRole();
-  const scopedBranchId = role === "cs" || role === "trainer" ? await requireBranchId() : null;
+  const scopedBranchId = role === "cs" ? await requireBranchId() : null;
 
   const customerId = String(formData.get("customerId") || "");
   const branchCode = String(formData.get("branchCode") || "");

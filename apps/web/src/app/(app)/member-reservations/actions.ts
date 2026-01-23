@@ -24,7 +24,7 @@ function parseOptionalTime(value: FormDataEntryValue | null): Date | null {
 
 export async function createMemberReservationAction(formData: FormData) {
   const role = await requireRole();
-  const scopedBranchId = role === "cs" || role === "trainer" ? await requireBranchId() : null;
+  const scopedBranchId = role === "cs" ? await requireBranchId() : null;
 
   const rawBranchId = String(formData.get("branchId") ?? "").trim();
   const branchId = scopedBranchId ?? rawBranchId;
@@ -71,7 +71,7 @@ export async function updateMemberReservationStatusAction(
   formData: FormData,
 ) {
   const role = await requireRole();
-  const scopedBranchId = role === "cs" || role === "trainer" ? await requireBranchId() : null;
+  const scopedBranchId = role === "cs" ? await requireBranchId() : null;
 
   const status = String(formData.get("status") ?? "").trim();
   const allowed = new Set(["scheduled", "done", "noShow", "canceled"]);
