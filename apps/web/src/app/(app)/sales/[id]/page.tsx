@@ -25,7 +25,7 @@ export default async function SaleDetailPage({
     return (
       <div>
         <PageTitle title={t(locale, "page.sale.title")} description="Not found." />
-        <Link href="/sales/list" className="soft-button">
+        <Link href="/sales" className="soft-button">
           Back to Sales List
         </Link>
       </div>
@@ -109,11 +109,8 @@ export default async function SaleDetailPage({
           </div>
 
           <div className="mt-4 flex flex-wrap gap-2">
-            <Link href="/sales/list" className="soft-button">
+            <Link href="/sales" className="soft-button">
               Back
-            </Link>
-            <Link href="/sales/invoices" className="soft-button">
-              Invoice List
             </Link>
             <a
               href={`/api/sales/${sale.id}/invoice/pdf`}
