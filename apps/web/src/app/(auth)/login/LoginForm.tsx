@@ -30,7 +30,7 @@ export function LoginForm({
         <span className="text-sm font-medium">Role</span>
         <select
           name="role"
-          className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+          className="soft-select mt-2 w-full"
           value={role}
           onChange={(e) => setRole(e.target.value)}
         >
@@ -47,7 +47,7 @@ export function LoginForm({
           <span className="text-sm font-medium">Branch (CS only)</span>
           <select
             name="branchId"
-            className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+            className="soft-select mt-2 w-full"
             defaultValue={defaultBranchId}
             required
           >
@@ -63,10 +63,7 @@ export function LoginForm({
         <input type="hidden" name="branchId" value="" />
       )}
 
-      <button
-        type="submit"
-        className="inline-flex w-full items-center justify-center rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white"
-      >
+      <button type="submit" className="btn-primary w-full">
         Sign in
       </button>
     </form>

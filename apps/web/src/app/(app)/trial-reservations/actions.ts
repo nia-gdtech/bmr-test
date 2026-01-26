@@ -21,7 +21,10 @@ function parseOptionalDate(value: FormDataEntryValue | null): Date | null {
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
-function parseOptionalDateTime(dateValue: FormDataEntryValue | null, timeValue: FormDataEntryValue | null): Date | null {
+function parseOptionalDateTime(
+  dateValue: FormDataEntryValue | null,
+  timeValue: FormDataEntryValue | null,
+): Date | null {
   const dateStr = String(dateValue ?? "").trim();
   const timeStr = String(timeValue ?? "").trim();
   if (!dateStr) return null;
@@ -52,9 +55,18 @@ export async function createTrialReservationAction(formData: FormData) {
   const whyBooking = String(formData.get("whyBooking") ?? "").trim() || null;
   const notes = String(formData.get("notes") ?? "").trim() || null;
 
-  const bookingDate = parseOptionalDate(formData.get("bookingDate")) ?? new Date();
+  const bookingDate =
+    parseOptionalDate(formData.get("bookingDate")) ?? new Date();
   const trialAt =
-    parseOptionalDateTime(formData.get("trialDate"), formData.get("trialTime")) ?? null;
+    parseOptionalDateTime(
+      formData.get("trialDate"),
+      formData.get("trialTime"),
+    ) ?? null;
+
+  const trialTypeRaw = String(formData.get("trialType") ?? "free").trim();
+  const trialType = trialTypeRaw === "paid" ? "paid" : "free";
+
+  const trainerId = String(formData.get("trainerId") ?? "").trim() || null;
 
   if (!fullName) redirect("/trial-reservations?error=missing_name");
 
@@ -67,8 +79,10 @@ export async function createTrialReservationAction(formData: FormData) {
       gender,
       branchId,
       trialAt,
+      trialType,
       whyBooking,
       notes,
+      trainerId,
       status: "scheduled",
     },
   });
@@ -76,15 +90,25 @@ export async function createTrialReservationAction(formData: FormData) {
   redirect("/trial-reservations");
 }
 
-export async function updateTrialStatusAction(trialId: string, formData: FormData) {
+export async function updateTrialStatusAction(
+  trialId: string,
+  formData: FormData,
+) {
   const role = await requireRole();
   const scopedBranchId = role === "cs" ? await requireBranchId() : null;
 
   const status = String(formData.get("status") ?? "").trim();
   if (!trialId) redirect("/trial-reservations?error=missing_trial");
 
-  const allowed = new Set(["scheduled", "done", "noShow", "canceled"]);
-  if (!allowed.has(status)) redirect("/trial-reservations?error=invalid_status");
+  const allowed = new Set([
+    "scheduled",
+    "done",
+    "noShow",
+    "rescheduled",
+    "canceled",
+  ]);
+  if (!allowed.has(status))
+    redirect("/trial-reservations?error=invalid_status");
 
   if (scopedBranchId) {
     const tr = await prisma.trialReservation.findUnique({
@@ -98,7 +122,14 @@ export async function updateTrialStatusAction(trialId: string, formData: FormDat
 
   await prisma.trialReservation.update({
     where: { id: trialId },
-    data: { status: status as "scheduled" | "done" | "noShow" | "canceled" },
+    data: {
+      status: status as
+        | "scheduled"
+        | "done"
+        | "noShow"
+        | "rescheduled"
+        | "canceled",
+    },
   });
 
   redirect("/trial-reservations");

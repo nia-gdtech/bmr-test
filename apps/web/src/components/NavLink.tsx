@@ -17,8 +17,8 @@ export function NavLink({
     pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
 
   const baseClassName = isActive
-    ? "rounded-md bg-zinc-900 px-3 py-2 text-sm font-medium text-white"
-    : "rounded-md px-3 py-2 text-sm text-zinc-700 hover:bg-zinc-100 hover:text-zinc-900";
+    ? "rounded-md bg-white/15 px-3 py-2 text-sm font-semibold text-white ring-1 ring-white/20"
+    : "rounded-md px-3 py-2 text-sm text-slate-200 hover:bg-white/10 hover:text-white";
 
   return (
     <Link

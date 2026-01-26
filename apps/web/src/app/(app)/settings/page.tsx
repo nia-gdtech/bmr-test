@@ -11,34 +11,34 @@ export default async function SettingsPage() {
         description={t(locale, "page.settings.desc")}
       />
 
-      <div className="rounded-lg border border-zinc-200 bg-white p-4">
-        <div className="flex flex-wrap gap-3">
+      <div className="soft-panel">
+        <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-4">
           <a
             href="/settings/branches"
-            className="rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm"
+            className="soft-button justify-start"
           >
             {t(locale, "settings.branches")}
           </a>
           <a
             href="/settings/packages"
-            className="rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm"
+            className="soft-button justify-start"
           >
             {t(locale, "settings.packages")}
           </a>
           <a
             href="/settings/promos"
-            className="rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm"
+            className="soft-button justify-start"
           >
             Promo / Discount
           </a>
           <a
             href="/settings/users"
-            className="rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm"
+            className="soft-button justify-start"
           >
             {t(locale, "settings.users")}
           </a>
         </div>
-        <div className="mt-4 text-sm text-zinc-600">Placeholder forms.</div>
+        <div className="mt-4 text-sm text-slate-600">Manage your gym settings and configurations.</div>
       </div>
     </div>
   );

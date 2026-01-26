@@ -41,12 +41,29 @@ export default async function MembersPage({
   const sp = searchParams ? await searchParams : {};
   const q = typeof sp.q === "string" ? sp.q.trim() : "";
 
+  const typeParamRaw = typeof sp.type === "string" ? sp.type.trim() : "";
+  const typeParam =
+    typeParamRaw === "trial" || typeParamRaw === "member" ? typeParamRaw : "all";
+
   const scopedBranchId = role === "cs" && branchId ? branchId : null;
+
+  const globalStatusFilter =
+    typeParam === "trial"
+      ? ([
+          "trialFree",
+          "trialPaid",
+        ] as const)
+      : typeParam === "member"
+        ? (["memberActive", "memberInactive"] as const)
+        : null;
 
   const customers = await prisma.customer.findMany({
     where: {
       status: "active",
       ...(scopedBranchId ? { branchId: scopedBranchId } : {}),
+      ...(globalStatusFilter
+        ? { globalStatus: { in: [...globalStatusFilter] } }
+        : {}),
       ...(q
         ? {
             OR: [
@@ -84,46 +101,65 @@ export default async function MembersPage({
     <div>
       <PageTitle
         title={t(locale, "nav.member")}
-        description="Member status, pass expiry, and sessions left."
+        description="Unified customer list with Trial/Member filters."
       />
 
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-        <form className="flex items-end gap-2" action="/members">
+        <div className="flex flex-wrap gap-2">
+          <Link href="/customers/new" className="btn-primary-compact">
+            {t(locale, "members.new")}
+          </Link>
+          <Link
+            href="/customers/assessments"
+            className="soft-button"
+          >
+            {t(locale, "members.assessments")}
+          </Link>
+        </div>
+
+        <form className="flex flex-wrap items-end gap-2" action="/members">
           <label className="block">
-            <span className="text-xs text-zinc-600">Search</span>
+            <span className="text-xs text-slate-600">Type</span>
+            <select
+              name="type"
+              defaultValue={typeParam}
+              className="soft-select"
+            >
+              <option value="all">All</option>
+              <option value="trial">Trial</option>
+              <option value="member">Member</option>
+            </select>
+          </label>
+
+          <label className="block">
+            <span className="text-xs text-slate-600">Search</span>
             <input
               name="q"
               defaultValue={q}
               placeholder="Name / phone / email"
-              className="mt-1 w-64 rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm"
+              className="soft-input w-64"
             />
           </label>
+
           <button
             type="submit"
-            className="rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-700 hover:bg-zinc-50"
+            className="soft-button"
           >
             {t(locale, "common.search")}
           </button>
         </form>
-
-        <Link
-          href="/customers"
-          className="text-xs text-zinc-500 hover:text-zinc-700"
-        >
-          Open full customer list
-        </Link>
       </div>
 
-      <div className="overflow-x-auto rounded-lg border border-zinc-200 bg-white">
+      <div className="soft-table-wrap">
         <table className="w-full border-separate border-spacing-0">
-          <thead className="bg-zinc-50">
-            <tr className="text-left text-xs text-zinc-600">
-              <th className="border-b border-zinc-200 px-3 py-2">Member</th>
-              <th className="border-b border-zinc-200 px-3 py-2">Branch</th>
-              <th className="border-b border-zinc-200 px-3 py-2">Status</th>
-              <th className="border-b border-zinc-200 px-3 py-2">Package</th>
-              <th className="border-b border-zinc-200 px-3 py-2">Sessions Left</th>
-              <th className="border-b border-zinc-200 px-3 py-2">Expires</th>
+          <thead className="soft-thead">
+            <tr>
+              <th className="soft-th">Member</th>
+              <th className="soft-th">Branch</th>
+              <th className="soft-th">Status</th>
+              <th className="soft-th">Package</th>
+              <th className="soft-th">Sessions Left</th>
+              <th className="soft-th">Expires</th>
             </tr>
           </thead>
           <tbody>
@@ -134,31 +170,36 @@ export default async function MembersPage({
               const expiringSoon = typeof expiresInDays === "number" && expiresInDays >= 0 && expiresInDays <= 14;
 
               return (
-                <tr key={c.id} className="text-sm text-zinc-700">
-                  <td className="border-b border-zinc-100 px-3 py-2">
-                    <div className="font-medium text-zinc-900">{c.fullName}</div>
-                    <div className="text-xs text-zinc-500">{c.phone ?? ""}</div>
+                <tr key={c.id}>
+                  <td className="soft-td">
+                    <Link
+                      href={`/customers/${c.id}`}
+                      className="soft-link"
+                    >
+                      {c.fullName}
+                    </Link>
+                    <div className="text-xs text-slate-500">{c.phone ?? ""}</div>
                   </td>
-                  <td className="border-b border-zinc-100 px-3 py-2 text-xs">
+                  <td className="soft-td text-xs">
                     {c.branch ? `${c.branch.name}${c.branch.code ? ` (${c.branch.code})` : ""}` : "—"}
                   </td>
-                  <td className="border-b border-zinc-100 px-3 py-2 text-xs">
-                    <span className="rounded-full bg-zinc-100 px-2 py-1 text-zinc-700">
+                  <td className="soft-td text-xs">
+                    <span className="soft-badge">
                       {statusLabel[String(c.globalStatus)] ?? String(c.globalStatus)}
                     </span>
                   </td>
-                  <td className="border-b border-zinc-100 px-3 py-2 text-xs">
+                  <td className="soft-td text-xs">
                     {pass?.sale.package.name ?? "—"}
                   </td>
-                  <td className="border-b border-zinc-100 px-3 py-2 text-xs">
+                  <td className="soft-td text-xs">
                     {pass ? `${pass.remainingSessions}/${pass.totalSessions}` : "—"}
                   </td>
-                  <td className="border-b border-zinc-100 px-3 py-2 text-xs">
+                  <td className="soft-td text-xs">
                     <div className={expiringSoon ? "font-semibold text-amber-700" : ""}>
                       {fmtDate(expiresAt)}
                     </div>
                     {typeof expiresInDays === "number" ? (
-                      <div className="text-[11px] text-zinc-500">{expiresInDays} days</div>
+                      <div className="text-[11px] text-slate-500">{expiresInDays} days</div>
                     ) : null}
                   </td>
                 </tr>
@@ -166,7 +207,7 @@ export default async function MembersPage({
             })}
             {customers.length === 0 ? (
               <tr>
-                <td className="px-3 py-6 text-sm text-zinc-500" colSpan={6}>
+                <td className="px-3 py-6 text-sm text-slate-500" colSpan={6}>
                   No members found.
                 </td>
               </tr>

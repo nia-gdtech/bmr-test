@@ -3,13 +3,10 @@ import { prisma } from "@/lib/db";
 import { getBranchId, getRole } from "@/lib/auth";
 import { getLocale, t } from "@/lib/i18n";
 
-type PassExpiryRow = {
-  customerId: string;
-  expiresAt: Date | null;
-  sale: { branchId: string; package: { name: string } };
-};
-
-function parseMonthParam(value: string | undefined): { year: number; month: number } {
+function parseMonthParam(value: string | undefined): {
+  year: number;
+  month: number;
+} {
   // Expect YYYY-MM
   if (!value) {
     const now = new Date();
@@ -22,21 +19,16 @@ function parseMonthParam(value: string | undefined): { year: number; month: numb
   }
   const year = Number(match[1]);
   const month = Number(match[2]);
-  if (!Number.isFinite(year) || !Number.isFinite(month) || month < 1 || month > 12) {
+  if (
+    !Number.isFinite(year) ||
+    !Number.isFinite(month) ||
+    month < 1 ||
+    month > 12
+  ) {
     const now = new Date();
     return { year: now.getFullYear(), month: now.getMonth() + 1 };
   }
   return { year, month };
-}
-
-function startOfMonthUtc(year: number, month: number): Date {
-  const d = new Date(Date.UTC(year, month - 1, 1, 0, 0, 0, 0));
-  return d;
-}
-
-function startOfNextMonthUtc(year: number, month: number): Date {
-  const d = new Date(Date.UTC(year, month, 1, 0, 0, 0, 0));
-  return d;
 }
 
 function pct(n: number, d: number): number | null {
@@ -44,21 +36,13 @@ function pct(n: number, d: number): number | null {
   return (n / d) * 100;
 }
 
-function hoursBetween(startTime: Date, endTime: Date): number {
-  const ms = endTime.getTime() - startTime.getTime();
-  if (!Number.isFinite(ms) || ms <= 0) return 0;
-  return ms / (1000 * 60 * 60);
-}
-
 type BranchRow = { id: string; name: string; code: string | null };
 
-type KpiRow = {
-  branch: string;
+type MonthlyKpi = {
+  month: number; // 1-12
   trialDone: number;
-  ticketBuyersNew: number;
-  ticketBuyersRenewal: number;
-  ticketBuyRateNewPct: number | null;
-  ticketBuyRateRenewalPct: number | null;
+  ticketBuyers: number;
+  ticketBuyRatePct: number | null;
   activeMembers: number;
   conductHours: number;
   withdrawalsNotRenewed: number;
@@ -68,6 +52,33 @@ type KpiRow = {
   totalSalesAmount: number;
 };
 
+type MonthlyTarget = {
+  month: number; // 1-12
+  trialDone: number;
+  ticketBuyers: number;
+  ticketBuyRatePct: number;
+  activeMembers: number;
+  conductHours: number;
+  withdrawalsNotRenewed: number;
+  avgVisitsPerMonth: number;
+  customerUnitPrice: number;
+  oneSessionUnitPrice: number;
+};
+
+function clampMonth(m: number): number {
+  if (m < 1) return 1;
+  if (m > 12) return 12;
+  return m;
+}
+
+function fmtGapClass(value: number | null, higherIsBetter = true): string {
+  if (value == null) return "text-slate-600";
+  if (value === 0) return "text-slate-600";
+
+  const isGood = higherIsBetter ? value > 0 : value < 0;
+  return isGood ? "text-emerald-600" : "text-red-600";
+}
+
 export const dynamic = "force-dynamic";
 
 export default async function KpiPage({
@@ -76,7 +87,18 @@ export default async function KpiPage({
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const locale = await getLocale();
-  const numberFormatIntEn = new Intl.NumberFormat("en-US", {
+  const numberFormatInt = new Intl.NumberFormat("en-US", {
+    maximumFractionDigits: 0,
+  });
+  const numberFormatPct = new Intl.NumberFormat("en-US", {
+    maximumFractionDigits: 1,
+  });
+  const numberFormat1Dec = new Intl.NumberFormat("en-US", {
+    maximumFractionDigits: 1,
+  });
+  const currencyIdr = new Intl.NumberFormat("id-ID", {
+    style: "currency",
+    currency: "IDR",
     maximumFractionDigits: 0,
   });
   const role = await getRole();
@@ -85,260 +107,135 @@ export default async function KpiPage({
   const sp = searchParams ? await searchParams : {};
   const monthParam = typeof sp.month === "string" ? sp.month : undefined;
   const { year, month } = parseMonthParam(monthParam);
-  const monthStart = startOfMonthUtc(year, month);
-  const monthEndExclusive = startOfNextMonthUtc(year, month);
   const monthLabel = `${String(year)}-${String(month).padStart(2, "0")}`;
 
+  const branchParam = typeof sp.branchId === "string" ? sp.branchId : undefined;
+
   const branches: BranchRow[] = await prisma.branch.findMany({
-    where: { status: "active", ...(scopedBranchId ? { id: scopedBranchId } : {}) },
+    where: {
+      status: "active",
+      ...(scopedBranchId ? { id: scopedBranchId } : {}),
+    },
     orderBy: { name: "asc" },
     select: { id: true, name: true, code: true },
     take: 500,
   });
 
-  const [
-    trialsDoneInMonth,
-    trialsDoneUpToMonthEnd,
-    salesInMonth,
-    activeMembersByBranch,
-    membershipsNotRenewedInMonth,
-    passesExpiringInMonth,
-    attendedBookingsInMonth,
-  ] = await Promise.all([
-    prisma.trialReservation.findMany({
+  const selectedBranchId =
+    scopedBranchId ??
+    (branchParam && branches.some((b) => b.id === branchParam)
+      ? branchParam
+      : (branches[0]?.id ?? null));
+  const selectedBranch = selectedBranchId
+    ? (branches.find((b) => b.id === selectedBranchId) ?? null)
+    : null;
+
+  const periodPrefix = `${year}-`;
+
+  const [snapshotsInYear, targetsInYear] = await Promise.all([
+    prisma.businessKpiSnapshot.findMany({
       where: {
-        status: "done",
-        ...(scopedBranchId ? { branchId: scopedBranchId } : {}),
-        OR: [
-          { trialAt: { gte: monthStart, lt: monthEndExclusive } },
-          { trialAt: null, bookingDate: { gte: monthStart, lt: monthEndExclusive } },
-        ],
-      },
-      select: { id: true, branchId: true },
-    }),
-    prisma.trialReservation.findMany({
-      where: {
-        status: "done",
-        customerId: { not: null },
-        OR: [{ trialAt: { lt: monthEndExclusive } }, { trialAt: null, bookingDate: { lt: monthEndExclusive } }],
-      },
-      select: { customerId: true, trialAt: true, bookingDate: true },
-    }),
-    prisma.sale.findMany({
-      where: {
-        date: { gte: monthStart, lt: monthEndExclusive },
-        paymentStatus: "paid",
-        ...(scopedBranchId ? { branchId: scopedBranchId } : {}),
+        branchId: selectedBranchId ?? undefined,
+        period: { startsWith: periodPrefix },
       },
       select: {
-        id: true,
-        branchId: true,
-        customerId: true,
-        saleType: true,
-        finalPrice: true,
-        date: true,
-        package: { select: { name: true } },
+        period: true,
+        trialDone: true,
+        ticketBuyersNew: true,
+        ticketBuyersRenew: true,
+        activeMembers: true,
+        conductHours: true,
+        withdrawalsNotRenewed: true,
+        totalSalesAmount: true,
+        averageVisitsPerMonth: true,
+        customerUnitPrice: true,
+        oneSessionUnitPrice: true,
       },
       take: 50_000,
     }),
-    prisma.customer.groupBy({
-      by: ["branchId"],
-      where: { globalStatus: "memberActive", ...(scopedBranchId ? { branchId: scopedBranchId } : {}) },
-      _count: { _all: true },
-    }),
-    prisma.membership.findMany({
+    prisma.businessKpiTarget.findMany({
       where: {
-        status: { in: ["withdrawn", "notRenewed"] },
-        ...(scopedBranchId ? { branchId: scopedBranchId } : {}),
-        OR: [
-          { endedAt: { gte: monthStart, lt: monthEndExclusive } },
-          { updatedAt: { gte: monthStart, lt: monthEndExclusive } },
-        ],
-      },
-      select: { id: true, branchId: true },
-      take: 50_000,
-    }),
-    (typeof (prisma as unknown as { customerPass?: unknown }).customerPass !== "undefined"
-      ? prisma.customerPass.findMany({
-          where: {
-            expiresAt: { gte: monthStart, lt: monthEndExclusive },
-            ...(scopedBranchId ? { sale: { branchId: scopedBranchId } } : {}),
-          },
-          select: {
-            customerId: true,
-            expiresAt: true,
-            sale: { select: { branchId: true, package: { select: { name: true } } } },
-          },
-          take: 50_000,
-        })
-      : Promise.resolve([] as PassExpiryRow[])),
-    prisma.sessionBooking.findMany({
-      where: {
-        status: "attended",
-        session: {
-          date: { gte: monthStart, lt: monthEndExclusive },
-          ...(scopedBranchId ? { branchId: scopedBranchId } : {}),
-        },
+        branchId: selectedBranchId ?? "",
+        period: { startsWith: periodPrefix },
       },
       select: {
-        id: true,
-        customerId: true,
-        session: { select: { branchId: true, startTime: true, endTime: true } },
+        period: true,
+        trialDone: true,
+        ticketBuyers: true,
+        ticketBuyRatePct: true,
+        activeMembers: true,
+        conductHours: true,
+        withdrawalsNotRenewed: true,
+        avgVisitsPerMonth: true,
+        customerUnitPrice: true,
+        oneSessionUnitPrice: true,
       },
-      take: 100_000,
+      take: 50_000,
     }),
   ]);
 
-  // Earliest trial done per customer (used to determine "after trial" for ticket buyers new).
-  const earliestTrialDoneAt = new Map<string, Date>();
-  for (const tr of trialsDoneUpToMonthEnd) {
-    const customerId = tr.customerId;
-    if (!customerId) continue;
-    const when = tr.trialAt ?? tr.bookingDate;
-    const existing = earliestTrialDoneAt.get(customerId);
-    if (!existing || when < existing) {
-      earliestTrialDoneAt.set(customerId, when);
-    }
-  }
+  const snapByPeriod = new Map(snapshotsInYear.map((s) => [s.period, s]));
+  const targetByPeriod = new Map(targetsInYear.map((t) => [t.period, t]));
 
-  const trialDoneCountByBranch = new Map<string, number>();
-  for (const tr of trialsDoneInMonth) {
-    const b = tr.branchId;
-    if (!b) continue;
-    trialDoneCountByBranch.set(b, (trialDoneCountByBranch.get(b) ?? 0) + 1);
-  }
+  const monthly: MonthlyKpi[] = [];
+  const monthlyTargets: MonthlyTarget[] = [];
 
-  const activeMembersCountByBranch = new Map<string, number>();
-  for (const row of activeMembersByBranch) {
-    const b = row.branchId;
-    if (!b) continue;
-    activeMembersCountByBranch.set(b, row._count._all);
-  }
+  for (let m = 1; m <= 12; m += 1) {
+    const period = `${year}-${String(m).padStart(2, "0")}`;
+    const snap = snapByPeriod.get(period);
+    const target = targetByPeriod.get(period);
 
-  const withdrawalsNotRenewedByBranch = new Map<string, number>();
-  for (const m of membershipsNotRenewedInMonth) {
-    const b = m.branchId;
-    if (!b) continue;
-    withdrawalsNotRenewedByBranch.set(b, (withdrawalsNotRenewedByBranch.get(b) ?? 0) + 1);
-  }
+    const trialDone = snap?.trialDone ?? 0;
+    const ticketBuyers = (snap?.ticketBuyersNew ?? 0) + (snap?.ticketBuyersRenew ?? 0);
+    const ticketBuyRatePct = pct(ticketBuyers, trialDone);
 
-  const totalSalesAmountByBranch = new Map<string, number>();
-  const renewalCustomersByBranch = new Map<string, Set<string>>();
-  const newTicketCustomersByBranch = new Map<string, Set<string>>();
-
-  for (const s of salesInMonth) {
-    const isTrial = s.package.name.toLowerCase().includes("trial");
-    totalSalesAmountByBranch.set(s.branchId, (totalSalesAmountByBranch.get(s.branchId) ?? 0) + s.finalPrice);
-
-    if (!isTrial && s.saleType === "renewal") {
-      const set = renewalCustomersByBranch.get(s.branchId) ?? new Set<string>();
-      set.add(s.customerId);
-      renewalCustomersByBranch.set(s.branchId, set);
-    }
-
-    if (!isTrial && s.saleType === "new") {
-      const trialAt = earliestTrialDoneAt.get(s.customerId);
-      if (trialAt && trialAt <= s.date) {
-        const set = newTicketCustomersByBranch.get(s.branchId) ?? new Set<string>();
-        set.add(s.customerId);
-        newTicketCustomersByBranch.set(s.branchId, set);
-      }
-    }
-  }
-
-  // Target renewal: customers whose (non-trial) pass expires this month.
-  const targetRenewalCustomersByBranch = new Map<string, Set<string>>();
-  for (const p of passesExpiringInMonth) {
-    const isTrial = p.sale.package.name.toLowerCase().includes("trial");
-    if (isTrial) continue;
-    const b = p.sale.branchId;
-    const set = targetRenewalCustomersByBranch.get(b) ?? new Set<string>();
-    set.add(p.customerId);
-    targetRenewalCustomersByBranch.set(b, set);
-  }
-
-  const conductHoursByBranch = new Map<string, number>();
-  const conductVisitsByBranch = new Map<string, number>();
-  for (const b of attendedBookingsInMonth) {
-    const branchId = b.session.branchId;
-    const hrs = hoursBetween(b.session.startTime, b.session.endTime);
-    conductHoursByBranch.set(branchId, (conductHoursByBranch.get(branchId) ?? 0) + (hrs || 1));
-    conductVisitsByBranch.set(branchId, (conductVisitsByBranch.get(branchId) ?? 0) + 1);
-  }
-
-  const rows: KpiRow[] = branches.map((b) => {
-    const trialDone = trialDoneCountByBranch.get(b.id) ?? 0;
-    const ticketBuyersNew = newTicketCustomersByBranch.get(b.id)?.size ?? 0;
-    const ticketBuyersRenewal = renewalCustomersByBranch.get(b.id)?.size ?? 0;
-    const targetRenewal = targetRenewalCustomersByBranch.get(b.id)?.size ?? 0;
-    const activeMembers = activeMembersCountByBranch.get(b.id) ?? 0;
-    const conductHours = Math.round((conductHoursByBranch.get(b.id) ?? 0) * 10) / 10;
-    const conductVisits = conductVisitsByBranch.get(b.id) ?? 0;
-    const withdrawalsNotRenewed = withdrawalsNotRenewedByBranch.get(b.id) ?? 0;
-    const totalSalesAmount = totalSalesAmountByBranch.get(b.id) ?? 0;
-
-    const ticketBuyRateNewPct = pct(ticketBuyersNew, trialDone);
-    const ticketBuyRateRenewalPct = pct(ticketBuyersRenewal, targetRenewal);
-    const avgVisitsPerMonth = activeMembers ? conductVisits / activeMembers : null;
-    const customerUnitPrice = activeMembers ? totalSalesAmount / activeMembers : null;
-    const oneSessionUnitPrice = conductVisits ? totalSalesAmount / conductVisits : null;
-
-    return {
-      branch: `${b.code ?? ""} ${b.name}`.trim(),
+    monthly.push({
+      month: m,
       trialDone,
-      ticketBuyersNew,
-      ticketBuyersRenewal,
-      ticketBuyRateNewPct,
-      ticketBuyRateRenewalPct,
-      activeMembers,
-      conductHours,
-      withdrawalsNotRenewed,
-      avgVisitsPerMonth,
-      customerUnitPrice,
-      oneSessionUnitPrice,
-      totalSalesAmount,
-    };
-  });
+      ticketBuyers,
+      ticketBuyRatePct,
+      activeMembers: snap?.activeMembers ?? 0,
+      conductHours: snap?.conductHours ?? 0,
+      withdrawalsNotRenewed: snap?.withdrawalsNotRenewed ?? 0,
+      avgVisitsPerMonth: snap?.averageVisitsPerMonth ?? null,
+      customerUnitPrice: snap?.customerUnitPrice ?? null,
+      oneSessionUnitPrice: snap?.oneSessionUnitPrice ?? null,
+      totalSalesAmount: snap?.totalSalesAmount ?? 0,
+    });
 
-  const overall = rows.reduce<KpiRow>(
-    (acc, r) => {
-      acc.trialDone += r.trialDone;
-      acc.ticketBuyersNew += r.ticketBuyersNew;
-      acc.ticketBuyersRenewal += r.ticketBuyersRenewal;
-      acc.activeMembers += r.activeMembers;
-      acc.conductHours += r.conductHours;
-      acc.withdrawalsNotRenewed += r.withdrawalsNotRenewed;
-      acc.totalSalesAmount += r.totalSalesAmount;
-      return acc;
-    },
-    {
-      branch: "ALL",
-      trialDone: 0,
-      ticketBuyersNew: 0,
-      ticketBuyersRenewal: 0,
-      ticketBuyRateNewPct: null,
-      ticketBuyRateRenewalPct: null,
-      activeMembers: 0,
-      conductHours: 0,
-      withdrawalsNotRenewed: 0,
-      avgVisitsPerMonth: null,
-      customerUnitPrice: null,
-      oneSessionUnitPrice: null,
-      totalSalesAmount: 0,
-    },
-  );
+    monthlyTargets.push({
+      month: m,
+      trialDone: target?.trialDone ?? 0,
+      ticketBuyers: target?.ticketBuyers ?? 0,
+      ticketBuyRatePct: target?.ticketBuyRatePct ?? 0,
+      activeMembers: target?.activeMembers ?? 0,
+      conductHours: target?.conductHours ?? 0,
+      withdrawalsNotRenewed: target?.withdrawalsNotRenewed ?? 0,
+      avgVisitsPerMonth: target?.avgVisitsPerMonth ?? 0,
+      customerUnitPrice: target?.customerUnitPrice ?? 0,
+      oneSessionUnitPrice: target?.oneSessionUnitPrice ?? 0,
+    });
+  }
 
-  overall.ticketBuyRateNewPct = pct(overall.ticketBuyersNew, overall.trialDone);
-  // For overall renewal rate, compute from raw sets to avoid "sum of rates".
-  const overallRenewalCustomers = new Set<string>();
-  for (const set of renewalCustomersByBranch.values()) for (const id of set) overallRenewalCustomers.add(id);
-  const overallTargetRenewalCustomers = new Set<string>();
-  for (const set of targetRenewalCustomersByBranch.values()) for (const id of set) overallTargetRenewalCustomers.add(id);
-  overall.ticketBuyersRenewal = overallRenewalCustomers.size;
-  overall.ticketBuyRateRenewalPct = pct(overall.ticketBuyersRenewal, overallTargetRenewalCustomers.size);
-  overall.avgVisitsPerMonth = overall.activeMembers ? (attendedBookingsInMonth.length / overall.activeMembers) : null;
-  overall.customerUnitPrice = overall.activeMembers ? overall.totalSalesAmount / overall.activeMembers : null;
-  overall.oneSessionUnitPrice = attendedBookingsInMonth.length ? overall.totalSalesAmount / attendedBookingsInMonth.length : null;
+  const summaryMonth = clampMonth(month);
+  const summary = monthly[summaryMonth - 1];
+  const targetSummary = monthlyTargets[summaryMonth - 1];
+
+  const gap = {
+    trialDone: summary.trialDone - targetSummary.trialDone,
+    ticketBuyers: summary.ticketBuyers - targetSummary.ticketBuyers,
+    ticketBuyRatePct: (summary.ticketBuyRatePct ?? 0) - targetSummary.ticketBuyRatePct,
+    activeMembers: summary.activeMembers - targetSummary.activeMembers,
+    conductHours: summary.conductHours - targetSummary.conductHours,
+    withdrawalsNotRenewed:
+      summary.withdrawalsNotRenewed - targetSummary.withdrawalsNotRenewed,
+    avgVisitsPerMonth:
+      (summary.avgVisitsPerMonth ?? 0) - targetSummary.avgVisitsPerMonth,
+    customerUnitPrice:
+      (summary.customerUnitPrice ?? 0) - targetSummary.customerUnitPrice,
+    oneSessionUnitPrice:
+      (summary.oneSessionUnitPrice ?? 0) - targetSummary.oneSessionUnitPrice,
+  };
 
   return (
     <div>
@@ -347,79 +244,304 @@ export default async function KpiPage({
         description={`${t(locale, "page.kpi.desc")} · ${monthLabel}`}
       />
 
-      <div className="rounded-lg border border-zinc-200 bg-white p-4">
-        <form action="/kpi" method="get" className="flex flex-wrap items-end gap-3">
+      <div className="soft-panel">
+        <form
+          action="/kpi"
+          method="get"
+          className="flex flex-wrap items-end gap-3"
+        >
           <label className="block">
-            <span className="text-xs text-zinc-600">Month</span>
+            <span className="text-xs text-slate-600">Month</span>
             <input
               type="month"
               name="month"
               defaultValue={monthLabel}
-              className="mt-1 rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm"
+              className="soft-input mt-1"
             />
           </label>
-          <button
-            type="submit"
-            className="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white"
-          >
+
+          <label className="block">
+            <span className="text-xs text-slate-600">Branch</span>
+            <select
+              name="branchId"
+              defaultValue={selectedBranchId ?? ""}
+              disabled={Boolean(scopedBranchId)}
+              className="soft-select mt-1"
+            >
+              {branches.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {(b.code ? `${b.code} — ` : "") + b.name}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <button type="submit" className="btn-primary">
             Refresh
           </button>
         </form>
 
-        <div className="mt-4 overflow-x-auto rounded-lg border border-zinc-200">
-          <table className="w-full border-separate border-spacing-0">
+        {/* KPI Total (Score / Target / Gap) */}
+        <div className="soft-table-wrap mt-4">
+          <table className="w-full border-separate border-spacing-0 text-sm">
             <thead>
-              <tr className="text-left text-xs text-zinc-600">
-                <th className="border-b border-zinc-200 px-3 py-2">Branch</th>
-                <th className="border-b border-zinc-200 px-3 py-2">Trial Done</th>
-                <th className="border-b border-zinc-200 px-3 py-2">Ticket Buyers (New)</th>
-                <th className="border-b border-zinc-200 px-3 py-2">Ticket Buyers (Renewal)</th>
-                <th className="border-b border-zinc-200 px-3 py-2">Buy Rate (New)</th>
-                <th className="border-b border-zinc-200 px-3 py-2">Buy Rate (Renewal)</th>
-                <th className="border-b border-zinc-200 px-3 py-2">Active Members</th>
-                <th className="border-b border-zinc-200 px-3 py-2">Conduct (hrs)</th>
-                <th className="border-b border-zinc-200 px-3 py-2">Withdraw/Not Renew</th>
-                <th className="border-b border-zinc-200 px-3 py-2">Avg Visits / Month</th>
-                <th className="border-b border-zinc-200 px-3 py-2">Customer Unit Price</th>
-                <th className="border-b border-zinc-200 px-3 py-2">One-session Unit Price</th>
-                <th className="border-b border-zinc-200 px-3 py-2">Monthly Sales</th>
+              <tr className="soft-thead text-left text-xs font-semibold tracking-wide uppercase">
+                <th className="soft-th min-w-[180px]">
+                  {selectedBranch
+                    ? `${selectedBranch.code ?? ""} ${selectedBranch.name}`.trim()
+                    : "Store"}
+                </th>
+                <th className="soft-th">Trial Booking</th>
+                <th className="soft-th">Ticket Buyers</th>
+                <th className="soft-th">Ticket Buy Rate</th>
+                <th className="soft-th">Membership</th>
+                <th className="soft-th">Session</th>
+                <th className="soft-th">Withdrawals</th>
+                <th className="soft-th">Avg visits / month</th>
+                <th className="soft-th">Customer unit price</th>
+                <th className="soft-th">One-session unit price</th>
               </tr>
             </thead>
             <tbody>
-              {[overall, ...rows].map((r) => (
-                <tr key={r.branch} className="text-sm">
-                  <td className="border-b border-zinc-100 px-3 py-3 font-medium text-zinc-900">
-                    {r.branch}
+              <tr className="bg-white/60">
+                <td className="soft-td font-semibold text-slate-900">
+                  Score
+                </td>
+                <td className="soft-td">{summary.trialDone}</td>
+                <td className="soft-td">{summary.ticketBuyers}</td>
+                <td className="soft-td">
+                  {summary.ticketBuyRatePct == null
+                    ? "—"
+                    : `${numberFormatPct.format(summary.ticketBuyRatePct)}%`}
+                </td>
+                <td className="soft-td">{summary.activeMembers}</td>
+                <td className="soft-td">
+                  {numberFormat1Dec.format(summary.conductHours)}
+                </td>
+                <td className="soft-td">{summary.withdrawalsNotRenewed}</td>
+                <td className="soft-td">
+                  {summary.avgVisitsPerMonth == null
+                    ? "—"
+                    : summary.avgVisitsPerMonth.toFixed(1)}
+                </td>
+                <td className="soft-td">
+                  {summary.customerUnitPrice == null
+                    ? "—"
+                    : currencyIdr.format(Math.round(summary.customerUnitPrice))}
+                </td>
+                <td className="soft-td">
+                  {summary.oneSessionUnitPrice == null
+                    ? "—"
+                    : currencyIdr.format(
+                        Math.round(summary.oneSessionUnitPrice),
+                      )}
+                </td>
+              </tr>
+
+              <tr className="bg-slate-50/40">
+                <td className="soft-td font-semibold text-slate-700">
+                  Target
+                </td>
+                <td className="soft-td">{targetSummary.trialDone}</td>
+                <td className="soft-td">{targetSummary.ticketBuyers}</td>
+                <td className="soft-td">
+                  {numberFormatPct.format(targetSummary.ticketBuyRatePct)}%
+                </td>
+                <td className="soft-td">{targetSummary.activeMembers}</td>
+                <td className="soft-td">{targetSummary.conductHours}</td>
+                <td className="soft-td">{targetSummary.withdrawalsNotRenewed}</td>
+                <td className="soft-td">
+                  {targetSummary.avgVisitsPerMonth.toFixed(1)}
+                </td>
+                <td className="soft-td">
+                  {currencyIdr.format(targetSummary.customerUnitPrice)}
+                </td>
+                <td className="soft-td">
+                  {currencyIdr.format(targetSummary.oneSessionUnitPrice)}
+                </td>
+              </tr>
+
+              <tr className="bg-white/60">
+                <td className="soft-td font-semibold text-slate-700">
+                  Gap
+                </td>
+                <td
+                  className={`soft-td ${fmtGapClass(gap.trialDone)}`}
+                >
+                  {gap.trialDone}
+                </td>
+                <td
+                  className={`soft-td ${fmtGapClass(gap.ticketBuyers)}`}
+                >
+                  {gap.ticketBuyers}
+                </td>
+                <td
+                  className={`soft-td ${fmtGapClass(gap.ticketBuyRatePct)}`}
+                >
+                  {numberFormatPct.format(gap.ticketBuyRatePct)}%
+                </td>
+                <td
+                  className={`soft-td ${fmtGapClass(gap.activeMembers)}`}
+                >
+                  {gap.activeMembers}
+                </td>
+                <td
+                  className={`soft-td ${fmtGapClass(gap.conductHours)}`}
+                >
+                  {numberFormat1Dec.format(gap.conductHours)}
+                </td>
+                <td
+                  className={`soft-td ${fmtGapClass(gap.withdrawalsNotRenewed, false)}`}
+                >
+                  {gap.withdrawalsNotRenewed}
+                </td>
+                <td
+                  className={`soft-td ${fmtGapClass(gap.avgVisitsPerMonth)}`}
+                >
+                  {numberFormat1Dec.format(gap.avgVisitsPerMonth)}
+                </td>
+                <td
+                  className={`soft-td ${fmtGapClass(gap.customerUnitPrice)}`}
+                >
+                  {currencyIdr.format(Math.round(gap.customerUnitPrice))}
+                </td>
+                <td
+                  className={`soft-td ${fmtGapClass(gap.oneSessionUnitPrice)}`}
+                >
+                  {currencyIdr.format(Math.round(gap.oneSessionUnitPrice))}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        {/* Monthly KPI table */}
+        <div className="soft-table-wrap mt-6">
+          <table className="w-full border-separate border-spacing-0 text-sm">
+            <thead>
+              <tr className="soft-thead text-left text-xs font-semibold tracking-wide uppercase">
+                <th className="soft-th sticky left-0 z-10 min-w-[260px] bg-slate-900/90 backdrop-blur">
+                  Monthly ({year})
+                </th>
+                {monthly.map((m) => (
+                  <th
+                    key={m.month}
+                    className="soft-th text-right"
+                  >
+                    {m.month}
+                  </th>
+                ))}
+                <th className="soft-th text-right">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(
+                [
+                  {
+                    label: "Trial Booking (Done)",
+                    fmt: (v: MonthlyKpi) => String(v.trialDone),
+                    total: numberFormatInt.format(
+                      monthly.reduce((a, v) => a + v.trialDone, 0),
+                    ),
+                  },
+                  {
+                    label: "Ticket Buyers (New + Renew)",
+                    fmt: (v: MonthlyKpi) => String(v.ticketBuyers),
+                    total: numberFormatInt.format(
+                      monthly.reduce((a, v) => a + v.ticketBuyers, 0),
+                    ),
+                  },
+                  {
+                    label: "Ticket Buy Rate",
+                    fmt: (v: MonthlyKpi) =>
+                      v.ticketBuyRatePct == null
+                        ? "—"
+                        : `${numberFormatPct.format(v.ticketBuyRatePct)}%`,
+                    total: (() => {
+                      const totalBuyers = monthly.reduce(
+                        (a, v) => a + v.ticketBuyers,
+                        0,
+                      );
+                      const totalTrials = monthly.reduce(
+                        (a, v) => a + v.trialDone,
+                        0,
+                      );
+                      const p = pct(totalBuyers, totalTrials);
+                      return p == null ? "—" : `${numberFormatPct.format(p)}%`;
+                    })(),
+                  },
+                  {
+                    label: "Membership (Active)",
+                    fmt: (v: MonthlyKpi) => String(v.activeMembers),
+                    total: "—",
+                  },
+                  {
+                    label: "Session (Hours)",
+                    fmt: (v: MonthlyKpi) =>
+                      numberFormat1Dec.format(v.conductHours),
+                    total: numberFormat1Dec.format(
+                      monthly.reduce((a, v) => a + v.conductHours, 0),
+                    ),
+                  },
+                  {
+                    label: "Withdrawals (Not Renewed)",
+                    fmt: (v: MonthlyKpi) => String(v.withdrawalsNotRenewed),
+                    total: numberFormatInt.format(
+                      monthly.reduce((a, v) => a + v.withdrawalsNotRenewed, 0),
+                    ),
+                  },
+                  {
+                    label: "Average visits / month",
+                    fmt: (v: MonthlyKpi) =>
+                      v.avgVisitsPerMonth == null
+                        ? "—"
+                        : numberFormat1Dec.format(v.avgVisitsPerMonth),
+                    total: "—",
+                  },
+                  {
+                    label: "Customer unit price",
+                    fmt: (v: MonthlyKpi) =>
+                      v.customerUnitPrice == null
+                        ? "—"
+                        : currencyIdr.format(Math.round(v.customerUnitPrice)),
+                    total: (() => {
+                      const totalSales = monthly.reduce(
+                        (a, v) => a + v.totalSalesAmount,
+                        0,
+                      );
+                      const lastMembers =
+                        monthly[monthly.length - 1]?.activeMembers ?? 0;
+                      return lastMembers
+                        ? currencyIdr.format(
+                            Math.round(totalSales / lastMembers),
+                          )
+                        : "—";
+                    })(),
+                  },
+                  {
+                    label: "One-session unit price",
+                    fmt: (v: MonthlyKpi) =>
+                      v.oneSessionUnitPrice == null
+                        ? "—"
+                        : currencyIdr.format(Math.round(v.oneSessionUnitPrice)),
+                    total: "—",
+                  },
+                ] as const
+              ).map((row) => (
+                <tr key={row.label} className="bg-white/60">
+                  <td className="soft-td sticky left-0 z-10 bg-[rgba(255,255,255,0.85)] font-medium text-slate-900 backdrop-blur">
+                    {row.label}
                   </td>
-                  <td className="border-b border-zinc-100 px-3 py-3 text-zinc-700">{r.trialDone}</td>
-                  <td className="border-b border-zinc-100 px-3 py-3 text-zinc-700">{r.ticketBuyersNew}</td>
-                  <td className="border-b border-zinc-100 px-3 py-3 text-zinc-700">{r.ticketBuyersRenewal}</td>
-                  <td className="border-b border-zinc-100 px-3 py-3 text-zinc-700">
-                    {r.ticketBuyRateNewPct == null ? "—" : `${r.ticketBuyRateNewPct.toFixed(1)}%`}
-                  </td>
-                  <td className="border-b border-zinc-100 px-3 py-3 text-zinc-700">
-                    {r.ticketBuyRateRenewalPct == null
-                      ? "—"
-                      : `${r.ticketBuyRateRenewalPct.toFixed(1)}%`}
-                  </td>
-                  <td className="border-b border-zinc-100 px-3 py-3 text-zinc-700">{r.activeMembers}</td>
-                  <td className="border-b border-zinc-100 px-3 py-3 text-zinc-700">{r.conductHours.toFixed(1)}</td>
-                  <td className="border-b border-zinc-100 px-3 py-3 text-zinc-700">{r.withdrawalsNotRenewed}</td>
-                  <td className="border-b border-zinc-100 px-3 py-3 text-zinc-700">
-                    {r.avgVisitsPerMonth == null ? "—" : r.avgVisitsPerMonth.toFixed(2)}
-                  </td>
-                  <td className="border-b border-zinc-100 px-3 py-3 text-zinc-700">
-                    {r.customerUnitPrice == null
-                      ? "—"
-                      : numberFormatIntEn.format(Math.round(r.customerUnitPrice))}
-                  </td>
-                  <td className="border-b border-zinc-100 px-3 py-3 text-zinc-700">
-                    {r.oneSessionUnitPrice == null
-                      ? "—"
-                      : numberFormatIntEn.format(Math.round(r.oneSessionUnitPrice))}
-                  </td>
-                  <td className="border-b border-zinc-100 px-3 py-3 text-zinc-700">
-                    {numberFormatIntEn.format(r.totalSalesAmount)}
+                  {monthly.map((m) => (
+                    <td
+                      key={m.month}
+                      className="soft-td text-right text-slate-700"
+                    >
+                      {row.fmt(m)}
+                    </td>
+                  ))}
+                  <td className="soft-td text-right font-semibold text-slate-900">
+                    {row.total}
                   </td>
                 </tr>
               ))}
@@ -427,8 +549,10 @@ export default async function KpiPage({
           </table>
         </div>
 
-        <div className="mt-3 text-xs text-zinc-500">
-          Notes: Ticket Buyers (New) counts customers who bought a non-trial package in this month with a prior Trial Done. Buy Rate (Renewal) uses pass expiries in this month as the renewal target.
+        <div className="mt-3 text-xs text-slate-600">
+          Notes: Ticket Buyers counts customers who bought a non-trial package
+          (paid) in the month. Membership (Active) is computed from Membership
+          records active as-of month end.
         </div>
       </div>
     </div>

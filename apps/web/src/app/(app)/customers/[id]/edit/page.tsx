@@ -41,7 +41,7 @@ export default async function EditCustomerCounselingPage({
         <PageTitle title="Edit Member" description="Not found." />
         <Link
           href="/customers"
-          className="rounded-md border border-zinc-200 bg-white px-4 py-2 text-sm"
+          className="soft-button"
         >
           Back to Members
         </Link>
@@ -81,7 +81,7 @@ export default async function EditCustomerCounselingPage({
 
       <form
         action={updateCustomerCounselingAction.bind(null, id)}
-        className="rounded-lg border border-zinc-200 bg-white p-4"
+        className="soft-panel"
       >
         <div className="grid gap-4 md:grid-cols-2">
           <label className="block">
@@ -90,7 +90,7 @@ export default async function EditCustomerCounselingPage({
               name="counselingDate"
               type="date"
               defaultValue={counselingDate}
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              className="soft-input mt-2 w-full"
             />
           </label>
 
@@ -100,7 +100,7 @@ export default async function EditCustomerCounselingPage({
             <span className="text-sm font-medium">Branch</span>
             <select
               name="branchId"
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              className="soft-select mt-2 w-full"
               defaultValue={scopedBranchId ?? customer.branchId ?? ""}
               disabled={!!scopedBranchId}
             >
@@ -112,7 +112,7 @@ export default async function EditCustomerCounselingPage({
               ))}
             </select>
             {scopedBranchId ? (
-              <div className="mt-1 text-xs text-zinc-500">
+              <div className="mt-1 text-xs text-slate-600">
                 CS/Trainer can only edit their own branch.
               </div>
             ) : null}
@@ -124,7 +124,7 @@ export default async function EditCustomerCounselingPage({
               name="fullName"
               required
               defaultValue={customer.fullName}
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              className="soft-input mt-2 w-full"
               placeholder="Member name"
             />
           </label>
@@ -137,7 +137,7 @@ export default async function EditCustomerCounselingPage({
               defaultValue={
                 customer.dateOfBirth ? isoDateToInput(customer.dateOfBirth) : ""
               }
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              className="soft-input mt-2 w-full"
             />
           </label>
 
@@ -145,7 +145,7 @@ export default async function EditCustomerCounselingPage({
             <span className="text-sm font-medium">Gender</span>
             <select
               name="gender"
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              className="soft-select mt-2 w-full"
               defaultValue={customer.gender ?? ""}
             >
               <option value="">—</option>
@@ -159,7 +159,7 @@ export default async function EditCustomerCounselingPage({
             <input
               name="phone"
               defaultValue={customer.phone ?? ""}
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              className="soft-input mt-2 w-full"
               placeholder="0812..."
             />
           </label>
@@ -170,7 +170,7 @@ export default async function EditCustomerCounselingPage({
               name="email"
               type="email"
               defaultValue={customer.email ?? ""}
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              className="soft-input mt-2 w-full"
               placeholder="name@example.com"
             />
           </label>
@@ -180,13 +180,13 @@ export default async function EditCustomerCounselingPage({
             <textarea
               name="address"
               defaultValue={customer.address ?? ""}
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              className="soft-input mt-2 w-full"
               rows={3}
             />
           </label>
         </div>
 
-        <hr className="my-6 border-zinc-200" />
+        <hr className="my-6 border-slate-200/60" />
 
         <div className="grid gap-4 md:grid-cols-3">
           <label className="block">
@@ -194,7 +194,7 @@ export default async function EditCustomerCounselingPage({
             <input
               name="emergencyName"
               defaultValue={emergencyName}
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              className="soft-input mt-2 w-full"
             />
           </label>
 
@@ -203,7 +203,7 @@ export default async function EditCustomerCounselingPage({
             <input
               name="emergencyPhone"
               defaultValue={emergencyPhone}
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              className="soft-input mt-2 w-full"
             />
           </label>
 
@@ -211,7 +211,7 @@ export default async function EditCustomerCounselingPage({
             <span className="text-sm font-medium">Relationship</span>
             <select
               name="emergencyRelationship"
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              className="soft-select mt-2 w-full"
               defaultValue={emergencyRelationship}
             >
               <option value="">—</option>
@@ -224,7 +224,7 @@ export default async function EditCustomerCounselingPage({
           </label>
         </div>
 
-        <hr className="my-6 border-zinc-200" />
+        <hr className="my-6 border-slate-200/60" />
 
         <div className="grid gap-4 md:grid-cols-3">
           <label className="block">
@@ -233,7 +233,7 @@ export default async function EditCustomerCounselingPage({
               name="heightCm"
               inputMode="numeric"
               defaultValue={String(heightCm)}
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              className="soft-input mt-2 w-full"
             />
           </label>
 
@@ -243,7 +243,7 @@ export default async function EditCustomerCounselingPage({
               name="weightKg"
               inputMode="numeric"
               defaultValue={String(weightKg)}
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              className="soft-input mt-2 w-full"
             />
           </label>
 
@@ -252,7 +252,7 @@ export default async function EditCustomerCounselingPage({
             <input
               name="job"
               defaultValue={job}
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              className="soft-input mt-2 w-full"
             />
           </label>
 
@@ -260,7 +260,7 @@ export default async function EditCustomerCounselingPage({
             <span className="text-sm font-medium">Smoking Habit</span>
             <select
               name="smokingHabit"
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              className="soft-select mt-2 w-full"
               defaultValue={smokingHabit}
             >
               <option value="">—</option>
@@ -274,7 +274,7 @@ export default async function EditCustomerCounselingPage({
             <span className="text-sm font-medium">Alcohol Consumption</span>
             <select
               name="alcoholConsumption"
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              className="soft-select mt-2 w-full"
               defaultValue={alcoholConsumption}
             >
               <option value="">—</option>
@@ -292,7 +292,7 @@ export default async function EditCustomerCounselingPage({
             <textarea
               name="dailyHabitDescription"
               defaultValue={dailyHabitDescription}
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              className="soft-input mt-2 w-full"
               rows={3}
             />
           </label>
@@ -302,7 +302,7 @@ export default async function EditCustomerCounselingPage({
             <textarea
               name="sportsExperience"
               defaultValue={sportsExperience}
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              className="soft-input mt-2 w-full"
               rows={3}
             />
           </label>
@@ -314,22 +314,19 @@ export default async function EditCustomerCounselingPage({
             <textarea
               name="personalTrainingExperience"
               defaultValue={personalTrainingExperience}
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              className="soft-input mt-2 w-full"
               rows={3}
             />
           </label>
         </div>
 
         <div className="mt-6 flex flex-wrap gap-3">
-          <button
-            type="submit"
-            className="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white"
-          >
+          <button type="submit" className="btn-primary">
             Save Changes
           </button>
           <Link
             href={`/customers/${id}`}
-            className="rounded-md border border-zinc-200 bg-white px-4 py-2 text-sm"
+            className="soft-button"
           >
             Cancel
           </Link>

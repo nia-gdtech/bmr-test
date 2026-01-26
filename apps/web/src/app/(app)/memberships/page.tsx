@@ -52,15 +52,18 @@ export default async function MembershipsPage({
         </div>
       ) : null}
 
-      <div className="rounded-lg border border-zinc-200 bg-white p-4">
+      <div className="soft-panel">
         {canEdit ? (
-          <form action={createMembershipAction} className="grid gap-3 md:grid-cols-6">
+          <form
+            action={createMembershipAction}
+            className="grid gap-3 md:grid-cols-6"
+          >
             <label className="block md:col-span-3">
               <span className="text-sm font-medium">Member *</span>
               <select
                 name="customerId"
                 required
-                className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+                className="soft-select mt-2 w-full"
                 defaultValue={customers[0]?.id}
               >
                 {customers.map((c) => (
@@ -75,7 +78,7 @@ export default async function MembershipsPage({
               <span className="text-sm font-medium">Branch</span>
               <select
                 name="branchId"
-                className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+                className="soft-select mt-2 w-full"
                 defaultValue=""
               >
                 <option value="">—</option>
@@ -91,7 +94,7 @@ export default async function MembershipsPage({
               <span className="text-sm font-medium">Status</span>
               <select
                 name="status"
-                className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+                className="soft-select mt-2 w-full"
                 defaultValue="active"
               >
                 <option value="active">Active</option>
@@ -105,67 +108,64 @@ export default async function MembershipsPage({
               <span className="text-sm font-medium">Notes</span>
               <input
                 name="notes"
-                className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+                className="soft-input mt-2 w-full"
               />
             </label>
 
             <div className="md:col-span-5" />
-            <button
-              type="submit"
-              className="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white"
-            >
+            <button type="submit" className="btn-primary">
               Add Membership
             </button>
           </form>
         ) : (
-          <div className="mb-4 rounded-md border border-zinc-200 bg-zinc-50 p-3 text-sm text-zinc-700">
+          <div className="soft-panel-muted mb-4 text-sm text-slate-700">
             View-only for role: {role ?? "(none)"}
           </div>
         )}
 
-        <div className="mt-5 overflow-x-auto">
+        <div className="soft-table-wrap mt-5">
           <table className="w-full border-separate border-spacing-0">
             <thead>
-              <tr className="text-left text-xs text-zinc-600">
-                <th className="border-b border-zinc-200 pb-2">Member</th>
-                <th className="border-b border-zinc-200 pb-2">Branch</th>
-                <th className="border-b border-zinc-200 pb-2">Started</th>
-                <th className="border-b border-zinc-200 pb-2">Ended</th>
-                <th className="border-b border-zinc-200 pb-2">Status</th>
-                <th className="border-b border-zinc-200 pb-2">Actions</th>
+              <tr className="soft-thead text-left text-xs font-semibold uppercase tracking-wide">
+                <th className="soft-th">Member</th>
+                <th className="soft-th">Branch</th>
+                <th className="soft-th">Started</th>
+                <th className="soft-th">Ended</th>
+                <th className="soft-th">Status</th>
+                <th className="soft-th">Actions</th>
               </tr>
             </thead>
             <tbody>
               {memberships.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-6 text-sm text-zinc-600">
+                  <td colSpan={6} className="soft-td py-6 text-sm text-slate-600">
                     No memberships.
                   </td>
                 </tr>
               ) : (
                 memberships.map((m) => (
                   <tr key={m.id} className="text-sm">
-                    <td className="border-b border-zinc-100 py-3">
+                    <td className="soft-td">
                       <Link
                         href={`/customers/${m.customer.id}`}
-                        className="font-medium text-zinc-900 hover:underline"
+                        className="soft-link font-medium"
                       >
                         {m.customer.fullName}
                       </Link>
                     </td>
-                    <td className="border-b border-zinc-100 py-3 text-zinc-700">
+                    <td className="soft-td text-slate-700">
                       {m.branch?.name ?? "—"}
                     </td>
-                    <td className="border-b border-zinc-100 py-3 text-zinc-700">
+                    <td className="soft-td text-slate-700">
                       {new Date(m.startedAt).toLocaleDateString()}
                     </td>
-                    <td className="border-b border-zinc-100 py-3 text-zinc-700">
+                    <td className="soft-td text-slate-700">
                       {m.endedAt ? new Date(m.endedAt).toLocaleDateString() : "—"}
                     </td>
-                    <td className="border-b border-zinc-100 py-3 text-zinc-700">
+                    <td className="soft-td text-slate-700">
                       {m.status}
                     </td>
-                    <td className="border-b border-zinc-100 py-3">
+                    <td className="soft-td">
                       {canEdit ? (
                         <form
                           action={updateMembershipAction.bind(null, m.id)}
@@ -174,7 +174,7 @@ export default async function MembershipsPage({
                           <select
                             name="status"
                             defaultValue={m.status}
-                            className="rounded-md border border-zinc-200 bg-white px-2 py-1 text-xs"
+                            className="soft-select-compact"
                           >
                             <option value="active">Active</option>
                             <option value="inactive">Inactive</option>
@@ -185,23 +185,23 @@ export default async function MembershipsPage({
                             name="endedAt"
                             type="date"
                             defaultValue={m.endedAt ? new Date(m.endedAt).toISOString().slice(0, 10) : ""}
-                            className="w-[140px] rounded-md border border-zinc-200 bg-white px-2 py-1 text-xs"
+                            className="soft-input-compact w-[140px]"
                           />
                           <input
                             name="notes"
                             defaultValue={m.notes ?? ""}
                             placeholder="Notes"
-                            className="w-[180px] rounded-md border border-zinc-200 bg-white px-2 py-1 text-xs"
+                            className="soft-input-compact w-[180px]"
                           />
                           <button
                             type="submit"
-                            className="rounded-md border border-zinc-200 bg-white px-3 py-1 text-xs"
+                            className="soft-button-compact"
                           >
                             Save
                           </button>
                         </form>
                       ) : (
-                        <span className="text-xs text-zinc-600">—</span>
+                        <span className="text-xs text-slate-600">—</span>
                       )}
                     </td>
                   </tr>

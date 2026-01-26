@@ -65,41 +65,41 @@ export default async function TrialReservationsPage({
         </div>
       ) : null}
 
-      <div className="rounded-lg border border-zinc-200 bg-white p-4">
+      <div className="soft-panel">
         <form action={createTrialReservationAction} className="grid gap-3 md:grid-cols-6">
           <label className="block md:col-span-2">
-            <span className="text-sm font-medium">Name *</span>
+            <span className="text-sm font-medium text-slate-800">Name *</span>
             <input
               name="fullName"
               required
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              className="soft-input mt-2 w-full"
               placeholder="Customer name"
             />
           </label>
 
           <label className="block">
-            <span className="text-sm font-medium">WhatsApp</span>
+            <span className="text-sm font-medium text-slate-800">WhatsApp</span>
             <input
               name="whatsapp"
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              className="soft-input mt-2 w-full"
               placeholder="0812..."
             />
           </label>
 
           <label className="block">
-            <span className="text-sm font-medium">Age</span>
+            <span className="text-sm font-medium text-slate-800">Age</span>
             <input
               name="age"
               inputMode="numeric"
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              className="soft-input mt-2 w-full"
             />
           </label>
 
           <label className="block">
-            <span className="text-sm font-medium">Gender</span>
+            <span className="text-sm font-medium text-slate-800">Gender</span>
             <select
               name="gender"
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              className="soft-select mt-2 w-full"
               defaultValue=""
             >
               <option value="">—</option>
@@ -109,10 +109,10 @@ export default async function TrialReservationsPage({
           </label>
 
           <label className="block">
-            <span className="text-sm font-medium">Branch</span>
+            <span className="text-sm font-medium text-slate-800">Branch</span>
             <select
               name="branchId"
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              className="soft-select mt-2 w-full"
               defaultValue=""
             >
               <option value="">—</option>
@@ -125,55 +125,52 @@ export default async function TrialReservationsPage({
           </label>
 
           <label className="block">
-            <span className="text-sm font-medium">Booking Date</span>
+            <span className="text-sm font-medium text-slate-800">Booking Date</span>
             <input
               name="bookingDate"
               type="date"
               defaultValue={today}
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              className="soft-input mt-2 w-full"
             />
           </label>
 
           <label className="block">
-            <span className="text-sm font-medium">Trial Date</span>
+            <span className="text-sm font-medium text-slate-800">Trial Date</span>
             <input
               name="trialDate"
               type="date"
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              className="soft-input mt-2 w-full"
             />
           </label>
 
           <label className="block">
-            <span className="text-sm font-medium">Trial Time</span>
+            <span className="text-sm font-medium text-slate-800">Trial Time</span>
             <input
               name="trialTime"
               type="time"
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              className="soft-input mt-2 w-full"
             />
           </label>
 
           <label className="block md:col-span-2">
-            <span className="text-sm font-medium">Why booking trial</span>
+            <span className="text-sm font-medium text-slate-800">Why booking trial</span>
             <input
               name="whyBooking"
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              className="soft-input mt-2 w-full"
               placeholder="Goal / reason"
             />
           </label>
 
           <label className="block md:col-span-2">
-            <span className="text-sm font-medium">Notes</span>
+            <span className="text-sm font-medium text-slate-800">Notes</span>
             <input
               name="notes"
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              className="soft-input mt-2 w-full"
             />
           </label>
 
           <div className="md:col-span-5" />
-          <button
-            type="submit"
-            className="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white"
-          >
+          <button type="submit" className="btn-primary">
             Add Trial
           </button>
         </form>
@@ -184,56 +181,56 @@ export default async function TrialReservationsPage({
               name="q"
               defaultValue={q}
               placeholder="Search name or WhatsApp"
-              className="w-full rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm"
+              className="soft-input w-full"
             />
             <button
               type="submit"
-              className="rounded-md border border-zinc-200 bg-white px-4 py-2 text-sm"
+              className="soft-button px-4"
             >
               {t(locale, "common.search")}
             </button>
           </form>
         </div>
 
-        <div className="mt-4 overflow-x-auto">
+        <div className="mt-4 soft-table-wrap">
           <table className="w-full border-separate border-spacing-0">
-            <thead>
-              <tr className="text-left text-xs text-zinc-600">
-                <th className="border-b border-zinc-200 pb-2">Booking</th>
-                <th className="border-b border-zinc-200 pb-2">Trial</th>
-                <th className="border-b border-zinc-200 pb-2">Name</th>
-                <th className="border-b border-zinc-200 pb-2">WA</th>
-                <th className="border-b border-zinc-200 pb-2">Branch</th>
-                <th className="border-b border-zinc-200 pb-2">Status</th>
-                <th className="border-b border-zinc-200 pb-2">Actions</th>
+            <thead className="soft-thead">
+              <tr>
+                <th className="soft-th">Booking</th>
+                <th className="soft-th">Trial</th>
+                <th className="soft-th">Name</th>
+                <th className="soft-th">WA</th>
+                <th className="soft-th">Branch</th>
+                <th className="soft-th">Status</th>
+                <th className="soft-th">Actions</th>
               </tr>
             </thead>
             <tbody>
               {trials.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-6 text-sm text-zinc-600">
+                  <td colSpan={7} className="py-6 text-sm text-slate-600">
                     No trials.
                   </td>
                 </tr>
               ) : (
                 trials.map((tr) => (
-                  <tr key={tr.id} className="text-sm">
-                    <td className="border-b border-zinc-100 py-3 text-zinc-700">
+                  <tr key={tr.id}>
+                    <td className="soft-td">
                       {new Date(tr.bookingDate).toLocaleDateString()}
                     </td>
-                    <td className="border-b border-zinc-100 py-3 text-zinc-700">
+                    <td className="soft-td">
                       {tr.trialAt ? new Date(tr.trialAt).toLocaleString() : "—"}
                     </td>
-                    <td className="border-b border-zinc-100 py-3 font-medium text-zinc-900">
+                    <td className="soft-td font-medium text-slate-900">
                       {tr.fullName}
                     </td>
-                    <td className="border-b border-zinc-100 py-3 text-zinc-700">
+                    <td className="soft-td">
                       {tr.whatsapp ?? "—"}
                     </td>
-                    <td className="border-b border-zinc-100 py-3 text-zinc-700">
+                    <td className="soft-td">
                       {tr.branch?.name ?? "—"}
                     </td>
-                    <td className="border-b border-zinc-100 py-3 text-zinc-700">
+                    <td className="soft-td">
                       <form
                         action={updateTrialStatusAction.bind(null, tr.id)}
                         className="flex items-center gap-2"
@@ -241,7 +238,7 @@ export default async function TrialReservationsPage({
                         <select
                           name="status"
                           defaultValue={tr.status}
-                          className="rounded-md border border-zinc-200 bg-white px-2 py-1 text-xs"
+                          className="soft-select-compact"
                         >
                           <option value="scheduled">Scheduled</option>
                           <option value="done">Done</option>
@@ -250,27 +247,24 @@ export default async function TrialReservationsPage({
                         </select>
                         <button
                           type="submit"
-                          className="rounded-md border border-zinc-200 bg-white px-3 py-1 text-xs"
+                          className="soft-button-compact"
                         >
                           Save
                         </button>
                       </form>
                     </td>
-                    <td className="border-b border-zinc-100 py-3">
+                    <td className="soft-td">
                       <div className="flex flex-wrap gap-2">
                         {tr.customerId ? (
                           <Link
                             href={`/customers/${tr.customerId}`}
-                            className="rounded-md border border-zinc-200 bg-white px-3 py-1 text-xs"
+                            className="soft-button-compact"
                           >
                             View Member
                           </Link>
                         ) : (
                           <form action={convertTrialToCustomerAction.bind(null, tr.id)}>
-                            <button
-                              type="submit"
-                              className="rounded-md bg-zinc-900 px-3 py-1 text-xs font-medium text-white"
-                            >
+                            <button type="submit" className="btn-primary-compact">
                               Create Member
                             </button>
                           </form>

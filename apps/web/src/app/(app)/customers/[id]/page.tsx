@@ -35,7 +35,7 @@ export default async function CustomerDetailPage({
         <PageTitle title="Member" description="Not found." />
         <Link
           href="/customers"
-          className="rounded-md border border-zinc-200 bg-white px-4 py-2 text-sm"
+          className="soft-button"
         >
           Back to Members
         </Link>
@@ -51,70 +51,70 @@ export default async function CustomerDetailPage({
       />
 
       <div className="grid gap-4 md:grid-cols-2">
-        <div className="rounded-lg border border-zinc-200 bg-white p-4">
+        <div className="soft-panel">
           <div className="text-sm font-medium">Profile</div>
           <dl className="mt-3 grid grid-cols-3 gap-x-3 gap-y-2 text-sm">
-            <dt className="col-span-1 text-zinc-600">Global status</dt>
-            <dd className="col-span-2 text-zinc-900">{customer.globalStatus}</dd>
+            <dt className="col-span-1 text-slate-600">Global status</dt>
+            <dd className="col-span-2 text-slate-900">{customer.globalStatus}</dd>
 
-            <dt className="col-span-1 text-zinc-600">Phone</dt>
-            <dd className="col-span-2 text-zinc-900">
+            <dt className="col-span-1 text-slate-600">Phone</dt>
+            <dd className="col-span-2 text-slate-900">
               {customer.phone ?? "—"}
             </dd>
 
-            <dt className="col-span-1 text-zinc-600">Email</dt>
-            <dd className="col-span-2 text-zinc-900">
+            <dt className="col-span-1 text-slate-600">Email</dt>
+            <dd className="col-span-2 text-slate-900">
               {customer.email ?? "—"}
             </dd>
 
-            <dt className="col-span-1 text-zinc-600">DOB</dt>
-            <dd className="col-span-2 text-zinc-900">
+            <dt className="col-span-1 text-slate-600">DOB</dt>
+            <dd className="col-span-2 text-slate-900">
               {customer.dateOfBirth
                 ? new Date(customer.dateOfBirth).toLocaleDateString()
                 : "—"}
             </dd>
 
-            <dt className="col-span-1 text-zinc-600">Gender</dt>
-            <dd className="col-span-2 text-zinc-900">
+            <dt className="col-span-1 text-slate-600">Gender</dt>
+            <dd className="col-span-2 text-slate-900">
               {customer.gender ?? "—"}
             </dd>
 
-            <dt className="col-span-1 text-zinc-600">Address</dt>
-            <dd className="col-span-2 text-zinc-900">
+            <dt className="col-span-1 text-slate-600">Address</dt>
+            <dd className="col-span-2 text-slate-900">
               {customer.address ?? "—"}
             </dd>
           </dl>
         </div>
 
-        <div className="rounded-lg border border-zinc-200 bg-white p-4">
+        <div className="soft-panel">
           <div className="text-sm font-medium">Tickets</div>
-          <div className="mt-1 text-xs text-zinc-500">
+          <div className="mt-1 text-xs text-slate-600">
             Balance & expiry (auto-created from Sales).
           </div>
 
-          <div className="mt-3 overflow-x-auto rounded-lg border border-zinc-200">
+          <div className="soft-table-wrap mt-3">
             <table className="w-full border-separate border-spacing-0">
-              <thead className="bg-zinc-50">
-                <tr className="text-left text-xs text-zinc-600">
-                  <th className="border-b border-zinc-200 px-3 py-2">Package</th>
-                  <th className="border-b border-zinc-200 px-3 py-2">Remaining</th>
-                  <th className="border-b border-zinc-200 px-3 py-2">Expires</th>
-                  <th className="border-b border-zinc-200 px-3 py-2">Status</th>
+              <thead>
+                <tr className="soft-thead text-left text-xs font-semibold uppercase tracking-wide">
+                  <th className="soft-th">Package</th>
+                  <th className="soft-th">Remaining</th>
+                  <th className="soft-th">Expires</th>
+                  <th className="soft-th">Status</th>
                 </tr>
               </thead>
               <tbody>
                 {customer.passes.map((p) => (
-                  <tr key={p.id} className="text-xs text-zinc-700">
-                    <td className="border-b border-zinc-100 px-3 py-2 text-zinc-900">
+                  <tr key={p.id} className="text-xs text-slate-700">
+                    <td className="soft-td text-slate-900">
                       {p.sale.package.name}
                     </td>
-                    <td className="border-b border-zinc-100 px-3 py-2">
+                    <td className="soft-td">
                       {p.remainingSessions}/{p.totalSessions}
                     </td>
-                    <td className="border-b border-zinc-100 px-3 py-2">
+                    <td className="soft-td">
                       {p.expiresAt ? new Date(p.expiresAt).toISOString().slice(0, 10) : "—"}
                     </td>
-                    <td className="border-b border-zinc-100 px-3 py-2">{p.status}</td>
+                    <td className="soft-td">{p.status}</td>
                   </tr>
                 ))}
               </tbody>
@@ -122,17 +122,17 @@ export default async function CustomerDetailPage({
           </div>
 
           {customer.passes.length === 0 ? (
-            <div className="mt-2 text-xs text-zinc-500">No tickets yet.</div>
+            <div className="mt-2 text-xs text-slate-600">No tickets yet.</div>
           ) : null}
         </div>
 
-        <div className="rounded-lg border border-zinc-200 bg-white p-4">
+        <div className="soft-panel">
           <div className="text-sm font-medium">Counseling</div>
-          <div className="mt-2 text-sm text-zinc-600">
+          <div className="mt-2 text-sm text-slate-700">
             {customer.counseling ? (
               <div>
-                <div className="text-xs text-zinc-600">Stored payload</div>
-                <pre className="mt-2 max-h-80 overflow-auto rounded-md bg-zinc-50 p-3 text-xs text-zinc-900">
+                <div className="text-xs text-slate-600">Stored payload</div>
+                <pre className="mt-2 max-h-80 overflow-auto rounded-md bg-slate-950/10 p-3 text-xs text-slate-900">
                   {JSON.stringify(customer.counseling.payload, null, 2)}
                 </pre>
               </div>
@@ -144,7 +144,7 @@ export default async function CustomerDetailPage({
           <div className="mt-4 flex flex-wrap gap-2">
             <Link
               href="/customers"
-              className="rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm"
+              className="soft-button"
             >
               Back
             </Link>
@@ -152,7 +152,7 @@ export default async function CustomerDetailPage({
             {canEdit ? (
               <Link
                 href={`/customers/${id}/edit`}
-                className="rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm"
+                className="soft-button"
               >
                 Edit
               </Link>
@@ -162,7 +162,7 @@ export default async function CustomerDetailPage({
               href={`/api/customers/${id}/counseling/pdf`}
               target="_blank"
               rel="noreferrer"
-              className="rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm"
+              className="soft-button"
             >
               Print PDF
             </a>

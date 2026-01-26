@@ -34,21 +34,18 @@ export default async function NewEmployeePage({
       ) : null}
 
       {branches.length === 0 ? (
-        <div className="rounded-lg border border-zinc-200 bg-white p-4 text-sm text-zinc-700">
-          <div className="font-medium text-zinc-900">No branches found</div>
-          <p className="mt-2 text-sm text-zinc-600">
+        <div className="soft-panel text-sm text-slate-700">
+          <div className="font-medium text-slate-900">No branches found</div>
+          <p className="mt-2 text-sm text-slate-600">
             Employees require a Branch. Please create a Branch first.
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
-            <Link
-              href="/settings/branches"
-              className="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white"
-            >
+            <Link href="/settings/branches" className="btn-primary">
               Go to Branch Settings
             </Link>
             <Link
               href="/employees"
-              className="rounded-md border border-zinc-200 bg-white px-4 py-2 text-sm"
+              className="soft-button"
             >
               Back
             </Link>
@@ -57,7 +54,7 @@ export default async function NewEmployeePage({
       ) : (
         <form
           action={createEmployeeAction}
-          className="rounded-lg border border-zinc-200 bg-white p-4"
+          className="soft-panel"
         >
           <div className="grid gap-4 md:grid-cols-2">
             <label className="block">
@@ -65,7 +62,7 @@ export default async function NewEmployeePage({
               <input
                 name="name"
                 required
-                className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+                className="soft-input mt-2 w-full"
               />
             </label>
 
@@ -74,7 +71,7 @@ export default async function NewEmployeePage({
               <select
                 name="branchId"
                 required
-                className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+                className="soft-select mt-2 w-full"
                 defaultValue={branches[0]?.id}
               >
                 {branches.map((b) => (
@@ -90,7 +87,7 @@ export default async function NewEmployeePage({
               <select
                 name="roleLabel"
                 required
-                className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+                className="soft-select mt-2 w-full"
                 defaultValue="trainer"
               >
                 <option value="trainer">Trainer</option>
@@ -106,7 +103,7 @@ export default async function NewEmployeePage({
               <span className="text-sm font-medium">Status</span>
               <select
                 name="status"
-                className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+                className="soft-select mt-2 w-full"
                 defaultValue="active"
               >
                 <option value="active">Active</option>
@@ -118,7 +115,7 @@ export default async function NewEmployeePage({
               <span className="text-sm font-medium">Phone</span>
               <input
                 name="phone"
-                className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+                className="soft-input mt-2 w-full"
               />
             </label>
 
@@ -127,7 +124,7 @@ export default async function NewEmployeePage({
               <input
                 name="email"
                 type="email"
-                className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+                className="soft-input mt-2 w-full"
               />
             </label>
 
@@ -135,13 +132,13 @@ export default async function NewEmployeePage({
               <span className="text-sm font-medium">Address</span>
               <textarea
                 name="address"
-                className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+                className="soft-input mt-2 w-full"
                 rows={3}
               />
             </label>
           </div>
 
-          <hr className="my-6 border-zinc-200" />
+          <hr className="my-6 border-slate-200/60" />
 
           <div className="grid gap-4 md:grid-cols-2">
             <label className="block">
@@ -149,7 +146,7 @@ export default async function NewEmployeePage({
               <input
                 name="birthDate"
                 type="date"
-                className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+                className="soft-input mt-2 w-full"
               />
             </label>
 
@@ -159,7 +156,7 @@ export default async function NewEmployeePage({
               <span className="text-sm font-medium">KTP</span>
               <input
                 name="ktp"
-                className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+                className="soft-input mt-2 w-full"
               />
             </label>
 
@@ -167,19 +164,19 @@ export default async function NewEmployeePage({
               <span className="text-sm font-medium">NPWP</span>
               <input
                 name="npwp"
-                className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+                className="soft-input mt-2 w-full"
               />
             </label>
           </div>
 
-          <hr className="my-6 border-zinc-200" />
+          <hr className="my-6 border-slate-200/60" />
 
           <div className="grid gap-4 md:grid-cols-2">
             <label className="block">
               <span className="text-sm font-medium">Emergency Name</span>
               <input
                 name="emergencyName"
-                className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+                className="soft-input mt-2 w-full"
               />
             </label>
 
@@ -187,19 +184,19 @@ export default async function NewEmployeePage({
               <span className="text-sm font-medium">Emergency Phone</span>
               <input
                 name="emergencyPhone"
-                className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+                className="soft-input mt-2 w-full"
               />
             </label>
           </div>
 
-          <hr className="my-6 border-zinc-200" />
+          <hr className="my-6 border-slate-200/60" />
 
           <div className="grid gap-4 md:grid-cols-2">
             <label className="block">
               <span className="text-sm font-medium">Bank Name</span>
               <input
                 name="bankName"
-                className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+                className="soft-input mt-2 w-full"
               />
             </label>
 
@@ -207,21 +204,18 @@ export default async function NewEmployeePage({
               <span className="text-sm font-medium">Bank Account Number</span>
               <input
                 name="bankAccountNumber"
-                className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+                className="soft-input mt-2 w-full"
               />
             </label>
           </div>
 
           <div className="mt-6 flex flex-wrap gap-3">
-            <button
-              type="submit"
-              className="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white"
-            >
+            <button type="submit" className="btn-primary">
               Save
             </button>
             <Link
               href="/employees"
-              className="rounded-md border border-zinc-200 bg-white px-4 py-2 text-sm"
+              className="soft-button"
             >
               Cancel
             </Link>

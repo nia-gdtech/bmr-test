@@ -1,5 +1,18 @@
 # Dev Log
 
+## 2026-01-25
+- Fixed Scheduling grid hydration error by removing invalid nested <tbody> structure (switched date-group rendering to fragments inside a single tbody).
+- Updated Scheduling grid visuals to be more readable: clearer date header row, wider trainer column w/ branch badge, and compact slot cards with Trial/Member indicator + status.
+- Applied reference branch “done” color mapping for completed slots.
+- Expanded demo seed data to populate the grid reliably: added more demo trainers and increased trial/member reservations across 07:00–20:00.
+- Verified: /scheduling returns HTTP 200; web typecheck + eslint lint pass.
+
+## 2026-01-23
+- Replaced the legacy Scheduling UI with a reference-style weekly schedule grid (07:00-20:00, 30-minute columns) backed by Prisma ClassSession + SessionBooking.
+- Removed the deprecated /reservations route and the legacy /scheduling/[branch] route.
+- Updated Scheduling server actions to revalidate the new /scheduling route and removed unused variables to keep lint clean.
+- Verified: web eslint lint pass.
+
 ## 2026-01-22
 - Implemented branch-scoped access controls (role + selected-branch cookies) so CS/Trainer can only mutate data within their own branch.
 - Switched default landing from Dashboard to KPI and implemented monthly KPI page (12 KPI list).

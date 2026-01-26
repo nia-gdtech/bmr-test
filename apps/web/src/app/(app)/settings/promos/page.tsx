@@ -40,25 +40,25 @@ export default async function PromoSettingsPage({
         </div>
       ) : null}
 
-      <div className="rounded-lg border border-zinc-200 bg-white p-4">
+      <div className="soft-panel">
         <form action={createPromoAction} className="grid gap-3 md:grid-cols-6">
           <label className="block md:col-span-2">
-            <span className="text-sm font-medium">Name *</span>
+            <span className="text-sm font-medium text-slate-800">Name *</span>
             <input
               name="name"
               required
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              className="soft-input mt-2 w-full"
               placeholder="New year promo"
             />
           </label>
 
           <label className="block">
-            <span className="text-sm font-medium">Type *</span>
+            <span className="text-sm font-medium text-slate-800">Type *</span>
             <select
               name="type"
               required
               defaultValue="amount"
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              className="soft-select mt-2 w-full"
             >
               <option value="amount">Amount</option>
               <option value="percent">Percent</option>
@@ -66,40 +66,40 @@ export default async function PromoSettingsPage({
           </label>
 
           <label className="block">
-            <span className="text-sm font-medium">Value *</span>
+            <span className="text-sm font-medium text-slate-800">Value *</span>
             <input
               name="value"
               required
               inputMode="numeric"
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              className="soft-input mt-2 w-full"
               placeholder="0"
             />
           </label>
 
           <label className="block">
-            <span className="text-sm font-medium">Valid From</span>
+            <span className="text-sm font-medium text-slate-800">Valid From</span>
             <input
               name="validFrom"
               type="date"
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              className="soft-input mt-2 w-full"
             />
           </label>
 
           <label className="block">
-            <span className="text-sm font-medium">Valid To</span>
+            <span className="text-sm font-medium text-slate-800">Valid To</span>
             <input
               name="validTo"
               type="date"
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              className="soft-input mt-2 w-full"
             />
           </label>
 
           <label className="block">
-            <span className="text-sm font-medium">Status</span>
+            <span className="text-sm font-medium text-slate-800">Status</span>
             <select
               name="status"
               defaultValue="active"
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              className="soft-select mt-2 w-full"
             >
               <option value="active">Active</option>
               <option value="inactive">Inactive</option>
@@ -108,50 +108,47 @@ export default async function PromoSettingsPage({
 
           <div className="md:col-span-5" />
 
-          <button
-            type="submit"
-            className="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white"
-          >
+          <button type="submit" className="btn-primary">
             Add Promo
           </button>
         </form>
 
-        <div className="mt-5 overflow-x-auto">
+        <div className="mt-5 soft-table-wrap">
           <table className="w-full border-separate border-spacing-0">
-            <thead>
-              <tr className="text-left text-xs text-zinc-600">
-                <th className="border-b border-zinc-200 pb-2">Name</th>
-                <th className="border-b border-zinc-200 pb-2">Type</th>
-                <th className="border-b border-zinc-200 pb-2">Value</th>
-                <th className="border-b border-zinc-200 pb-2">Valid</th>
-                <th className="border-b border-zinc-200 pb-2">Status</th>
+            <thead className="soft-thead">
+              <tr>
+                <th className="soft-th">Name</th>
+                <th className="soft-th">Type</th>
+                <th className="soft-th">Value</th>
+                <th className="soft-th">Valid</th>
+                <th className="soft-th">Status</th>
               </tr>
             </thead>
             <tbody>
               {promos.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="py-6 text-sm text-zinc-600">
+                  <td colSpan={5} className="py-6 text-sm text-slate-600">
                     No promos yet.
                   </td>
                 </tr>
               ) : (
                 promos.map((p) => (
-                  <tr key={p.id} className="text-sm">
-                    <td className="border-b border-zinc-100 py-3 font-medium text-zinc-900">
+                  <tr key={p.id}>
+                    <td className="soft-td font-medium text-slate-900">
                       {p.name}
                     </td>
-                    <td className="border-b border-zinc-100 py-3 text-zinc-700">
+                    <td className="soft-td">
                       {p.type}
                     </td>
-                    <td className="border-b border-zinc-100 py-3 text-zinc-700">
+                    <td className="soft-td">
                       {p.value}
                     </td>
-                    <td className="border-b border-zinc-100 py-3 text-zinc-700">
+                    <td className="soft-td">
                       {(p.validFrom ? new Date(p.validFrom).toLocaleDateString() : "—")}
                       {" – "}
                       {(p.validTo ? new Date(p.validTo).toLocaleDateString() : "—")}
                     </td>
-                    <td className="border-b border-zinc-100 py-3 text-zinc-700">
+                    <td className="soft-td">
                       <form
                         action={updatePromoStatusAction.bind(null, p.id)}
                         className="flex items-center gap-2"
@@ -159,14 +156,14 @@ export default async function PromoSettingsPage({
                         <select
                           name="status"
                           defaultValue={p.status}
-                          className="rounded-md border border-zinc-200 bg-white px-2 py-1 text-xs"
+                          className="soft-select-compact"
                         >
                           <option value="active">Active</option>
                           <option value="inactive">Inactive</option>
                         </select>
                         <button
                           type="submit"
-                          className="rounded-md border border-zinc-200 bg-white px-3 py-1 text-xs"
+                          className="soft-button-compact"
                         >
                           Save
                         </button>

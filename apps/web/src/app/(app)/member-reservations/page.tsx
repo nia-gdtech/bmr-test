@@ -77,18 +77,18 @@ export default async function MemberReservationsPage({
         </div>
       ) : null}
 
-      <div className="rounded-lg border border-zinc-200 bg-white p-4">
+      <div className="soft-panel">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <form className="flex w-full gap-2 md:max-w-md" action="/member-reservations" method="get">
             <input
               name="q"
               defaultValue={q}
               placeholder="Search customer name"
-              className="w-full rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm"
+              className="soft-input w-full"
             />
             <button
               type="submit"
-              className="rounded-md border border-zinc-200 bg-white px-4 py-2 text-sm"
+              className="soft-button px-4"
             >
               {t(locale, "common.search")}
             </button>
@@ -96,25 +96,25 @@ export default async function MemberReservationsPage({
 
           <Link
             href="/scheduling"
-            className="rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-700 hover:bg-zinc-50"
+            className="soft-button"
           >
             Go to Scheduling
           </Link>
         </div>
 
-        <div className="mt-4 rounded-lg border border-zinc-200 bg-zinc-50 p-4">
-          <div className="text-sm font-medium text-zinc-900">Add member reservation</div>
-          <div className="mt-1 text-xs text-zinc-500">
+        <div className="mt-4 soft-panel-muted p-4">
+          <div className="text-sm font-medium text-slate-900">Add member reservation</div>
+          <div className="mt-1 text-xs text-slate-600">
             Creates a reservation record; then you can schedule it on the daily grid.
           </div>
 
           <form action={createMemberReservationAction} className="mt-3 grid gap-3 md:grid-cols-6">
             <label className="block md:col-span-2">
-              <span className="text-sm font-medium">Customer *</span>
+              <span className="text-sm font-medium text-slate-800">Customer *</span>
               <select
                 name="customerId"
                 required
-                className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+                className="soft-select mt-2 w-full"
                 defaultValue=""
               >
                 <option value="">—</option>
@@ -127,12 +127,12 @@ export default async function MemberReservationsPage({
             </label>
 
             <label className="block">
-              <span className="text-sm font-medium">Branch *</span>
+              <span className="text-sm font-medium text-slate-800">Branch *</span>
               <select
                 name="branchId"
                 required
                 disabled={!canPickBranch}
-                className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2 disabled:bg-zinc-100"
+                className="soft-select mt-2 w-full disabled:opacity-60"
                 defaultValue={scopedBranchId ?? ""}
               >
                 <option value="">—</option>
@@ -143,75 +143,72 @@ export default async function MemberReservationsPage({
                 ))}
               </select>
               {!canPickBranch ? (
-                <div className="mt-1 text-[11px] text-zinc-500">Scoped to your branch.</div>
+                <div className="mt-1 text-[11px] text-slate-500">Scoped to your branch.</div>
               ) : null}
             </label>
 
             <label className="block">
-              <span className="text-sm font-medium">Date *</span>
+              <span className="text-sm font-medium text-slate-800">Date *</span>
               <input
                 name="date"
                 type="date"
                 defaultValue={today}
-                className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+                className="soft-input mt-2 w-full"
                 required
               />
             </label>
 
             <label className="block">
-              <span className="text-sm font-medium">Start</span>
+              <span className="text-sm font-medium text-slate-800">Start</span>
               <input
                 name="startTime"
                 type="time"
-                className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+                className="soft-input mt-2 w-full"
               />
             </label>
 
             <label className="block">
-              <span className="text-sm font-medium">End</span>
+              <span className="text-sm font-medium text-slate-800">End</span>
               <input
                 name="endTime"
                 type="time"
-                className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+                className="soft-input mt-2 w-full"
               />
             </label>
 
             <label className="block md:col-span-4">
-              <span className="text-sm font-medium">Notes</span>
+              <span className="text-sm font-medium text-slate-800">Notes</span>
               <input
                 name="notes"
-                className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+                className="soft-input mt-2 w-full"
                 placeholder="e.g. Personal training"
               />
             </label>
 
             <div className="md:col-span-5" />
-            <button
-              type="submit"
-              className="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white"
-            >
+            <button type="submit" className="btn-primary">
               Add Reservation
             </button>
           </form>
         </div>
 
-        <div className="mt-4 overflow-x-auto">
+        <div className="mt-4 soft-table-wrap">
           <table className="w-full border-separate border-spacing-0">
-            <thead>
-              <tr className="text-left text-xs text-zinc-600">
-                <th className="border-b border-zinc-200 pb-2">Date</th>
-                <th className="border-b border-zinc-200 pb-2">Time</th>
-                <th className="border-b border-zinc-200 pb-2">Customer</th>
-                <th className="border-b border-zinc-200 pb-2">Status</th>
-                <th className="border-b border-zinc-200 pb-2">Branch</th>
-                <th className="border-b border-zinc-200 pb-2">Notes</th>
-                <th className="border-b border-zinc-200 pb-2">Status</th>
+            <thead className="soft-thead">
+              <tr>
+                <th className="soft-th">Date</th>
+                <th className="soft-th">Time</th>
+                <th className="soft-th">Customer</th>
+                <th className="soft-th">Status</th>
+                <th className="soft-th">Branch</th>
+                <th className="soft-th">Notes</th>
+                <th className="soft-th">Status</th>
               </tr>
             </thead>
             <tbody>
               {reservations.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-6 text-sm text-zinc-600">
+                  <td colSpan={7} className="py-6 text-sm text-slate-600">
                     No member reservations.
                   </td>
                 </tr>
@@ -224,26 +221,26 @@ export default async function MemberReservationsPage({
                     ? `${String(r.endTime.getHours()).padStart(2, "0")}:${String(r.endTime.getMinutes()).padStart(2, "0")}`
                     : "";
                   return (
-                    <tr key={r.id} className="text-sm">
-                      <td className="border-b border-zinc-100 py-3 pr-3 text-zinc-700">
+                    <tr key={r.id}>
+                      <td className="soft-td">
                         {toDateInput(r.date)}
                       </td>
-                      <td className="border-b border-zinc-100 py-3 pr-3 text-zinc-700">
+                      <td className="soft-td">
                         {time || timeEnd ? `${time}${timeEnd ? `–${timeEnd}` : ""}` : "—"}
                       </td>
-                      <td className="border-b border-zinc-100 py-3 pr-3 font-medium text-zinc-900">
+                      <td className="soft-td font-medium text-slate-900">
                         {r.customer.fullName}
                       </td>
-                      <td className="border-b border-zinc-100 py-3 pr-3 text-zinc-700">
+                      <td className="soft-td">
                         {statusLabel[String(r.customer.globalStatus)] ?? String(r.customer.globalStatus)}
                       </td>
-                      <td className="border-b border-zinc-100 py-3 pr-3 text-zinc-700">
+                      <td className="soft-td">
                         {r.branch.name}{r.branch.code ? ` (${r.branch.code})` : ""}
                       </td>
-                      <td className="border-b border-zinc-100 py-3 pr-3 text-zinc-700">
+                      <td className="soft-td">
                         {r.notes ?? "—"}
                       </td>
-                      <td className="border-b border-zinc-100 py-3 text-zinc-700">
+                      <td className="soft-td">
                         <form
                           action={updateMemberReservationStatusAction.bind(null, r.id)}
                           className="flex items-center gap-2"
@@ -251,7 +248,7 @@ export default async function MemberReservationsPage({
                           <select
                             name="status"
                             defaultValue={r.status}
-                            className="rounded-md border border-zinc-200 bg-white px-2 py-1 text-xs"
+                            className="soft-select-compact"
                           >
                             <option value="scheduled">scheduled</option>
                             <option value="done">done</option>
@@ -260,7 +257,7 @@ export default async function MemberReservationsPage({
                           </select>
                           <button
                             type="submit"
-                            className="rounded-md border border-zinc-200 bg-white px-2 py-1 text-xs"
+                            className="soft-button-compact"
                           >
                             Update
                           </button>

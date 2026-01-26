@@ -1,7 +1,7 @@
 # Backlog
 
 ## In Progress
-- Unify reservations (trial + member) into one operational workflow
+- Define booking/session creation workflow inside the new Scheduling grid (replacement for legacy reservation-driven scheduling)
 
 ## Next Up (High Priority)
 - Implement real authentication (replace role-cookie scaffold)
@@ -16,6 +16,7 @@
 - Internationalization/localization strategy
 
 ## Done
+- 2026-01-23 Replace legacy Scheduling/Reservations pages with reference-style weekly Scheduling grid (remove /reservations and /scheduling/[branch])
 - 2026-01-22 Implement Scheduling daily grid + reservation-based conduct scheduling
 - 2026-01-22 Implement monthly KPI page and make KPI the default landing
 - 2026-01-22 Rename Reports -> Analysis Dashboard and restrict to Marketing/Management

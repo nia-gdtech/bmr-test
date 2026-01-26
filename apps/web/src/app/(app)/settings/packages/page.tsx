@@ -31,27 +31,27 @@ export default async function PackageSettingsPage({
         </div>
       ) : null}
 
-      <div className="rounded-lg border border-zinc-200 bg-white p-4">
+      <div className="soft-panel">
         <form
           action={createPackageAction}
           className="grid gap-3 md:grid-cols-4"
         >
           <label className="block md:col-span-2">
-            <span className="text-sm font-medium">Name *</span>
+            <span className="text-sm font-medium text-slate-800">Name *</span>
             <input
               name="name"
               required
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              className="soft-input mt-2 w-full"
             />
           </label>
 
           <label className="block">
-            <span className="text-sm font-medium">Type *</span>
+            <span className="text-sm font-medium text-slate-800">Type *</span>
             <select
               name="type"
               required
               defaultValue="package"
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              className="soft-select mt-2 w-full"
             >
               <option value="package">Package</option>
               <option value="voucher">Voucher</option>
@@ -59,21 +59,21 @@ export default async function PackageSettingsPage({
           </label>
 
           <label className="block">
-            <span className="text-sm font-medium">Base Price *</span>
+            <span className="text-sm font-medium text-slate-800">Base Price *</span>
             <input
               name="basePrice"
               required
               inputMode="numeric"
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              className="soft-input mt-2 w-full"
             />
           </label>
 
           <label className="block">
-            <span className="text-sm font-medium">Status</span>
+            <span className="text-sm font-medium text-slate-800">Status</span>
             <select
               name="status"
               defaultValue="active"
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              className="soft-select mt-2 w-full"
             >
               <option value="active">Active</option>
               <option value="inactive">Inactive</option>
@@ -82,44 +82,41 @@ export default async function PackageSettingsPage({
 
           <div className="md:col-span-3" />
 
-          <button
-            type="submit"
-            className="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white"
-          >
+          <button type="submit" className="btn-primary">
             Add Package
           </button>
         </form>
 
-        <div className="mt-5 overflow-x-auto">
+        <div className="mt-5 soft-table-wrap">
           <table className="w-full border-separate border-spacing-0">
-            <thead>
-              <tr className="text-left text-xs text-zinc-600">
-                <th className="border-b border-zinc-200 pb-2">Name</th>
-                <th className="border-b border-zinc-200 pb-2">Type</th>
-                <th className="border-b border-zinc-200 pb-2">Base Price</th>
-                <th className="border-b border-zinc-200 pb-2">Status</th>
+            <thead className="soft-thead">
+              <tr>
+                <th className="soft-th">Name</th>
+                <th className="soft-th">Type</th>
+                <th className="soft-th">Base Price</th>
+                <th className="soft-th">Status</th>
               </tr>
             </thead>
             <tbody>
               {packages.length === 0 ? (
                 <tr>
-                  <td colSpan={4} className="py-6 text-sm text-zinc-600">
+                  <td colSpan={4} className="py-6 text-sm text-slate-600">
                     No packages yet.
                   </td>
                 </tr>
               ) : (
                 packages.map((p) => (
-                  <tr key={p.id} className="text-sm">
-                    <td className="border-b border-zinc-100 py-3 font-medium text-zinc-900">
+                  <tr key={p.id}>
+                    <td className="soft-td font-medium text-slate-900">
                       {p.name}
                     </td>
-                    <td className="border-b border-zinc-100 py-3 text-zinc-700">
+                    <td className="soft-td">
                       {p.type}
                     </td>
-                    <td className="border-b border-zinc-100 py-3 text-zinc-700">
+                    <td className="soft-td">
                       {p.basePrice.toLocaleString()}
                     </td>
-                    <td className="border-b border-zinc-100 py-3 text-zinc-700">
+                    <td className="soft-td">
                       {p.status}
                     </td>
                   </tr>

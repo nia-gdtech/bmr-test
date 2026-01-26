@@ -33,6 +33,12 @@ enum TrialReservationStatus {
   done
   noShow
   canceled
+  rescheduled
+}
+
+enum TrialType {
+  free
+  paid
 }
 
 enum MembershipStatus {
@@ -122,6 +128,7 @@ model Branch {
   memberReservations MemberReservation[]
   invoiceSequences InvoiceSequence[]
   businessKpis BusinessKpiSnapshot[]
+  businessKpiTargets BusinessKpiTarget[]
   memberships Membership[]
   createdAt DateTime     @default(now())
   updatedAt DateTime     @updatedAt
@@ -241,6 +248,7 @@ model TrialReservation {
   gender      String?
   branchId    String?
   trialAt     DateTime?
+  trialType   TrialType              @default(free)
   whyBooking  String?
   status      TrialReservationStatus @default(scheduled)
   notes       String?
@@ -541,6 +549,31 @@ model BusinessKpiSnapshot {
   oneSessionUnitPrice   Float?
 
   branch Branch? @relation(fields: [branchId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([branchId, period])
+  @@index([period])
+}
+
+model BusinessKpiTarget {
+  id          String   @id @default(cuid())
+  branchId    String
+  // YYYY-MM
+  period      String
+
+  trialDone             Int   @default(0)
+  ticketBuyers          Int   @default(0)
+  ticketBuyRatePct      Float @default(0)
+  activeMembers         Int   @default(0)
+  conductHours          Int   @default(0)
+  withdrawalsNotRenewed Int   @default(0)
+  avgVisitsPerMonth     Float @default(0)
+  customerUnitPrice     Int   @default(0)
+  oneSessionUnitPrice   Int   @default(0)
+
+  branch Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

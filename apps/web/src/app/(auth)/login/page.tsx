@@ -21,7 +21,7 @@ export default async function LoginPage({
   return (
     <div className="mx-auto flex min-h-screen max-w-xl flex-col justify-center px-6">
       <h1 className="text-2xl font-semibold">BeMore Management</h1>
-      <p className="mt-2 text-zinc-600">
+      <p className="mt-2 text-slate-600">
         Temporary login (role selection). This will be replaced by real auth.
       </p>
 

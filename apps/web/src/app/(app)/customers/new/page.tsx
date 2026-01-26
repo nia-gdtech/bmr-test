@@ -38,7 +38,7 @@ export default async function NewCustomerPage({
 
       <form
         action={createCustomerCounselingAction}
-        className="rounded-lg border border-zinc-200 bg-white p-4"
+        className="soft-panel"
       >
         <div className="grid gap-4 md:grid-cols-2">
           <label className="block">
@@ -46,7 +46,7 @@ export default async function NewCustomerPage({
             <input
               name="counselingDate"
               type="date"
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              className="soft-input mt-2 w-full"
             />
           </label>
 
@@ -56,7 +56,7 @@ export default async function NewCustomerPage({
             <span className="text-sm font-medium">Branch</span>
             <select
               name="branchId"
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              className="soft-select mt-2 w-full"
               defaultValue={scopedBranchId ?? branches[0]?.id ?? ""}
             >
               <option value="">—</option>
@@ -73,7 +73,7 @@ export default async function NewCustomerPage({
             <input
               name="fullName"
               required
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              className="soft-input mt-2 w-full"
               placeholder="Member name"
             />
           </label>
@@ -83,7 +83,7 @@ export default async function NewCustomerPage({
             <input
               name="dateOfBirth"
               type="date"
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              className="soft-input mt-2 w-full"
             />
           </label>
 
@@ -91,7 +91,7 @@ export default async function NewCustomerPage({
             <span className="text-sm font-medium">Gender</span>
             <select
               name="gender"
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              className="soft-select mt-2 w-full"
               defaultValue=""
             >
               <option value="">—</option>
@@ -104,7 +104,7 @@ export default async function NewCustomerPage({
             <span className="text-sm font-medium">Phone Number</span>
             <input
               name="phone"
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              className="soft-input mt-2 w-full"
               placeholder="0812..."
             />
           </label>
@@ -114,7 +114,7 @@ export default async function NewCustomerPage({
             <input
               name="email"
               type="email"
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              className="soft-input mt-2 w-full"
               placeholder="name@example.com"
             />
           </label>
@@ -123,20 +123,20 @@ export default async function NewCustomerPage({
             <span className="text-sm font-medium">Current Address</span>
             <textarea
               name="address"
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              className="soft-input mt-2 w-full"
               rows={3}
             />
           </label>
         </div>
 
-        <hr className="my-6 border-zinc-200" />
+        <hr className="my-6 border-slate-200/60" />
 
         <div className="grid gap-4 md:grid-cols-3">
           <label className="block">
             <span className="text-sm font-medium">Emergency Contact Name</span>
             <input
               name="emergencyName"
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              className="soft-input mt-2 w-full"
             />
           </label>
 
@@ -144,7 +144,7 @@ export default async function NewCustomerPage({
             <span className="text-sm font-medium">Emergency Contact Phone</span>
             <input
               name="emergencyPhone"
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              className="soft-input mt-2 w-full"
             />
           </label>
 
@@ -152,7 +152,7 @@ export default async function NewCustomerPage({
             <span className="text-sm font-medium">Relationship</span>
             <select
               name="emergencyRelationship"
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              className="soft-select mt-2 w-full"
               defaultValue=""
             >
               <option value="">—</option>
@@ -165,7 +165,7 @@ export default async function NewCustomerPage({
           </label>
         </div>
 
-        <hr className="my-6 border-zinc-200" />
+        <hr className="my-6 border-slate-200/60" />
 
         <div className="grid gap-4 md:grid-cols-3">
           <label className="block">
@@ -173,7 +173,7 @@ export default async function NewCustomerPage({
             <input
               name="heightCm"
               inputMode="numeric"
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              className="soft-input mt-2 w-full"
             />
           </label>
 
@@ -182,7 +182,7 @@ export default async function NewCustomerPage({
             <input
               name="weightKg"
               inputMode="numeric"
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              className="soft-input mt-2 w-full"
             />
           </label>
 
@@ -190,7 +190,7 @@ export default async function NewCustomerPage({
             <span className="text-sm font-medium">Job</span>
             <input
               name="job"
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              className="soft-input mt-2 w-full"
             />
           </label>
 
@@ -198,7 +198,7 @@ export default async function NewCustomerPage({
             <span className="text-sm font-medium">Smoking Habit</span>
             <select
               name="smokingHabit"
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              className="soft-select mt-2 w-full"
               defaultValue=""
             >
               <option value="">—</option>
@@ -212,7 +212,7 @@ export default async function NewCustomerPage({
             <span className="text-sm font-medium">Alcohol Consumption</span>
             <select
               name="alcoholConsumption"
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              className="soft-select mt-2 w-full"
               defaultValue=""
             >
               <option value="">—</option>
@@ -229,7 +229,7 @@ export default async function NewCustomerPage({
             <span className="text-sm font-medium">Daily Habit Description</span>
             <textarea
               name="dailyHabitDescription"
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              className="soft-input mt-2 w-full"
               rows={3}
             />
           </label>
@@ -238,7 +238,7 @@ export default async function NewCustomerPage({
             <span className="text-sm font-medium">Sports Experience</span>
             <textarea
               name="sportsExperience"
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              className="soft-input mt-2 w-full"
               rows={3}
             />
           </label>
@@ -249,22 +249,19 @@ export default async function NewCustomerPage({
             </span>
             <textarea
               name="personalTrainingExperience"
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              className="soft-input mt-2 w-full"
               rows={3}
             />
           </label>
         </div>
 
         <div className="mt-6 flex flex-wrap gap-3">
-          <button
-            type="submit"
-            className="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white"
-          >
+          <button type="submit" className="btn-primary">
             Save Member
           </button>
           <Link
             href="/customers"
-            className="rounded-md border border-zinc-200 bg-white px-4 py-2 text-sm"
+            className="soft-button"
           >
             Cancel
           </Link>

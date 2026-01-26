@@ -21,10 +21,10 @@ export function LanguageSwitcher({
   const [isPending, startTransition] = useTransition();
 
   return (
-    <label className="flex items-center gap-2 text-sm text-zinc-700">
+    <label className="flex items-center gap-2 text-sm text-slate-200">
       <span className="hidden sm:inline">{label}</span>
       <select
-        className="rounded-md border border-zinc-700 bg-zinc-900 px-2 py-1 text-zinc-100 outline-none focus:ring-2 focus:ring-zinc-500 disabled:opacity-60"
+        className="rounded-md border border-white/20 bg-white/10 px-2 py-1 text-white outline-none ring-1 ring-white/10 focus:ring-2 focus:ring-white/30 disabled:opacity-60"
         value={locale}
         disabled={isPending}
         onChange={(e) => {

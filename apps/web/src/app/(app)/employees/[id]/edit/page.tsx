@@ -27,7 +27,7 @@ export default async function EditEmployeePage({
         <PageTitle title={t(locale, "page.staffEdit.title")} description="Not found." />
         <Link
           href="/employees"
-          className="rounded-md border border-zinc-200 bg-white px-4 py-2 text-sm"
+          className="soft-button"
         >
           Back to Staff
         </Link>
@@ -57,7 +57,7 @@ export default async function EditEmployeePage({
 
       <form
         action={updateEmployeeAction.bind(null, id)}
-        className="rounded-lg border border-zinc-200 bg-white p-4"
+        className="soft-panel"
       >
         <div className="grid gap-4 md:grid-cols-2">
           <label className="block">
@@ -66,7 +66,7 @@ export default async function EditEmployeePage({
               name="name"
               required
               defaultValue={employee.name}
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              className="soft-input mt-2 w-full"
             />
           </label>
 
@@ -76,7 +76,7 @@ export default async function EditEmployeePage({
               name="branchId"
               required
               defaultValue={employee.branchId}
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              className="soft-select mt-2 w-full"
             >
               {branches.map((b) => (
                 <option key={b.id} value={b.id}>
@@ -92,7 +92,7 @@ export default async function EditEmployeePage({
               name="roleLabel"
               required
               defaultValue={employee.roleLabel}
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              className="soft-input mt-2 w-full"
             />
           </label>
 
@@ -101,7 +101,7 @@ export default async function EditEmployeePage({
             <select
               name="status"
               defaultValue={employee.status}
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              className="soft-select mt-2 w-full"
             >
               <option value="active">Active</option>
               <option value="inactive">Inactive</option>
@@ -113,7 +113,7 @@ export default async function EditEmployeePage({
             <input
               name="phone"
               defaultValue={employee.phone ?? ""}
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              className="soft-input mt-2 w-full"
             />
           </label>
 
@@ -123,7 +123,7 @@ export default async function EditEmployeePage({
               name="email"
               type="email"
               defaultValue={employee.email ?? ""}
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              className="soft-input mt-2 w-full"
             />
           </label>
 
@@ -132,13 +132,13 @@ export default async function EditEmployeePage({
             <textarea
               name="address"
               defaultValue={employee.address ?? ""}
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              className="soft-input mt-2 w-full"
               rows={3}
             />
           </label>
         </div>
 
-        <hr className="my-6 border-zinc-200" />
+        <hr className="my-6 border-slate-200/60" />
 
         <div className="grid gap-4 md:grid-cols-2">
           <label className="block">
@@ -147,7 +147,7 @@ export default async function EditEmployeePage({
               name="birthDate"
               type="date"
               defaultValue={isoDateToInput(employee.birthDate)}
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              className="soft-input mt-2 w-full"
             />
           </label>
 
@@ -158,7 +158,7 @@ export default async function EditEmployeePage({
             <input
               name="ktp"
               defaultValue={employee.ktp ?? ""}
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              className="soft-input mt-2 w-full"
             />
           </label>
 
@@ -167,12 +167,12 @@ export default async function EditEmployeePage({
             <input
               name="npwp"
               defaultValue={employee.npwp ?? ""}
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              className="soft-input mt-2 w-full"
             />
           </label>
         </div>
 
-        <hr className="my-6 border-zinc-200" />
+        <hr className="my-6 border-slate-200/60" />
 
         <div className="grid gap-4 md:grid-cols-2">
           <label className="block">
@@ -180,7 +180,7 @@ export default async function EditEmployeePage({
             <input
               name="emergencyName"
               defaultValue={employee.emergencyName ?? ""}
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              className="soft-input mt-2 w-full"
             />
           </label>
 
@@ -189,12 +189,12 @@ export default async function EditEmployeePage({
             <input
               name="emergencyPhone"
               defaultValue={employee.emergencyPhone ?? ""}
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              className="soft-input mt-2 w-full"
             />
           </label>
         </div>
 
-        <hr className="my-6 border-zinc-200" />
+        <hr className="my-6 border-slate-200/60" />
 
         <div className="grid gap-4 md:grid-cols-2">
           <label className="block">
@@ -202,7 +202,7 @@ export default async function EditEmployeePage({
             <input
               name="bankName"
               defaultValue={employee.bankName ?? ""}
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              className="soft-input mt-2 w-full"
             />
           </label>
 
@@ -211,21 +211,18 @@ export default async function EditEmployeePage({
             <input
               name="bankAccountNumber"
               defaultValue={employee.bankAccountNumber ?? ""}
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+              className="soft-input mt-2 w-full"
             />
           </label>
         </div>
 
         <div className="mt-6 flex flex-wrap gap-3">
-          <button
-            type="submit"
-            className="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white"
-          >
+          <button type="submit" className="btn-primary">
             Save Changes
           </button>
           <Link
             href={`/employees/${id}`}
-            className="rounded-md border border-zinc-200 bg-white px-4 py-2 text-sm"
+            className="soft-button"
           >
             Cancel
           </Link>

@@ -71,16 +71,20 @@ export default async function SalesPage({
         <div className="flex gap-2">
           <Link
             href="/sales?mode=new"
-            className={`rounded-md px-3 py-2 text-sm ${
-              mode === "new" ? "bg-zinc-900 text-white" : "border border-zinc-200 bg-white"
+            className={`soft-button ${
+              mode === "new"
+                ? "bg-blue-950 text-white border-blue-950 hover:bg-blue-900"
+                : ""
             }`}
           >
             New
           </Link>
           <Link
             href="/sales?mode=renewal"
-            className={`rounded-md px-3 py-2 text-sm ${
-              mode === "renewal" ? "bg-zinc-900 text-white" : "border border-zinc-200 bg-white"
+            className={`soft-button ${
+              mode === "renewal"
+                ? "bg-blue-950 text-white border-blue-950 hover:bg-blue-900"
+                : ""
             }`}
           >
             Renewal
@@ -90,13 +94,13 @@ export default async function SalesPage({
         <div className="flex flex-wrap gap-2">
           <Link
             href="/sales/list"
-            className="rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm"
+            className="soft-button"
           >
             {t(locale, "sales.list")}
           </Link>
           <Link
             href="/sales/invoices"
-            className="rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm"
+            className="soft-button"
           >
             {t(locale, "sales.invoices")}
           </Link>
@@ -104,9 +108,9 @@ export default async function SalesPage({
       </div>
 
       {branches.length === 0 || packages.length === 0 || (mode === "renewal" && customers.length === 0) ? (
-        <div className="rounded-lg border border-zinc-200 bg-white p-4 text-sm text-zinc-700">
-          <div className="font-medium text-zinc-900">Missing prerequisites</div>
-          <p className="mt-2 text-sm text-zinc-600">
+        <div className="soft-panel text-sm text-slate-700">
+          <div className="font-medium text-slate-900">Missing prerequisites</div>
+          <p className="mt-2 text-sm text-slate-600">
             Sales require at least one Branch and Package.
             {mode === "renewal" ? " Renewal also requires at least one Member." : ""}
           </p>
@@ -114,7 +118,7 @@ export default async function SalesPage({
             {role && isAllowed("/settings/branches", role) ? (
               <Link
                 href="/settings/branches"
-                className="rounded-md border border-zinc-200 bg-white px-4 py-2 text-sm"
+                className="soft-button"
               >
                 Manage Branches
               </Link>
@@ -122,7 +126,7 @@ export default async function SalesPage({
             {role && isAllowed("/settings/packages", role) ? (
               <Link
                 href="/settings/packages"
-                className="rounded-md border border-zinc-200 bg-white px-4 py-2 text-sm"
+                className="soft-button"
               >
                 Manage Packages
               </Link>
@@ -130,7 +134,7 @@ export default async function SalesPage({
             {role && isAllowed("/customers/new", role) ? (
               <Link
                 href="/customers/new"
-                className="rounded-md border border-zinc-200 bg-white px-4 py-2 text-sm"
+                className="soft-button"
               >
                 Add Member
               </Link>
@@ -138,7 +142,7 @@ export default async function SalesPage({
           </div>
         </div>
       ) : (
-        <form action={createSaleAction} className="rounded-lg border border-zinc-200 bg-white p-4">
+        <form action={createSaleAction} className="soft-panel">
           <input type="hidden" name="saleType" value={mode} />
           <div className="grid gap-4 md:grid-cols-2">
             <label className="block">
@@ -147,7 +151,7 @@ export default async function SalesPage({
                 name="date"
                 type="date"
                 defaultValue={today}
-                className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+                className="soft-input mt-2 w-full"
                 disabled={!canCreate}
               />
             </label>
@@ -160,7 +164,7 @@ export default async function SalesPage({
                 <select
                   name="customerId"
                   required
-                  className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+                  className="soft-select mt-2 w-full"
                   defaultValue={customers[0]?.id}
                   disabled={!canCreate}
                 >
@@ -179,7 +183,7 @@ export default async function SalesPage({
                   type="text"
                   required
                   placeholder="Type name"
-                  className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+                  className="soft-input mt-2 w-full"
                   disabled={!canCreate}
                 />
               </label>
@@ -190,7 +194,7 @@ export default async function SalesPage({
               <select
                 name="branchId"
                 required
-                className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+                className="soft-select mt-2 w-full"
                 defaultValue={branches[0]?.id}
                 disabled={!canCreate}
               >
@@ -210,7 +214,7 @@ export default async function SalesPage({
                     name="customerPhone"
                     type="text"
                     placeholder="Optional"
-                    className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+                    className="soft-input mt-2 w-full"
                     disabled={!canCreate}
                   />
                 </label>
@@ -221,7 +225,7 @@ export default async function SalesPage({
                     name="customerEmail"
                     type="email"
                     placeholder="Optional"
-                    className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+                    className="soft-input mt-2 w-full"
                     disabled={!canCreate}
                   />
                 </label>
@@ -233,7 +237,7 @@ export default async function SalesPage({
               <select
                 name="packageId"
                 required
-                className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+                className="soft-select mt-2 w-full"
                 defaultValue={packages[0]?.id}
                 disabled={!canCreate}
               >
@@ -250,7 +254,7 @@ export default async function SalesPage({
               <select
                 name="promoId"
                 defaultValue=""
-                className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+                className="soft-select mt-2 w-full"
                 disabled={!canCreate}
               >
                 <option value="">—</option>
@@ -268,7 +272,7 @@ export default async function SalesPage({
                 name="discount"
                 inputMode="numeric"
                 placeholder="0"
-                className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+                className="soft-input mt-2 w-full"
                 disabled={!canCreate}
               />
             </label>
@@ -278,7 +282,7 @@ export default async function SalesPage({
               <input
                 name="paymentMethod"
                 placeholder="Cash / Transfer / etc"
-                className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+                className="soft-input mt-2 w-full"
                 disabled={!canCreate}
               />
             </label>
@@ -287,7 +291,7 @@ export default async function SalesPage({
               <span className="text-sm font-medium">Notes</span>
               <textarea
                 name="notes"
-                className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-3 py-2"
+                className="soft-input mt-2 w-full"
                 rows={3}
                 disabled={!canCreate}
               />
@@ -298,8 +302,10 @@ export default async function SalesPage({
             <button
               type="submit"
               disabled={!canCreate}
-              className={`rounded-md px-4 py-2 text-sm font-medium ${
-                canCreate ? "bg-zinc-900 text-white" : "bg-zinc-200 text-zinc-500"
+              className={`soft-button px-4 py-2 text-sm font-medium ${
+                canCreate
+                  ? "bg-blue-950 text-white border-blue-950 hover:bg-blue-900"
+                  : "bg-slate-200 text-slate-500 border-slate-200"
               }`}
             >
               Create Sale

@@ -11,8 +11,6 @@ export function isPublicPath(pathname: string): boolean {
 // Prefix-based access control. Keep this small and explicit.
 const accessRules: Array<{ prefix: string; roles: Role[] }> = [
   { prefix: "/dashboard", roles: ["admin", "cs", "trainer", "marketing", "management"] },
-
-  { prefix: "/reservations", roles: ["admin", "cs", "marketing", "management"] },
   { prefix: "/members", roles: ["admin", "cs", "trainer", "marketing", "management"] },
 
   { prefix: "/trial-reservations", roles: ["admin", "cs", "marketing", "management"] },
@@ -21,7 +19,7 @@ const accessRules: Array<{ prefix: string; roles: Role[] }> = [
 
   // Customers
   { prefix: "/customers/new", roles: ["admin", "cs", "marketing"] },
-  { prefix: "/customers", roles: ["admin", "cs", "trainer", "marketing"] },
+  { prefix: "/customers", roles: ["admin", "cs", "trainer", "marketing", "management"] },
 
   // Employees
   { prefix: "/employees/new", roles: ["admin"] },
@@ -30,7 +28,7 @@ const accessRules: Array<{ prefix: string; roles: Role[] }> = [
   // Sales: creation is restricted, but tracking is visible to more roles.
   { prefix: "/sales", roles: ["admin", "cs", "marketing", "management"] },
 
-  { prefix: "/reports", roles: ["marketing", "management"] },
+  { prefix: "/reports", roles: ["admin", "marketing", "management"] },
 
   // Management focus pages
   { prefix: "/kpi", roles: ["admin", "cs", "marketing", "management"] },
