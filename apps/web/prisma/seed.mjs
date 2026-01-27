@@ -124,6 +124,11 @@ const DEMO_TAG = "Demo";
 const CUSTOMER_COUNT_PER_BRANCH = 8;
 const MAX_SALES_PER_CUSTOMER = 2;
 
+const shouldSeedDemo =
+  process.env.BEMORE_DB_MODE === "dummy" ||
+  process.env.SEED_DEMO === "1" ||
+  process.env.SEED_DEMO === "true";
+
 const FIRST_NAMES = [
   "Alya",
   "Bima",
@@ -355,6 +360,14 @@ async function main() {
     });
   }
 
+  // If demo seeding is disabled, remove remaining demo-only records.
+  // This keeps the sync DB clean even if demo seed ran previously.
+  if (!shouldSeedDemo) {
+    await prisma.employee.deleteMany({ where: { name: { startsWith: `${DEMO_TAG} ` } } });
+    await prisma.user.deleteMany({ where: { email: { startsWith: "demo+" } } });
+    await prisma.promo.deleteMany({ where: { name: { startsWith: `${DEMO_TAG} ` } } });
+  }
+
   let branchesCreated = 0;
 
   for (const name of BRANCHES) {
@@ -405,53 +418,62 @@ async function main() {
     `Seeded packages: ${PACKAGES.length} total (${created} created, ${updated} updated).`,
   );
 
-  let promosCreated = 0;
-  let promosUpdated = 0;
-  const nowForPromo = new Date();
-  const promoValidFrom = addMonths(nowForPromo, -1);
-  const promoValidTo = addMonths(nowForPromo, 1);
+  if (shouldSeedDemo) {
+    let promosCreated = 0;
+    let promosUpdated = 0;
+    const nowForPromo = new Date();
+    const promoValidFrom = addMonths(nowForPromo, -1);
+    const promoValidTo = addMonths(nowForPromo, 1);
 
-  for (const promo of PROMOS) {
-    const existing = await prisma.promo.findUnique({
-      where: { name: promo.name },
-      select: { id: true, type: true, value: true, status: true },
-    });
+    for (const promo of PROMOS) {
+      const existing = await prisma.promo.findUnique({
+        where: { name: promo.name },
+        select: { id: true, type: true, value: true, status: true },
+      });
 
-    await prisma.promo.upsert({
-      where: { name: promo.name },
-      create: {
-        ...promo,
-        validFrom: promo.name.includes("Expired")
-          ? addMonths(nowForPromo, -6)
-          : promoValidFrom,
-        validTo: promo.name.includes("Expired")
-          ? addMonths(nowForPromo, -3)
-          : promoValidTo,
-      },
-      update: {
-        type: promo.type,
-        value: promo.value,
-        status: promo.status,
-      },
-    });
+      await prisma.promo.upsert({
+        where: { name: promo.name },
+        create: {
+          ...promo,
+          validFrom: promo.name.includes("Expired")
+            ? addMonths(nowForPromo, -6)
+            : promoValidFrom,
+          validTo: promo.name.includes("Expired")
+            ? addMonths(nowForPromo, -3)
+            : promoValidTo,
+        },
+        update: {
+          type: promo.type,
+          value: promo.value,
+          status: promo.status,
+        },
+      });
 
-    if (!existing) promosCreated++;
-    else if (
-      existing.type !== promo.type ||
-      existing.value !== promo.value ||
-      existing.status !== promo.status
-    ) {
-      promosUpdated++;
+      if (!existing) promosCreated++;
+      else if (
+        existing.type !== promo.type ||
+        existing.value !== promo.value ||
+        existing.status !== promo.status
+      ) {
+        promosUpdated++;
+      }
     }
-  }
 
-  console.log(
-    `Seeded promos: ${PROMOS.length} total (${promosCreated} created, ${promosUpdated} updated).`,
-  );
+    console.log(
+      `Seeded promos: ${PROMOS.length} total (${promosCreated} created, ${promosUpdated} updated).`,
+    );
+  }
 
   console.log(
     `Seeded branches: ${BRANCHES.length} total (${branchesCreated} created).`,
   );
+
+  if (!shouldSeedDemo) {
+    console.log(
+      "Skipping demo data seed (set SEED_DEMO=1 or BEMORE_DB_MODE=dummy to enable).",
+    );
+    return;
+  }
 
   const branchRows = await prisma.branch.findMany({
     select: { id: true, name: true },

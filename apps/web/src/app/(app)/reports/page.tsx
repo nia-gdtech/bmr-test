@@ -2,6 +2,7 @@ import { PageTitle } from "@/components/PageTitle";
 import { prisma } from "@/lib/db";
 import { getLocale, t } from "@/lib/i18n";
 import { ReportsCharts, type MonthlyRow } from "./_components/ReportsCharts";
+import Link from "next/link";
 
 function ym(d: Date): string {
   const y = d.getFullYear();
@@ -215,6 +216,21 @@ export default async function ReportsPage() {
         title={t(locale, "page.reports.title")}
         description={t(locale, "page.reports.desc")}
       />
+
+      <div className="mb-6 grid grid-cols-1 gap-3 md:grid-cols-3">
+        <Link
+          href="/reports/sessions"
+          className="soft-panel block hover:border-slate-300"
+        >
+          <div className="text-xs text-slate-600">Sessions</div>
+          <div className="mt-1 text-sm font-semibold text-slate-900">
+            View class sessions + attendance
+          </div>
+          <div className="mt-1 text-xs text-slate-600">
+            Uses ClassSession / SessionBooking data.
+          </div>
+        </Link>
+      </div>
 
       {!hasRealData ? (
         <div className="mb-4 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">

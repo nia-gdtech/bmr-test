@@ -25,6 +25,9 @@ export default async function SettingsPage() {
           <a href="/settings/users" className="soft-button justify-start">
             {t(locale, "settings.users")}
           </a>
+          <a href="/settings/data-sync" className="soft-button justify-start">
+            Data Sync
+          </a>
         </div>
         <div className="mt-4 text-sm text-slate-600">
           Manage your gym settings and configurations.

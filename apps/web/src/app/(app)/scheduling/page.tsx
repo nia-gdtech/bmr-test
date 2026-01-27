@@ -181,7 +181,7 @@ export default async function SchedulingPage({
     })
     .filter((x): x is { id: string; code: string } => Boolean(x));
 
-  const [trainers, members, trialReservations, memberReservations] =
+  const [trainers, members, trialReservations, memberReservations, classSessions] =
     await Promise.all([
       prisma.employee.findMany({
         where: {
@@ -237,6 +237,28 @@ export default async function SchedulingPage({
           customer: { select: { id: true, fullName: true, branchId: true } },
         },
         take: 2000,
+      }),
+      prisma.classSession.findMany({
+        where: {
+          date: { gte: dateStart, lt: dateEndExclusive },
+          ...(effectiveBranchIds.length
+            ? { branchId: { in: effectiveBranchIds } }
+            : {}),
+          ...(effectiveTrainerId ? { trainerId: effectiveTrainerId } : {}),
+        },
+        orderBy: [{ date: "asc" }, { startTime: "asc" }, { createdAt: "desc" }],
+        include: {
+          branch: { select: { id: true, name: true, code: true } },
+          trainer: { select: { id: true, name: true } },
+          bookings: {
+            select: {
+              id: true,
+              status: true,
+              customer: { select: { id: true, fullName: true } },
+            },
+          },
+        },
+        take: 5000,
       }),
     ]);
 
@@ -335,6 +357,56 @@ export default async function SchedulingPage({
       slotStatus: mr.status,
       trainerName: mr.trainer?.name ?? null,
       notes: mr.notes ?? null,
+      participants,
+    };
+
+    targetDay.slots.push(slot);
+  }
+
+  for (const cs of classSessions) {
+    const slotDate = toIsoDate(cs.date);
+    const targetDay = dayByIso.get(slotDate);
+    if (!targetDay) continue;
+
+    const participants: BookingSlot["participants"] = [];
+    if (cs.trainer?.name) {
+      participants.push({
+        id: cs.trainer.id,
+        role: "TRAINER",
+        name: cs.trainer.name,
+      });
+    }
+
+    for (const b of cs.bookings) {
+      participants.push({
+        id: b.customer.id,
+        role: "MEMBER",
+        name: b.customer.fullName,
+        outcome: b.status,
+      });
+    }
+
+    const slot: BookingSlot = {
+      id: cs.id,
+      recordType: "session",
+      branchId: cs.branchId,
+      branchCode: cs.branch.code ?? null,
+      branchLabel: cs.branch.code ?? normalizeBranchCode(cs.branch.name),
+      trainerId: cs.trainerId ?? null,
+      roomId: cs.roomId ?? null,
+      customerId: null,
+      whatsapp: null,
+      trialType: null,
+      age: null,
+      gender: null,
+      whyBooking: null,
+      slotDate,
+      startTime: formatTimeHHMM(cs.startTime),
+      endTime: formatTimeHHMM(cs.endTime),
+      slotType: cs.title,
+      slotStatus: cs.status,
+      trainerName: cs.trainer?.name ?? null,
+      notes: cs.notes ?? null,
       participants,
     };
 
