@@ -47,7 +47,7 @@ export const scheduleItems = [
   {
     id: "SCH-2004",
     title: "HIIT Express",
-    branch: "DM",
+    branch: "PIK",
     trainer: "Coach Rizky",
     room: "Studio C",
     date: "Mon, Jan 20",
@@ -118,7 +118,7 @@ export const trainerSchedules = [
     utilization: "70%",
   },
   {
-    branch: "DM",
+    branch: "PIK",
     trainer: "Coach Rizky",
     sessions: 5,
     hours: 4.5,
@@ -129,4 +129,4 @@ export const trainerSchedules = [
   },
 ];
 
-export const branchOrder = ["PIK", "KG", "PI", "DM"];
+export const branchOrder = ["PIK", "KG", "PI"];

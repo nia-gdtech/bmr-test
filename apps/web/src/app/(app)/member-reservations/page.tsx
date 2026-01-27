@@ -1,7 +1,10 @@
 import { PageTitle } from "@/components/PageTitle";
 import { prisma } from "@/lib/db";
 import Link from "next/link";
-import { createMemberReservationAction, updateMemberReservationStatusAction } from "@/app/(app)/member-reservations/actions";
+import {
+  createMemberReservationAction,
+  updateMemberReservationStatusAction,
+} from "@/app/(app)/member-reservations/actions";
 import { getLocale, t } from "@/lib/i18n";
 import { getBranchId, getRole } from "@/lib/auth";
 
@@ -19,7 +22,8 @@ export default async function MemberReservationsPage({
 }) {
   const locale = await getLocale();
   const role = await getRole();
-  const scopedBranchId = role === "cs" || role === "trainer" ? await getBranchId() : null;
+  const scopedBranchId =
+    role === "cs" || role === "trainer" ? await getBranchId() : null;
 
   const sp = await searchParams;
   const q = typeof sp.q === "string" ? sp.q.trim() : "";
@@ -79,38 +83,44 @@ export default async function MemberReservationsPage({
 
       <div className="soft-panel">
         <div className="flex flex-wrap items-end justify-between gap-3">
-          <form className="flex w-full gap-2 md:max-w-md" action="/member-reservations" method="get">
+          <form
+            className="flex w-full gap-2 md:max-w-md"
+            action="/member-reservations"
+            method="get"
+          >
             <input
               name="q"
               defaultValue={q}
               placeholder="Search customer name"
               className="soft-input w-full"
             />
-            <button
-              type="submit"
-              className="soft-button px-4"
-            >
+            <button type="submit" className="soft-button px-4">
               {t(locale, "common.search")}
             </button>
           </form>
 
-          <Link
-            href="/scheduling"
-            className="soft-button"
-          >
+          <Link href="/scheduling" className="soft-button">
             Go to Scheduling
           </Link>
         </div>
 
-        <div className="mt-4 soft-panel-muted p-4">
-          <div className="text-sm font-medium text-slate-900">Add member reservation</div>
+        <div className="soft-panel-muted mt-4 p-4">
+          <div className="text-sm font-medium text-slate-900">
+            Add member reservation
+          </div>
           <div className="mt-1 text-xs text-slate-600">
-            Creates a reservation record; then you can schedule it on the daily grid.
+            Creates a reservation record; then you can schedule it on the daily
+            grid.
           </div>
 
-          <form action={createMemberReservationAction} className="mt-3 grid gap-3 md:grid-cols-6">
+          <form
+            action={createMemberReservationAction}
+            className="mt-3 grid gap-3 md:grid-cols-6"
+          >
             <label className="block md:col-span-2">
-              <span className="text-sm font-medium text-slate-800">Customer *</span>
+              <span className="text-sm font-medium text-slate-800">
+                Customer *
+              </span>
               <select
                 name="customerId"
                 required
@@ -120,14 +130,18 @@ export default async function MemberReservationsPage({
                 <option value="">—</option>
                 {customers.map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.fullName} · {statusLabel[String(c.globalStatus)] ?? String(c.globalStatus)}
+                    {c.fullName} ·{" "}
+                    {statusLabel[String(c.globalStatus)] ??
+                      String(c.globalStatus)}
                   </option>
                 ))}
               </select>
             </label>
 
             <label className="block">
-              <span className="text-sm font-medium text-slate-800">Branch *</span>
+              <span className="text-sm font-medium text-slate-800">
+                Branch *
+              </span>
               <select
                 name="branchId"
                 required
@@ -138,12 +152,15 @@ export default async function MemberReservationsPage({
                 <option value="">—</option>
                 {branches.map((b) => (
                   <option key={b.id} value={b.id}>
-                    {b.name}{b.code ? ` (${b.code})` : ""}
+                    {b.name}
+                    {b.code ? ` (${b.code})` : ""}
                   </option>
                 ))}
               </select>
               {!canPickBranch ? (
-                <div className="mt-1 text-[11px] text-slate-500">Scoped to your branch.</div>
+                <div className="mt-1 text-[11px] text-slate-500">
+                  Scoped to your branch.
+                </div>
               ) : null}
             </label>
 
@@ -192,7 +209,7 @@ export default async function MemberReservationsPage({
           </form>
         </div>
 
-        <div className="mt-4 soft-table-wrap">
+        <div className="soft-table-wrap mt-4">
           <table className="w-full border-separate border-spacing-0">
             <thead className="soft-thead">
               <tr>
@@ -222,27 +239,29 @@ export default async function MemberReservationsPage({
                     : "";
                   return (
                     <tr key={r.id}>
+                      <td className="soft-td">{toDateInput(r.date)}</td>
                       <td className="soft-td">
-                        {toDateInput(r.date)}
-                      </td>
-                      <td className="soft-td">
-                        {time || timeEnd ? `${time}${timeEnd ? `–${timeEnd}` : ""}` : "—"}
+                        {time || timeEnd
+                          ? `${time}${timeEnd ? `–${timeEnd}` : ""}`
+                          : "—"}
                       </td>
                       <td className="soft-td font-medium text-slate-900">
                         {r.customer.fullName}
                       </td>
                       <td className="soft-td">
-                        {statusLabel[String(r.customer.globalStatus)] ?? String(r.customer.globalStatus)}
+                        {statusLabel[String(r.customer.globalStatus)] ??
+                          String(r.customer.globalStatus)}
                       </td>
                       <td className="soft-td">
-                        {r.branch.name}{r.branch.code ? ` (${r.branch.code})` : ""}
+                        {r.branch.code ?? r.branch.name}
                       </td>
-                      <td className="soft-td">
-                        {r.notes ?? "—"}
-                      </td>
+                      <td className="soft-td">{r.notes ?? "—"}</td>
                       <td className="soft-td">
                         <form
-                          action={updateMemberReservationStatusAction.bind(null, r.id)}
+                          action={updateMemberReservationStatusAction.bind(
+                            null,
+                            r.id,
+                          )}
                           className="flex items-center gap-2"
                         >
                           <select
@@ -255,10 +274,7 @@ export default async function MemberReservationsPage({
                             <option value="noShow">noShow</option>
                             <option value="canceled">canceled</option>
                           </select>
-                          <button
-                            type="submit"
-                            className="soft-button-compact"
-                          >
+                          <button type="submit" className="soft-button-compact">
                             Update
                           </button>
                         </form>

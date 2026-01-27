@@ -42,14 +42,9 @@ export default async function BranchSettingsPage({
         {canCreate ? (
           <form action={createBranchAction} className="flex flex-wrap gap-2">
             <input
-              name="name"
-              placeholder={t(locale, "branches.namePlaceholder")}
-              className="soft-input w-full max-w-md"
-            />
-            <input
               name="code"
-              placeholder="Branch code (e.g. PIK)"
-              className="soft-input w-full max-w-[180px]"
+              placeholder="Branch code (KG / PI / PIK)"
+              className="soft-input w-full max-w-[220px]"
             />
             <button type="submit" className="btn-primary">
               {t(locale, "branches.add")}
@@ -57,20 +52,14 @@ export default async function BranchSettingsPage({
           </form>
         ) : null}
 
-        <div className="mt-4 soft-table-wrap">
+        <div className="soft-table-wrap mt-4">
           <table className="w-full border-separate border-spacing-0">
             <thead className="soft-thead">
               <tr>
-                <th className="soft-th">
-                  {t(locale, "common.name")}
-                </th>
+                <th className="soft-th">{t(locale, "common.name")}</th>
                 <th className="soft-th">Code</th>
-                <th className="soft-th">
-                  {t(locale, "common.status")}
-                </th>
-                <th className="soft-th">
-                  {t(locale, "common.created")}
-                </th>
+                <th className="soft-th">{t(locale, "common.status")}</th>
+                <th className="soft-th">{t(locale, "common.created")}</th>
               </tr>
             </thead>
             <tbody>
@@ -84,7 +73,7 @@ export default async function BranchSettingsPage({
                 branches.map((b) => (
                   <tr key={b.id}>
                     <td className="soft-td font-medium text-slate-900">
-                      {b.name}
+                      {b.code ?? b.name}
                     </td>
                     <td className="soft-td">
                       {canCreate ? (
@@ -95,23 +84,18 @@ export default async function BranchSettingsPage({
                           <input
                             name="code"
                             defaultValue={b.code ?? ""}
-                            placeholder="PIK"
+                            placeholder="KG / PI / PIK"
                             className="soft-input-compact w-[120px] text-sm"
                           />
-                          <button
-                            type="submit"
-                            className="soft-button-compact"
-                          >
+                          <button type="submit" className="soft-button-compact">
                             Save
                           </button>
                         </form>
                       ) : (
-                        (b.code ?? "-")
+                        (b.code ?? b.name ?? "-")
                       )}
                     </td>
-                    <td className="soft-td">
-                      {b.status}
-                    </td>
+                    <td className="soft-td">{b.status}</td>
                     <td className="soft-td">
                       {new Date(b.createdAt).toLocaleDateString()}
                     </td>

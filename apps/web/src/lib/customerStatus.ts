@@ -1,8 +1,11 @@
 import type { PrismaClient } from "@prisma/client";
 
-type Tx = Pick<PrismaClient, "customerPass" | "customer" | "sale">;
+type Tx = Pick<PrismaClient, "customerPass" | "customer" | "sale" | "membership">;
 
-export async function recomputeCustomerGlobalStatus(tx: Tx, customerId: string) {
+export async function recomputeCustomerGlobalStatus(
+  tx: Tx,
+  customerId: string,
+) {
   const now = new Date();
 
   // Mark expired passes.
@@ -33,6 +36,28 @@ export async function recomputeCustomerGlobalStatus(tx: Tx, customerId: string) 
     return;
   }
 
+  const activeMembership = await tx.membership.findFirst({
+    where: {
+      customerId,
+      status: "active",
+      OR: [{ endedAt: null }, { endedAt: { gte: now } }],
+    },
+    select: { id: true },
+  });
+
+  if (activeMembership) {
+    await tx.customer.update({
+      where: { id: customerId },
+      data: { globalStatus: "memberActive" },
+    });
+    return;
+  }
+
+  const anyMembership = await tx.membership.findFirst({
+    where: { customerId },
+    select: { id: true },
+  });
+
   const anyNonTrialSale = await tx.sale.findFirst({
     where: {
       customerId,
@@ -43,7 +68,7 @@ export async function recomputeCustomerGlobalStatus(tx: Tx, customerId: string) 
     select: { id: true },
   });
 
-  if (anyNonTrialSale) {
+  if (anyNonTrialSale || anyMembership) {
     await tx.customer.update({
       where: { id: customerId },
       data: { globalStatus: "memberInactive" },

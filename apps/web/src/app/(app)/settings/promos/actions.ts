@@ -50,7 +50,10 @@ export async function createPromoAction(formData: FormData) {
   redirect("/settings/promos");
 }
 
-export async function updatePromoStatusAction(promoId: string, formData: FormData) {
+export async function updatePromoStatusAction(
+  promoId: string,
+  formData: FormData,
+) {
   const status = String(formData.get("status") ?? "active").trim();
   if (!promoId) redirect("/settings/promos?error=missing_promo");
 

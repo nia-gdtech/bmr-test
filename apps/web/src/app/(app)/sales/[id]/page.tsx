@@ -24,7 +24,10 @@ export default async function SaleDetailPage({
   if (!sale) {
     return (
       <div>
-        <PageTitle title={t(locale, "page.sale.title")} description="Not found." />
+        <PageTitle
+          title={t(locale, "page.sale.title")}
+          description="Not found."
+        />
         <Link href="/sales" className="soft-button">
           Back to Sales List
         </Link>
@@ -59,7 +62,9 @@ export default async function SaleDetailPage({
             </dd>
 
             <dt className="col-span-1 text-slate-600">Branch</dt>
-            <dd className="col-span-2 text-slate-900">{sale.branch.name}</dd>
+            <dd className="col-span-2 text-slate-900">
+              {sale.branch.code ?? sale.branch.name}
+            </dd>
 
             <dt className="col-span-1 text-slate-600">Package</dt>
             <dd className="col-span-2 text-slate-900">{sale.package.name}</dd>

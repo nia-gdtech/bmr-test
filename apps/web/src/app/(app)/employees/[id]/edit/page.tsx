@@ -24,11 +24,11 @@ export default async function EditEmployeePage({
   if (!employee) {
     return (
       <div>
-        <PageTitle title={t(locale, "page.staffEdit.title")} description="Not found." />
-        <Link
-          href="/employees"
-          className="soft-button"
-        >
+        <PageTitle
+          title={t(locale, "page.staffEdit.title")}
+          description="Not found."
+        />
+        <Link href="/employees" className="soft-button">
           Back to Staff
         </Link>
       </div>
@@ -55,10 +55,7 @@ export default async function EditEmployeePage({
         </div>
       ) : null}
 
-      <form
-        action={updateEmployeeAction.bind(null, id)}
-        className="soft-panel"
-      >
+      <form action={updateEmployeeAction.bind(null, id)} className="soft-panel">
         <div className="grid gap-4 md:grid-cols-2">
           <label className="block">
             <span className="text-sm font-medium">Name *</span>
@@ -220,10 +217,7 @@ export default async function EditEmployeePage({
           <button type="submit" className="btn-primary">
             Save Changes
           </button>
-          <Link
-            href={`/employees/${id}`}
-            className="soft-button"
-          >
+          <Link href={`/employees/${id}`} className="soft-button">
             Cancel
           </Link>
         </div>

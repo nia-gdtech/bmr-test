@@ -4,6 +4,13 @@ import { prisma } from "@/lib/db";
 import { revalidatePath } from "next/cache";
 import { requireBranchId, requireRole } from "@/lib/auth";
 
+function normalizeWhatsapp(value: string | null | undefined): string | null {
+  const raw = String(value ?? "").trim();
+  if (!raw) return null;
+  const digits = raw.replace(/[^0-9+]/g, "");
+  return digits ? digits : null;
+}
+
 function parseDateOnly(value: string): Date {
   // Expect YYYY-MM-DD
   const [y, m, d] = value.split("-").map((part) => Number(part));
@@ -15,6 +22,10 @@ function parseTimeOnly(value: string): Date {
   const [hh, mm] = value.split(":").map((part) => Number(part));
   const date = new Date(1970, 0, 1, hh || 0, mm || 0, 0, 0);
   return date;
+}
+
+function addMinutesToTimeOnly(time: Date, minutesToAdd: number): Date {
+  return new Date(time.getTime() + minutesToAdd * 60 * 1000);
 }
 
 function parseOptionalDateOnly(value: FormDataEntryValue | null): Date | null {
@@ -47,6 +58,188 @@ function assertSchedulingWriteRole(role: string) {
   }
 }
 
+export async function updateTrialFromGridAction(
+  trialId: string,
+  formData: FormData,
+) {
+  const role = await requireRole();
+  assertSchedulingWriteRole(role);
+  const scopedBranchId = role === "cs" ? await requireBranchId() : null;
+
+  if (!trialId) throw new Error("missing_trial");
+
+  const existing = await prisma.trialReservation.findUnique({
+    where: { id: trialId },
+    select: { id: true, branchId: true },
+  });
+  if (!existing) throw new Error("trial_not_found");
+
+  const rawBranchId = String(formData.get("branchId") ?? "").trim() || null;
+  const branchId = scopedBranchId ?? rawBranchId ?? existing.branchId;
+  if (!branchId) throw new Error("missing_branch");
+  if (scopedBranchId && branchId !== scopedBranchId) {
+    throw new Error("branch_forbidden");
+  }
+
+  const fullName = String(formData.get("fullName") ?? "").trim();
+  if (!fullName) throw new Error("missing_name");
+
+  const whatsapp = normalizeWhatsapp(
+    String(formData.get("whatsapp") ?? "").trim() || null,
+  );
+  const trialTypeRaw = String(formData.get("trialType") ?? "free").trim();
+  const trialType = trialTypeRaw === "paid" ? "paid" : "free";
+  const trainerId = String(formData.get("trainerId") ?? "").trim() || null;
+  const notes = String(formData.get("notes") ?? "").trim() || null;
+
+  const ageRaw = String(formData.get("age") ?? "").trim();
+  const age = ageRaw ? Number(ageRaw) : null;
+  const gender = String(formData.get("gender") ?? "").trim() || null;
+  const whyBooking = String(formData.get("whyBooking") ?? "").trim() || null;
+
+  const statusRaw = String(formData.get("status") ?? "scheduled").trim();
+  const allowedStatus = new Set([
+    "scheduled",
+    "done",
+    "noShow",
+    "canceled",
+    "rescheduled",
+  ]);
+  const status = allowedStatus.has(statusRaw) ? statusRaw : "scheduled";
+
+  const bookingDate =
+    parseOptionalDateOnly(formData.get("bookingDate")) ?? undefined;
+  const trialAt = parseOptionalDateTime(
+    formData.get("trialDate"),
+    formData.get("trialTime"),
+  );
+  if (!trialAt) throw new Error("missing_trial_time");
+
+  await prisma.trialReservation.update({
+    where: { id: trialId },
+    data: {
+      branchId,
+      fullName,
+      whatsapp,
+      age: typeof age === "number" && Number.isFinite(age) ? age : null,
+      gender,
+      whyBooking,
+      trialType,
+      trainerId,
+      notes,
+      status: status as never,
+      ...(bookingDate ? { bookingDate } : {}),
+      trialAt,
+    },
+    select: { id: true },
+  });
+
+  const nextGlobalStatus = trialType === "paid" ? "trialPaid" : "trialFree";
+  const updated = await prisma.trialReservation.findUnique({
+    where: { id: trialId },
+    select: { customerId: true },
+  });
+  if (updated?.customerId) {
+    const current = await prisma.customer.findUnique({
+      where: { id: updated.customerId },
+      select: { globalStatus: true, branchId: true },
+    });
+    const canUpdateGlobalStatus =
+      current?.globalStatus === "trialFree" || current?.globalStatus === "trialPaid";
+    const canUpdateBranch = !current?.branchId;
+
+    await prisma.customer.update({
+      where: { id: updated.customerId },
+      data: {
+        fullName,
+        ...(whatsapp ? { phone: whatsapp } : {}),
+        ...(gender ? { gender } : {}),
+        ...(canUpdateBranch ? { branchId } : {}),
+        ...(canUpdateGlobalStatus
+          ? { globalStatus: nextGlobalStatus as never }
+          : {}),
+      },
+      select: { id: true },
+    });
+  }
+
+  revalidatePath("/scheduling");
+}
+
+export async function updateMemberFromGridAction(
+  reservationId: string,
+  formData: FormData,
+) {
+  const role = await requireRole();
+  assertSchedulingWriteRole(role);
+  const scopedBranchId = role === "cs" ? await requireBranchId() : null;
+
+  if (!reservationId) throw new Error("missing_reservation");
+
+  const existing = await prisma.memberReservation.findUnique({
+    where: { id: reservationId },
+    select: {
+      id: true,
+      branchId: true,
+      customerId: true,
+      startTime: true,
+      endTime: true,
+    },
+  });
+  if (!existing) throw new Error("reservation_not_found");
+
+  if (scopedBranchId && existing.branchId !== scopedBranchId) {
+    throw new Error("branch_forbidden");
+  }
+
+  const rawBranchId = String(formData.get("branchId") ?? "").trim();
+  const nextBranchId = rawBranchId || existing.branchId;
+  if (!nextBranchId) throw new Error("missing_branch");
+  if (scopedBranchId && nextBranchId !== scopedBranchId) {
+    throw new Error("branch_forbidden");
+  }
+
+  const dateStr = String(formData.get("date") ?? "").trim();
+  const startTimeStr = String(formData.get("startTime") ?? "").trim();
+  if (!dateStr) throw new Error("missing_date");
+  if (!startTimeStr) throw new Error("missing_start_time");
+
+  const date = parseDateOnly(dateStr);
+  date.setHours(0, 0, 0, 0);
+  const startTime = parseTimeOnly(startTimeStr);
+
+  let durationMinutes = 60;
+  if (existing.startTime && existing.endTime) {
+    const diffMs = existing.endTime.getTime() - existing.startTime.getTime();
+    const diff = Math.round(diffMs / (60 * 1000));
+    if (diff > 0 && diff <= 12 * 60) durationMinutes = diff;
+  }
+  const endTime = addMinutesToTimeOnly(startTime, durationMinutes);
+
+  const trainerId = String(formData.get("trainerId") ?? "").trim() || null;
+  const notes = String(formData.get("notes") ?? "").trim() || null;
+
+  const customerId = String(formData.get("customerId") ?? "").trim();
+  const nextCustomerId = customerId || existing.customerId;
+  if (!nextCustomerId) throw new Error("missing_customer");
+
+  await prisma.memberReservation.update({
+    where: { id: reservationId },
+    data: {
+      branchId: nextBranchId,
+      customerId: nextCustomerId,
+      trainerId,
+      date,
+      startTime,
+      endTime,
+      notes,
+    },
+    select: { id: true },
+  });
+
+  revalidatePath("/scheduling");
+}
+
 export async function createTrialFromGridAction(formData: FormData) {
   const role = await requireRole();
   assertSchedulingWriteRole(role);
@@ -54,6 +247,7 @@ export async function createTrialFromGridAction(formData: FormData) {
 
   const rawBranchId = String(formData.get("branchId") ?? "").trim() || null;
   const branchId = scopedBranchId ?? rawBranchId;
+  if (!branchId) throw new Error("missing_branch");
   if (scopedBranchId && rawBranchId && rawBranchId !== scopedBranchId) {
     throw new Error("branch_forbidden");
   }
@@ -61,11 +255,28 @@ export async function createTrialFromGridAction(formData: FormData) {
   const fullName = String(formData.get("fullName") ?? "").trim();
   if (!fullName) throw new Error("missing_name");
 
-  const whatsapp = String(formData.get("whatsapp") ?? "").trim() || null;
+  const whatsapp = normalizeWhatsapp(
+    String(formData.get("whatsapp") ?? "").trim() || null,
+  );
+  const ageRaw = String(formData.get("age") ?? "").trim();
+  const age = ageRaw ? Number(ageRaw) : null;
+  const gender = String(formData.get("gender") ?? "").trim() || null;
+  const whyBooking = String(formData.get("whyBooking") ?? "").trim() || null;
+
   const trialTypeRaw = String(formData.get("trialType") ?? "free").trim();
   const trialType = trialTypeRaw === "paid" ? "paid" : "free";
   const trainerId = String(formData.get("trainerId") ?? "").trim() || null;
   const notes = String(formData.get("notes") ?? "").trim() || null;
+
+  const statusRaw = String(formData.get("status") ?? "scheduled").trim();
+  const allowedStatus = new Set([
+    "scheduled",
+    "done",
+    "noShow",
+    "canceled",
+    "rescheduled",
+  ]);
+  const status = allowedStatus.has(statusRaw) ? statusRaw : "scheduled";
 
   const bookingDate =
     parseOptionalDateOnly(formData.get("bookingDate")) ?? new Date();
@@ -75,17 +286,69 @@ export async function createTrialFromGridAction(formData: FormData) {
       formData.get("trialTime"),
     ) ?? parseOptionalDateTime(formData.get("date"), formData.get("startTime"));
 
+  const nextGlobalStatus = trialType === "paid" ? "trialPaid" : "trialFree";
+  let customerId: string | null = null;
+
+  let existingCustomer:
+    | { id: string; globalStatus: string; branchId: string | null }
+    | null = null;
+  if (whatsapp) {
+    existingCustomer = await prisma.customer.findFirst({
+      where: { phone: whatsapp },
+      select: { id: true, globalStatus: true, branchId: true },
+      orderBy: { updatedAt: "desc" },
+    });
+    customerId = existingCustomer?.id ?? null;
+  }
+
+  if (!customerId) {
+    const created = await prisma.customer.create({
+      data: {
+        fullName,
+        phone: whatsapp,
+        gender: gender || null,
+        branchId,
+        status: "active",
+        globalStatus: nextGlobalStatus as never,
+      },
+      select: { id: true },
+    });
+    customerId = created.id;
+  } else {
+    const canUpdateGlobalStatus =
+      existingCustomer?.globalStatus === "trialFree" ||
+      existingCustomer?.globalStatus === "trialPaid";
+    const canUpdateBranch = !existingCustomer?.branchId;
+
+    await prisma.customer.update({
+      where: { id: customerId },
+      data: {
+        ...(whatsapp ? { phone: whatsapp } : {}),
+        ...(gender ? { gender } : {}),
+        ...(canUpdateBranch ? { branchId } : {}),
+        ...(canUpdateGlobalStatus
+          ? { globalStatus: nextGlobalStatus as never }
+          : {}),
+      },
+      select: { id: true },
+    });
+  }
+
   await prisma.trialReservation.create({
     data: {
       bookingDate,
       branchId,
       fullName,
       whatsapp,
+      age: typeof age === "number" && Number.isFinite(age) ? age : null,
+      gender,
+      whyBooking,
       trialAt,
       trialType,
       trainerId,
       notes,
-      status: "scheduled",
+      status: status as never,
+      customerId,
     },
     select: { id: true },
   });
@@ -117,9 +380,9 @@ export async function createMemberFromGridAction(formData: FormData) {
   date.setHours(0, 0, 0, 0);
 
   const startTime = parseTimeOnly(startTimeStr);
-  const endTimeStr = String(formData.get("endTime") ?? "").trim();
-  const endTime = endTimeStr ? parseTimeOnly(endTimeStr) : null;
-  if (endTime && endTime <= startTime) throw new Error("end_before_start");
+  // Going forward, 1 session is fixed to 60 minutes.
+  // Legacy data from previous years may be 30 minutes; we keep displaying it as-is.
+  const endTime = addMinutesToTimeOnly(startTime, 60);
 
   const trainerId = String(formData.get("trainerId") ?? "").trim() || null;
   const notes = String(formData.get("notes") ?? "").trim() || null;
@@ -200,6 +463,46 @@ export async function updateMemberStatusFromGridAction(
     select: { id: true },
   });
 
+  revalidatePath("/scheduling");
+}
+
+export async function deleteTrialFromGridAction(trialId: string) {
+  const role = await requireRole();
+  assertSchedulingWriteRole(role);
+  const scopedBranchId = role === "cs" ? await requireBranchId() : null;
+
+  if (!trialId) throw new Error("missing_trial");
+
+  if (scopedBranchId) {
+    const tr = await prisma.trialReservation.findUnique({
+      where: { id: trialId },
+      select: { branchId: true },
+    });
+    if (tr?.branchId && tr.branchId !== scopedBranchId)
+      throw new Error("branch_forbidden");
+  }
+
+  await prisma.trialReservation.delete({ where: { id: trialId } });
+  revalidatePath("/scheduling");
+}
+
+export async function deleteMemberFromGridAction(reservationId: string) {
+  const role = await requireRole();
+  assertSchedulingWriteRole(role);
+  const scopedBranchId = role === "cs" ? await requireBranchId() : null;
+
+  if (!reservationId) throw new Error("missing_reservation");
+
+  if (scopedBranchId) {
+    const mr = await prisma.memberReservation.findUnique({
+      where: { id: reservationId },
+      select: { branchId: true },
+    });
+    if (mr?.branchId && mr.branchId !== scopedBranchId)
+      throw new Error("branch_forbidden");
+  }
+
+  await prisma.memberReservation.delete({ where: { id: reservationId } });
   revalidatePath("/scheduling");
 }
 

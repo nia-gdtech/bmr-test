@@ -60,9 +60,17 @@ function emptyCounts(): Record<KindKey, number> {
 
 function buildRecap(
   trainers: Array<{ id: string; name: string }>,
-  sessions: Array<{ trainerId: string | null; kind: KindKey; startTime: Date; endTime: Date }>,
+  sessions: Array<{
+    trainerId: string | null;
+    kind: KindKey;
+    startTime: Date;
+    endTime: Date;
+  }>,
 ) {
-  const rows = new Map<string, { name: string; counts: Record<KindKey, number> }>();
+  const rows = new Map<
+    string,
+    { name: string; counts: Record<KindKey, number> }
+  >();
 
   for (const t of trainers) {
     rows.set(t.id, { name: t.name, counts: emptyCounts() });
@@ -71,7 +79,10 @@ function buildRecap(
 
   for (const s of sessions) {
     const key = s.trainerId ?? "__unassigned__";
-    const row = rows.get(key) ?? { name: "Other / Event", counts: emptyCounts() };
+    const row = rows.get(key) ?? {
+      name: "Other / Event",
+      counts: emptyCounts(),
+    };
     row.counts[s.kind] = (row.counts[s.kind] ?? 0) + 1;
     rows.set(key, row);
   }
@@ -105,10 +116,15 @@ export default async function BranchSchedulingPage({
   const role = await getRole();
   const scopedBranchId = role === "cs" ? await getBranchId() : null;
   const resolvedParams = (await params) ?? {};
-  const branchCode = typeof resolvedParams.branch === "string" ? resolvedParams.branch.toUpperCase() : "";
+  const branchCode =
+    typeof resolvedParams.branch === "string"
+      ? resolvedParams.branch.toUpperCase()
+      : "";
   const sp = (await searchParams) ?? {};
-  const dateStr = typeof sp.date === "string" ? sp.date : toDateInput(new Date());
-  const reservationRefParam = typeof sp.reservationRef === "string" ? sp.reservationRef.trim() : "";
+  const dateStr =
+    typeof sp.date === "string" ? sp.date : toDateInput(new Date());
+  const reservationRefParam =
+    typeof sp.reservationRef === "string" ? sp.reservationRef.trim() : "";
   const date = parseDateOnly(dateStr);
   const weekStart = startOfWeek(date);
   const weekEnd = endOfWeek(date);
@@ -124,7 +140,10 @@ export default async function BranchSchedulingPage({
     return (
       <div>
         <div className="mb-4">
-          <Link href="/scheduling" className="text-xs text-slate-500 hover:text-slate-700">
+          <Link
+            href="/scheduling"
+            className="text-xs text-slate-500 hover:text-slate-700"
+          >
             Back to Scheduling
           </Link>
         </div>
@@ -139,7 +158,10 @@ export default async function BranchSchedulingPage({
     return (
       <div>
         <div className="mb-4">
-          <Link href="/scheduling" className="text-xs text-slate-500 hover:text-slate-700">
+          <Link
+            href="/scheduling"
+            className="text-xs text-slate-500 hover:text-slate-700"
+          >
             Back to Scheduling
           </Link>
         </div>
@@ -157,72 +179,94 @@ export default async function BranchSchedulingPage({
 
   const dayOfWeek = dateStart.getDay();
 
-  const [trainers, customers, trialReservations, memberReservations, daySessions, weekSessions, monthSessions] =
-    await Promise.all([
-      prisma.employee.findMany({
-        where: { branchId: branch.id, status: "active", roleLabel: "Trainer" },
-        orderBy: { name: "asc" },
-        select: { id: true, name: true },
-      }),
-      prisma.customer.findMany({
-        where: { status: "active" },
-        orderBy: { createdAt: "desc" },
-        select: { id: true, fullName: true },
-        take: 250,
-      }),
-      prisma.trialReservation.findMany({
-        where: {
-          branchId: branch.id,
-          status: "scheduled",
-          OR: [
-            { trialAt: { gte: dateStart, lt: dateEndExclusive } },
-            { trialAt: null, bookingDate: { gte: dateStart, lt: dateEndExclusive } },
-          ],
-        },
-        orderBy: [{ trialAt: "asc" }, { bookingDate: "asc" }],
-        select: { id: true, fullName: true, whatsapp: true, customerId: true, trainerId: true },
-        take: 200,
-      }),
-      prisma.memberReservation.findMany({
-        where: {
-          branchId: branch.id,
-          status: "scheduled",
-          date,
-        },
-        orderBy: [{ startTime: "asc" }, { createdAt: "desc" }],
-        select: {
-          id: true,
-          startTime: true,
-          endTime: true,
-          trainerId: true,
-          customer: { select: { id: true, fullName: true, globalStatus: true } },
-          notes: true,
-        },
-        take: 200,
-      }),
-      prisma.classSession.findMany({
-        where: { branchId: branch.id, date },
-        orderBy: [{ startTime: "asc" }],
-        include: {
-          trainer: { select: { id: true, name: true } },
-          bookings: {
-            include: { customer: { select: { id: true, fullName: true, globalStatus: true } } },
+  const [
+    trainers,
+    customers,
+    trialReservations,
+    memberReservations,
+    daySessions,
+    weekSessions,
+    monthSessions,
+  ] = await Promise.all([
+    prisma.employee.findMany({
+      where: { branchId: branch.id, status: "active", roleLabel: "Trainer" },
+      orderBy: { name: "asc" },
+      select: { id: true, name: true },
+    }),
+    prisma.customer.findMany({
+      where: { status: "active" },
+      orderBy: { createdAt: "desc" },
+      select: { id: true, fullName: true },
+      take: 250,
+    }),
+    prisma.trialReservation.findMany({
+      where: {
+        branchId: branch.id,
+        status: "scheduled",
+        OR: [
+          { trialAt: { gte: dateStart, lt: dateEndExclusive } },
+          {
+            trialAt: null,
+            bookingDate: { gte: dateStart, lt: dateEndExclusive },
+          },
+        ],
+      },
+      orderBy: [{ trialAt: "asc" }, { bookingDate: "asc" }],
+      select: {
+        id: true,
+        fullName: true,
+        whatsapp: true,
+        customerId: true,
+        trainerId: true,
+      },
+      take: 200,
+    }),
+    prisma.memberReservation.findMany({
+      where: {
+        branchId: branch.id,
+        status: "scheduled",
+        date,
+      },
+      orderBy: [{ startTime: "asc" }, { createdAt: "desc" }],
+      select: {
+        id: true,
+        startTime: true,
+        endTime: true,
+        trainerId: true,
+        customer: { select: { id: true, fullName: true, globalStatus: true } },
+        notes: true,
+      },
+      take: 200,
+    }),
+    prisma.classSession.findMany({
+      where: { branchId: branch.id, date },
+      orderBy: [{ startTime: "asc" }],
+      include: {
+        trainer: { select: { id: true, name: true } },
+        bookings: {
+          include: {
+            customer: {
+              select: { id: true, fullName: true, globalStatus: true },
+            },
           },
         },
-      }),
-      prisma.classSession.findMany({
-        where: { branchId: branch.id, date: { gte: weekStart, lte: weekEnd } },
-        select: { trainerId: true, kind: true, startTime: true, endTime: true },
-      }),
-      prisma.classSession.findMany({
-        where: { branchId: branch.id, date: { gte: monthStart, lte: monthEnd } },
-        select: { trainerId: true, kind: true, startTime: true, endTime: true },
-      }),
-    ]);
+      },
+    }),
+    prisma.classSession.findMany({
+      where: { branchId: branch.id, date: { gte: weekStart, lte: weekEnd } },
+      select: { trainerId: true, kind: true, startTime: true, endTime: true },
+    }),
+    prisma.classSession.findMany({
+      where: { branchId: branch.id, date: { gte: monthStart, lte: monthEnd } },
+      select: { trainerId: true, kind: true, startTime: true, endTime: true },
+    }),
+  ]);
 
   const availabilities = await prisma.trainerAvailability.findMany({
     where: {
-      trainerId: { in: trainers.length ? trainers.map((t) => t.id) : ["__none__"] },
+      trainerId: {
+        in: trainers.length ? trainers.map((t) => t.id) : ["__none__"],
+      },
       dayOfWeek,
     },
     select: { trainerId: true, startTime: true, endTime: true },
@@ -259,7 +303,10 @@ export default async function BranchSchedulingPage({
   const DAY_START_MIN = 8 * 60;
   const DAY_END_MIN = 20 * 60;
 
-  const availabilityByTrainerId = new Map<string, Array<{ startMin: number; endMin: number }>>();
+  const availabilityByTrainerId = new Map<
+    string,
+    Array<{ startMin: number; endMin: number }>
+  >();
   for (const a of availabilities) {
     const startMin = timeToMinutes(a.startTime);
     const endMin = timeToMinutes(a.endTime);
@@ -271,10 +318,22 @@ export default async function BranchSchedulingPage({
   }
 
   const kindStyle: Record<KindKey, { cls: string; label: string }> = {
-    freeTrial: { cls: "bg-pink-200 text-pink-950 border-pink-300", label: "Free Trial" },
-    paidTrial: { cls: "bg-rose-200 text-rose-950 border-rose-300", label: "Paid Trial" },
-    paidSession: { cls: "bg-amber-200 text-amber-950 border-amber-300", label: "Paid Session" },
-    groupSession: { cls: "bg-sky-200 text-sky-950 border-sky-300", label: "Group Session" },
+    freeTrial: {
+      cls: "bg-pink-200 text-pink-950 border-pink-300",
+      label: "Free Trial",
+    },
+    paidTrial: {
+      cls: "bg-rose-200 text-rose-950 border-rose-300",
+      label: "Paid Trial",
+    },
+    paidSession: {
+      cls: "bg-amber-200 text-amber-950 border-amber-300",
+      label: "Paid Session",
+    },
+    groupSession: {
+      cls: "bg-sky-200 text-sky-950 border-sky-300",
+      label: "Group Session",
+    },
   };
 
   const statusLabel: Record<string, string> = {
@@ -290,7 +349,10 @@ export default async function BranchSchedulingPage({
     sessionsByTrainer.set(key, [...(sessionsByTrainer.get(key) ?? []), s]);
   }
 
-  const rowTrainers = [...trainers, { id: "__unassigned__", name: "Other / Event" }];
+  const rowTrainers = [
+    ...trainers,
+    { id: "__unassigned__", name: "Other / Event" },
+  ];
 
   const selectedReservationTrainerId = (() => {
     if (!reservationRefParam) return "";
@@ -319,7 +381,7 @@ export default async function BranchSchedulingPage({
       </div>
 
       <PageTitle
-        title={`${t(locale, "page.scheduling.title")} · ${branch.code ?? ""} ${branch.name}`}
+        title={`${t(locale, "page.scheduling.title")} · ${branch.code ?? branch.name}`}
         description="Daily grid + weekly/monthly recap."
       />
 
@@ -350,8 +412,29 @@ export default async function BranchSchedulingPage({
               </Link>
             </form>
 
-            <div className="text-xs text-slate-500">
-              Slots: 08:00–20:00 · 30-min
+            <div className="flex items-center gap-3">
+              <span className="text-xs text-slate-500">
+                Slots: 08:00–20:00 · 30-min
+              </span>
+              <a
+                href="#add-schedule-form"
+                className="btn-primary flex items-center gap-1 text-xs"
+              >
+                <svg
+                  className="h-4 w-4"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M12 4v16m8-8H4"
+                  />
+                </svg>
+                Add Schedule
+              </a>
             </div>
           </div>
 
@@ -371,15 +454,19 @@ export default async function BranchSchedulingPage({
                 status: string;
               };
 
-              const buildUnavailableSegments = (intervals: Array<{ startMin: number; endMin: number }>) => {
-                if (!intervals.length) return [] as Array<{ startMin: number; endMin: number }>;
+              const buildUnavailableSegments = (
+                intervals: Array<{ startMin: number; endMin: number }>,
+              ) => {
+                if (!intervals.length)
+                  return [] as Array<{ startMin: number; endMin: number }>;
                 const sorted = [...intervals]
                   .filter((i) => i.endMin > i.startMin)
                   .sort((a, b) => a.startMin - b.startMin);
                 const merged: Array<{ startMin: number; endMin: number }> = [];
                 for (const it of sorted) {
                   const last = merged[merged.length - 1];
-                  if (!last || it.startMin > last.endMin) merged.push({ ...it });
+                  if (!last || it.startMin > last.endMin)
+                    merged.push({ ...it });
                   else last.endMin = Math.max(last.endMin, it.endMin);
                 }
 
@@ -391,7 +478,8 @@ export default async function BranchSchedulingPage({
                   if (s > cursor) gaps.push({ startMin: cursor, endMin: s });
                   cursor = Math.max(cursor, e);
                 }
-                if (cursor < DAY_END_MIN) gaps.push({ startMin: cursor, endMin: DAY_END_MIN });
+                if (cursor < DAY_END_MIN)
+                  gaps.push({ startMin: cursor, endMin: DAY_END_MIN });
                 return gaps.filter((g) => g.endMin > g.startMin);
               };
 
@@ -409,9 +497,11 @@ export default async function BranchSchedulingPage({
                     const clampedStart = Math.max(DAY_START_MIN, startMin);
                     const clampedEnd = Math.min(DAY_END_MIN, endMin);
                     const primaryCustomer = s.bookings[0]?.customer;
-                    const title = primaryCustomer?.fullName ?? s.groupName ?? s.title;
+                    const title =
+                      primaryCustomer?.fullName ?? s.groupName ?? s.title;
                     const customerStatus = primaryCustomer?.globalStatus
-                      ? (statusLabel[String(primaryCustomer.globalStatus)] ?? String(primaryCustomer.globalStatus))
+                      ? (statusLabel[String(primaryCustomer.globalStatus)] ??
+                        String(primaryCustomer.globalStatus))
                       : null;
                     return {
                       id: s.id,
@@ -425,10 +515,15 @@ export default async function BranchSchedulingPage({
                   })
                   .filter((e) => e.endMin > e.startMin);
 
-                list.sort((a, b) => (a.startMin - b.startMin) || a.title.localeCompare(b.title));
+                list.sort(
+                  (a, b) =>
+                    a.startMin - b.startMin || a.title.localeCompare(b.title),
+                );
 
                 const active: Array<{ end: number; col: number }> = [];
-                const positioned: Array<SessionEvent & { col: number; maxCols: number }> = [];
+                const positioned: Array<
+                  SessionEvent & { col: number; maxCols: number }
+                > = [];
                 let maxCols = 1;
 
                 for (const e of list) {
@@ -448,8 +543,14 @@ export default async function BranchSchedulingPage({
 
               return (
                 <div className="rounded-lg bg-white">
-                  <div className="grid" style={{ gridTemplateColumns: "64px 1fr" }}>
-                    <div className="border-r border-slate-200 bg-slate-50" style={{ height: timelineHeight }}>
+                  <div
+                    className="grid"
+                    style={{ gridTemplateColumns: "64px 1fr" }}
+                  >
+                    <div
+                      className="border-r border-slate-200 bg-slate-50"
+                      style={{ height: timelineHeight }}
+                    >
                       {Array.from({ length: 13 }).map((_, i) => {
                         const hour = 8 + i;
                         return (
@@ -458,7 +559,9 @@ export default async function BranchSchedulingPage({
                             className="relative text-[10px] text-slate-500"
                             style={{ height: 60 * MINUTE_PX }}
                           >
-                            <div className="absolute -top-2 right-2">{String(hour).padStart(2, "0")}:00</div>
+                            <div className="absolute -top-2 right-2">
+                              {String(hour).padStart(2, "0")}:00
+                            </div>
                           </div>
                         );
                       })}
@@ -493,17 +596,30 @@ export default async function BranchSchedulingPage({
                           return (
                             <div
                               key={i}
-                              className={i % 2 === 0 ? "border-t border-slate-200" : "border-t border-slate-100"}
-                              style={{ position: "absolute", left: 0, right: 0, top }}
+                              className={
+                                i % 2 === 0
+                                  ? "border-t border-slate-200"
+                                  : "border-t border-slate-100"
+                              }
+                              style={{
+                                position: "absolute",
+                                left: 0,
+                                right: 0,
+                                top,
+                              }}
                             />
                           );
                         })}
 
                         {columns.map((c, idx) => {
-                          const positioned = positionedByTrainerId.get(c.id) ?? [];
+                          const positioned =
+                            positionedByTrainerId.get(c.id) ?? [];
                           const showAvailability = c.id !== "__unassigned__";
-                          const intervals = availabilityByTrainerId.get(c.id) ?? [];
-                          const unavailable = showAvailability ? buildUnavailableSegments(intervals) : [];
+                          const intervals =
+                            availabilityByTrainerId.get(c.id) ?? [];
+                          const unavailable = showAvailability
+                            ? buildUnavailableSegments(intervals)
+                            : [];
 
                           return (
                             <div
@@ -512,21 +628,28 @@ export default async function BranchSchedulingPage({
                               style={{ gridColumn: idx + 1 }}
                             >
                               {unavailable.map((u, i) => {
-                                const top = (u.startMin - DAY_START_MIN) * MINUTE_PX;
-                                const height = (u.endMin - u.startMin) * MINUTE_PX;
+                                const top =
+                                  (u.startMin - DAY_START_MIN) * MINUTE_PX;
+                                const height =
+                                  (u.endMin - u.startMin) * MINUTE_PX;
                                 return (
                                   <div
                                     key={i}
-                                    className="absolute left-0 right-0 bg-slate-100"
+                                    className="absolute right-0 left-0 bg-slate-100"
                                     style={{ top, height, opacity: 0.7 }}
                                   />
                                 );
                               })}
 
                               {positioned.map((e) => {
-                                const style = kindStyle[e.kind] ?? kindStyle.paidSession;
-                                const top = (e.startMin - DAY_START_MIN) * MINUTE_PX;
-                                const height = Math.max(26, (e.endMin - e.startMin) * MINUTE_PX);
+                                const style =
+                                  kindStyle[e.kind] ?? kindStyle.paidSession;
+                                const top =
+                                  (e.startMin - DAY_START_MIN) * MINUTE_PX;
+                                const height = Math.max(
+                                  26,
+                                  (e.endMin - e.startMin) * MINUTE_PX,
+                                );
                                 const maxCols = Math.max(1, e.maxCols);
                                 const widthPct = 100 / maxCols;
                                 const leftPct = e.col * widthPct;
@@ -550,17 +673,25 @@ export default async function BranchSchedulingPage({
                                     }}
                                     title={`${e.title} (${style.label})`}
                                   >
-                                    <div className="truncate font-medium">{e.title}</div>
+                                    <div className="truncate font-medium">
+                                      {e.title}
+                                    </div>
                                     {e.customerStatus ? (
-                                      <div className="truncate text-[10px] opacity-90">{e.customerStatus}</div>
+                                      <div className="truncate text-[10px] opacity-90">
+                                        {e.customerStatus}
+                                      </div>
                                     ) : null}
-                                    <div className="truncate text-[10px] opacity-80">{style.label}</div>
+                                    <div className="truncate text-[10px] opacity-80">
+                                      {style.label}
+                                    </div>
                                   </div>
                                 );
                               })}
 
                               {positioned.length === 0 ? (
-                                <div className="absolute left-3 top-3 text-xs text-slate-400">—</div>
+                                <div className="absolute top-3 left-3 text-xs text-slate-400">
+                                  —
+                                </div>
                               ) : null}
                             </div>
                           );
@@ -573,8 +704,10 @@ export default async function BranchSchedulingPage({
             })()}
           </div>
 
-          <div className="soft-panel-muted mt-4">
-            <div className="text-sm font-medium text-slate-900">Add schedule item</div>
+          <div id="add-schedule-form" className="soft-panel-muted mt-4">
+            <div className="text-sm font-medium text-slate-900">
+              Add schedule item
+            </div>
             <div className="mt-1 text-xs text-slate-500">
               Creates a session (and optionally a booking).
             </div>
@@ -583,7 +716,11 @@ export default async function BranchSchedulingPage({
               className="mt-3 grid gap-3 md:grid-cols-6"
             >
               <input type="hidden" name="branchId" value={branch.id} />
-              <input type="hidden" name="branchCode" value={branch.code ?? branchCode} />
+              <input
+                type="hidden"
+                name="branchCode"
+                value={branch.code ?? branchCode}
+              />
               <input type="hidden" name="date" value={dateStr} />
 
               <label className="block md:col-span-2">
@@ -596,7 +733,9 @@ export default async function BranchSchedulingPage({
               </label>
 
               <label className="block md:col-span-2">
-                <span className="text-xs text-slate-600">Reservation (optional)</span>
+                <span className="text-xs text-slate-600">
+                  Reservation (optional)
+                </span>
                 <select
                   name="reservationRef"
                   defaultValue={reservationRefParam || ""}
@@ -607,7 +746,8 @@ export default async function BranchSchedulingPage({
                     <optgroup label="Trial reservations">
                       {trialReservations.map((r) => (
                         <option key={r.id} value={`trial:${r.id}`}>
-                          {r.fullName}{r.whatsapp ? ` (${r.whatsapp})` : ""}
+                          {r.fullName}
+                          {r.whatsapp ? ` (${r.whatsapp})` : ""}
                           {r.customerId ? "" : " · will create customer"}
                         </option>
                       ))}
@@ -616,7 +756,9 @@ export default async function BranchSchedulingPage({
                   {memberReservations.length ? (
                     <optgroup label="Member reservations">
                       {memberReservations.map((r) => {
-                        const label = statusLabel[String(r.customer.globalStatus)] ?? String(r.customer.globalStatus);
+                        const label =
+                          statusLabel[String(r.customer.globalStatus)] ??
+                          String(r.customer.globalStatus);
                         const time = r.startTime
                           ? `${String(r.startTime.getHours()).padStart(2, "0")}:${String(r.startTime.getMinutes()).padStart(2, "0")}`
                           : "";
@@ -686,7 +828,9 @@ export default async function BranchSchedulingPage({
               </label>
 
               <label className="block md:col-span-3">
-                <span className="text-xs text-slate-600">Customer (optional)</span>
+                <span className="text-xs text-slate-600">
+                  Customer (optional)
+                </span>
                 <select
                   name="customerId"
                   defaultValue=""
@@ -711,13 +855,17 @@ export default async function BranchSchedulingPage({
 
         <div className="space-y-4">
           <div className="soft-panel">
-            <div className="text-sm font-medium text-slate-900">Daily recap</div>
+            <div className="text-sm font-medium text-slate-900">
+              Daily recap
+            </div>
             <div className="mt-1 text-xs text-slate-500">{dateStr}</div>
             <RecapTable recap={dayRecap} />
           </div>
 
           <div className="soft-panel">
-            <div className="text-sm font-medium text-slate-900">Weekly recap</div>
+            <div className="text-sm font-medium text-slate-900">
+              Weekly recap
+            </div>
             <div className="mt-1 text-xs text-slate-500">
               {toDateInput(weekStart)} – {toDateInput(weekEnd)}
             </div>
@@ -725,7 +873,9 @@ export default async function BranchSchedulingPage({
           </div>
 
           <div className="soft-panel">
-            <div className="text-sm font-medium text-slate-900">Monthly recap</div>
+            <div className="text-sm font-medium text-slate-900">
+              Monthly recap
+            </div>
             <div className="mt-1 text-xs text-slate-500">
               {toDateInput(monthStart)} – {toDateInput(monthEnd)}
             </div>
@@ -741,7 +891,11 @@ function RecapTable({
   recap,
 }: {
   recap: {
-    ordered: Array<{ key: string; name: string; counts: Record<KindKey, number> }>;
+    ordered: Array<{
+      key: string;
+      name: string;
+      counts: Record<KindKey, number>;
+    }>;
     total: Record<KindKey, number>;
   };
 }) {
@@ -762,9 +916,7 @@ function RecapTable({
         <tbody>
           {recap.ordered.map((r) => (
             <tr key={r.key} className="text-xs text-slate-700">
-              <td className="soft-td font-medium text-slate-900">
-                {r.name}
-              </td>
+              <td className="soft-td font-medium text-slate-900">{r.name}</td>
               <td className="soft-td">{fmt(r.counts.freeTrial)}</td>
               <td className="soft-td">{fmt(r.counts.paidTrial)}</td>
               <td className="soft-td">{fmt(r.counts.paidSession)}</td>

@@ -20,7 +20,10 @@ export default async function EmployeeDetailPage({
   if (!employee) {
     return (
       <div>
-        <PageTitle title={t(locale, "page.staff.title")} description="Not found." />
+        <PageTitle
+          title={t(locale, "page.staff.title")}
+          description="Not found."
+        />
         <Link href="/employees" className="soft-button">
           Back to Staff
         </Link>
@@ -84,7 +87,9 @@ export default async function EmployeeDetailPage({
             <dd className="col-span-2 text-slate-900">{employee.ktp ?? "—"}</dd>
 
             <dt className="col-span-1 text-slate-600">NPWP</dt>
-            <dd className="col-span-2 text-slate-900">{employee.npwp ?? "—"}</dd>
+            <dd className="col-span-2 text-slate-900">
+              {employee.npwp ?? "—"}
+            </dd>
 
             <dt className="col-span-1 text-slate-600">Bank</dt>
             <dd className="col-span-2 text-slate-900">

@@ -40,7 +40,9 @@ export async function createMemberReservationAction(formData: FormData) {
   try {
     date = parseRequiredDate(formData.get("date"));
   } catch (e) {
-    redirect(`/member-reservations?error=${encodeURIComponent(String((e as Error).message ?? "invalid_date"))}`);
+    redirect(
+      `/member-reservations?error=${encodeURIComponent(String((e as Error).message ?? "invalid_date"))}`,
+    );
   }
 
   const startTime = parseOptionalTime(formData.get("startTime"));
@@ -75,8 +77,10 @@ export async function updateMemberReservationStatusAction(
 
   const status = String(formData.get("status") ?? "").trim();
   const allowed = new Set(["scheduled", "done", "noShow", "canceled"]);
-  if (!reservationId) redirect("/member-reservations?error=missing_reservation");
-  if (!allowed.has(status)) redirect("/member-reservations?error=invalid_status");
+  if (!reservationId)
+    redirect("/member-reservations?error=missing_reservation");
+  if (!allowed.has(status))
+    redirect("/member-reservations?error=invalid_status");
 
   if (scopedBranchId) {
     const mr = await prisma.memberReservation.findUnique({

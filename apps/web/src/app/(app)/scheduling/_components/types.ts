@@ -22,6 +22,9 @@ export type BookingSlot = {
   customerId?: string | null;
   whatsapp?: string | null;
   trialType?: "free" | "paid" | null;
+  age?: number | null;
+  gender?: string | null;
+  whyBooking?: string | null;
   slotDate: string; // YYYY-MM-DD
   startTime: string; // HH:MM
   endTime?: string | null; // HH:MM

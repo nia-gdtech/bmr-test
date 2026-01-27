@@ -33,7 +33,6 @@ function parsePassInfoFromPackageName(name: string, saleDate: Date): PassInfo {
   return { totalSessions, expiresAt, isTrial };
 }
 
-
 function parseOptionalDate(value: FormDataEntryValue | null): Date | null {
   if (!value) return null;
   const s = String(value).trim();
@@ -57,7 +56,11 @@ function periodYYMM(d: Date): string {
   return `${yy}${mm}`;
 }
 
-function formatInvoiceNumber(branchCode: string, yymm: string, seq: number): string {
+function formatInvoiceNumber(
+  branchCode: string,
+  yymm: string,
+  seq: number,
+): string {
   return `BM${branchCode}-${yymm}/${String(seq).padStart(4, "0")}`;
 }
 
@@ -112,7 +115,8 @@ export async function createSaleAction(formData: FormData) {
   if (saleType === "renewal") {
     if (!customerId) redirect(`${errorBase}&error=missing_customer`);
   } else {
-    if (!customerId && !customerName) redirect(`${errorBase}&error=missing_customer`);
+    if (!customerId && !customerName)
+      redirect(`${errorBase}&error=missing_customer`);
   }
   if (!packageId) redirect(`${errorBase}&error=missing_package`);
 
@@ -156,7 +160,13 @@ export async function createSaleAction(formData: FormData) {
     if (promoId) {
       const promo = await tx.promo.findUnique({
         where: { id: promoId },
-        select: { status: true, type: true, value: true, validFrom: true, validTo: true },
+        select: {
+          status: true,
+          type: true,
+          value: true,
+          validFrom: true,
+          validTo: true,
+        },
       });
 
       const now = new Date();
@@ -184,10 +194,10 @@ export async function createSaleAction(formData: FormData) {
     // Basic retry in case of unique conflicts under concurrency.
     for (let attempt = 0; attempt < 3; attempt++) {
       try {
-        const number = await allocateInvoiceNumber(
-          tx as typeof prisma,
-          { branchId, issuedAt },
-        );
+        const number = await allocateInvoiceNumber(tx as typeof prisma, {
+          branchId,
+          issuedAt,
+        });
 
         const sale = await tx.sale.create({
           data: {
@@ -230,11 +240,16 @@ export async function createSaleAction(formData: FormData) {
         // - Any non-trial ticket purchase -> memberActive
         await tx.customer.update({
           where: { id: resolvedCustomerId },
-          data: { globalStatus: passInfo.isTrial ? "trialPaid" : "memberActive" },
+          data: {
+            globalStatus: passInfo.isTrial ? "trialPaid" : "memberActive",
+          },
         });
 
         // Also normalize based on pass expiry/exhaustion.
-        await recomputeCustomerGlobalStatus(tx as typeof prisma, resolvedCustomerId);
+        await recomputeCustomerGlobalStatus(
+          tx as typeof prisma,
+          resolvedCustomerId,
+        );
 
         return sale;
       } catch (err) {

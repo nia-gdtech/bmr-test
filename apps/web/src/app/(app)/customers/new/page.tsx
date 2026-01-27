@@ -36,10 +36,7 @@ export default async function NewCustomerPage({
         </div>
       ) : null}
 
-      <form
-        action={createCustomerCounselingAction}
-        className="soft-panel"
-      >
+      <form action={createCustomerCounselingAction} className="soft-panel">
         <div className="grid gap-4 md:grid-cols-2">
           <label className="block">
             <span className="text-sm font-medium">Counseling Date</span>
@@ -62,7 +59,8 @@ export default async function NewCustomerPage({
               <option value="">—</option>
               {branches.map((b) => (
                 <option key={b.id} value={b.id}>
-                  {b.name}{b.code ? ` (${b.code})` : ""}
+                  {b.name}
+                  {b.code ? ` (${b.code})` : ""}
                 </option>
               ))}
             </select>
@@ -134,18 +132,12 @@ export default async function NewCustomerPage({
         <div className="grid gap-4 md:grid-cols-3">
           <label className="block">
             <span className="text-sm font-medium">Emergency Contact Name</span>
-            <input
-              name="emergencyName"
-              className="soft-input mt-2 w-full"
-            />
+            <input name="emergencyName" className="soft-input mt-2 w-full" />
           </label>
 
           <label className="block">
             <span className="text-sm font-medium">Emergency Contact Phone</span>
-            <input
-              name="emergencyPhone"
-              className="soft-input mt-2 w-full"
-            />
+            <input name="emergencyPhone" className="soft-input mt-2 w-full" />
           </label>
 
           <label className="block">
@@ -188,10 +180,7 @@ export default async function NewCustomerPage({
 
           <label className="block">
             <span className="text-sm font-medium">Job</span>
-            <input
-              name="job"
-              className="soft-input mt-2 w-full"
-            />
+            <input name="job" className="soft-input mt-2 w-full" />
           </label>
 
           <label className="block">
@@ -259,10 +248,7 @@ export default async function NewCustomerPage({
           <button type="submit" className="btn-primary">
             Save Member
           </button>
-          <Link
-            href="/customers"
-            className="soft-button"
-          >
+          <Link href="/customers" className="soft-button">
             Cancel
           </Link>
         </div>

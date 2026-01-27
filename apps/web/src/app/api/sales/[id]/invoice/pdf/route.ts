@@ -38,7 +38,10 @@ export async function GET(
 
   doc.fontSize(18).text("BeMore - Invoice", { align: "left" });
   doc.moveDown(0.5);
-  doc.fontSize(10).fillColor("#666").text(`Generated: ${new Date().toLocaleString()}`);
+  doc
+    .fontSize(10)
+    .fillColor("#666")
+    .text(`Generated: ${new Date().toLocaleString()}`);
   doc.fillColor("#000");
 
   doc.moveDown();
@@ -62,16 +65,20 @@ export async function GET(
   doc.fontSize(12).text("Details", { underline: true });
   doc.moveDown(0.25);
   doc.fontSize(11);
-  doc.text(`Branch: ${sale.branch.name}`);
+  doc.text(`Branch: ${sale.branch.code ?? sale.branch.name}`);
   doc.text(`Package: ${sale.package.name}`);
   doc.text(`Sale Type: ${sale.saleType}`);
   doc.text(`Base Price: ${sale.basePrice.toLocaleString()}`);
   doc.text(`Discount: ${(sale.discount ?? 0).toLocaleString()}`);
   if (sale.promo) {
-    doc.text(`Promo: ${sale.promo.name} (${sale.promo.type} ${sale.promo.value})`);
+    doc.text(
+      `Promo: ${sale.promo.name} (${sale.promo.type} ${sale.promo.value})`,
+    );
   }
   doc.text(`Final Price: ${sale.finalPrice.toLocaleString()}`);
-  doc.text(`Payment: ${sale.paymentStatus}${sale.paymentMethod ? ` (${sale.paymentMethod})` : ""}`);
+  doc.text(
+    `Payment: ${sale.paymentStatus}${sale.paymentMethod ? ` (${sale.paymentMethod})` : ""}`,
+  );
 
   if (sale.notes) {
     doc.moveDown();

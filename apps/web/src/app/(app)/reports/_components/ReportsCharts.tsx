@@ -48,13 +48,27 @@ export function ReportsCharts({ rows }: { rows: MonthlyRow[] }) {
         </div>
         <div className="h-[280px]">
           <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={lineData} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
-              <CartesianGrid stroke="rgba(148, 163, 184, 0.55)" strokeDasharray="3 3" />
+            <LineChart
+              data={lineData}
+              margin={{ top: 8, right: 12, left: 0, bottom: 0 }}
+            >
+              <CartesianGrid
+                stroke="rgba(148, 163, 184, 0.55)"
+                strokeDasharray="3 3"
+              />
               <XAxis dataKey="month" tick={{ fontSize: 12, fill: "#475569" }} />
-              <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: "#475569" }} />
+              <YAxis
+                allowDecimals={false}
+                tick={{ fontSize: 12, fill: "#475569" }}
+              />
               <Tooltip />
               <Legend />
-              <Line type="monotone" dataKey="newSenior" stroke="#2563eb" strokeWidth={2} />
+              <Line
+                type="monotone"
+                dataKey="newSenior"
+                stroke="#2563eb"
+                strokeWidth={2}
+              />
               <Line
                 type="monotone"
                 dataKey="newNonSenior"
@@ -72,10 +86,19 @@ export function ReportsCharts({ rows }: { rows: MonthlyRow[] }) {
         </div>
         <div className="h-[280px]">
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={stackedBar} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
-              <CartesianGrid stroke="rgba(148, 163, 184, 0.55)" strokeDasharray="3 3" />
+            <BarChart
+              data={stackedBar}
+              margin={{ top: 8, right: 12, left: 0, bottom: 0 }}
+            >
+              <CartesianGrid
+                stroke="rgba(148, 163, 184, 0.55)"
+                strokeDasharray="3 3"
+              />
               <XAxis dataKey="month" tick={{ fontSize: 12, fill: "#475569" }} />
-              <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: "#475569" }} />
+              <YAxis
+                allowDecimals={false}
+                tick={{ fontSize: 12, fill: "#475569" }}
+              />
               <Tooltip />
               <Legend />
               <Bar dataKey="newTotal" stackId="a" fill="#16a34a" />

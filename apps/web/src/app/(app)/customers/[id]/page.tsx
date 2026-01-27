@@ -3,6 +3,13 @@ import { prisma } from "@/lib/db";
 import { getRole } from "@/lib/auth";
 import { recomputeCustomerGlobalStatus } from "@/lib/customerStatus";
 import Link from "next/link";
+import { deleteCustomerAction } from "./actions";
+import { DeleteCustomerButton } from "./_components/DeleteCustomerButton";
+
+function fmtTime(d: Date | null | undefined): string {
+  if (!d) return "—";
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+}
 
 export default async function CustomerDetailPage({
   params,
@@ -23,6 +30,22 @@ export default async function CustomerDetailPage({
         take: 10,
         include: { sale: { include: { package: true } } },
       },
+      trialReservations: {
+        orderBy: [{ trialAt: "desc" }, { createdAt: "desc" }],
+        take: 20,
+        include: {
+          trainer: { select: { id: true, name: true } },
+          branch: { select: { id: true, name: true, code: true } },
+        },
+      },
+      memberReservations: {
+        orderBy: [{ date: "desc" }, { createdAt: "desc" }],
+        take: 20,
+        include: {
+          trainer: { select: { id: true, name: true } },
+          branch: { select: { id: true, name: true, code: true } },
+        },
+      },
     },
   });
 
@@ -32,12 +55,9 @@ export default async function CustomerDetailPage({
   if (!customer) {
     return (
       <div>
-        <PageTitle title="Member" description="Not found." />
-        <Link
-          href="/customers"
-          className="soft-button"
-        >
-          Back to Members
+        <PageTitle title="Customer" description="Not found." />
+        <Link href="/customers" className="soft-button">
+          Back to Customers
         </Link>
       </div>
     );
@@ -47,7 +67,7 @@ export default async function CustomerDetailPage({
     <div>
       <PageTitle
         title={customer.fullName}
-        description="Member profile and counseling data."
+        description="Customer profile and history."
       />
 
       <div className="grid gap-4 md:grid-cols-2">
@@ -55,7 +75,9 @@ export default async function CustomerDetailPage({
           <div className="text-sm font-medium">Profile</div>
           <dl className="mt-3 grid grid-cols-3 gap-x-3 gap-y-2 text-sm">
             <dt className="col-span-1 text-slate-600">Global status</dt>
-            <dd className="col-span-2 text-slate-900">{customer.globalStatus}</dd>
+            <dd className="col-span-2 text-slate-900">
+              {customer.globalStatus}
+            </dd>
 
             <dt className="col-span-1 text-slate-600">Phone</dt>
             <dd className="col-span-2 text-slate-900">
@@ -95,7 +117,7 @@ export default async function CustomerDetailPage({
           <div className="soft-table-wrap mt-3">
             <table className="w-full border-separate border-spacing-0">
               <thead>
-                <tr className="soft-thead text-left text-xs font-semibold uppercase tracking-wide">
+                <tr className="soft-thead text-left text-xs font-semibold tracking-wide uppercase">
                   <th className="soft-th">Package</th>
                   <th className="soft-th">Remaining</th>
                   <th className="soft-th">Expires</th>
@@ -112,7 +134,9 @@ export default async function CustomerDetailPage({
                       {p.remainingSessions}/{p.totalSessions}
                     </td>
                     <td className="soft-td">
-                      {p.expiresAt ? new Date(p.expiresAt).toISOString().slice(0, 10) : "—"}
+                      {p.expiresAt
+                        ? new Date(p.expiresAt).toISOString().slice(0, 10)
+                        : "—"}
                     </td>
                     <td className="soft-td">{p.status}</td>
                   </tr>
@@ -142,20 +166,20 @@ export default async function CustomerDetailPage({
           </div>
 
           <div className="mt-4 flex flex-wrap gap-2">
-            <Link
-              href="/customers"
-              className="soft-button"
-            >
+            <Link href="/customers" className="soft-button">
               Back
             </Link>
 
             {canEdit ? (
-              <Link
-                href={`/customers/${id}/edit`}
-                className="soft-button"
-              >
+              <Link href={`/customers/${id}/edit`} className="soft-button">
                 Edit
               </Link>
+            ) : null}
+
+            {canEdit ? (
+              <DeleteCustomerButton
+                action={deleteCustomerAction.bind(null, id)}
+              />
             ) : null}
 
             <a
@@ -166,7 +190,108 @@ export default async function CustomerDetailPage({
             >
               Print PDF
             </a>
+
+            {canEdit &&
+            customer.globalStatus !== "memberActive" &&
+            customer.globalStatus !== "memberInactive" ? (
+              <Link
+                href={`/sales?add=1&mode=new&customerId=${encodeURIComponent(id)}`}
+                className="btn-primary"
+              >
+                Trial → Member
+              </Link>
+            ) : null}
           </div>
+        </div>
+
+        <div className="soft-panel md:col-span-2">
+          <div className="text-sm font-medium">Trial History</div>
+          <div className="mt-1 text-xs text-slate-600">
+            Latest 20 trial reservations.
+          </div>
+
+          <div className="soft-table-wrap mt-3">
+            <table className="w-full border-separate border-spacing-0">
+              <thead>
+                <tr className="soft-thead text-left text-xs font-semibold tracking-wide uppercase">
+                  <th className="soft-th">Date (In)</th>
+                  <th className="soft-th">Trial Date</th>
+                  <th className="soft-th">Time</th>
+                  <th className="soft-th">Trainer</th>
+                  <th className="soft-th">Location</th>
+                  <th className="soft-th">Trial</th>
+                  <th className="soft-th">F/P</th>
+                  <th className="soft-th">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {customer.trialReservations.map((tr) => (
+                  <tr key={tr.id} className="text-xs text-slate-700">
+                    <td className="soft-td">
+                      {new Date(tr.bookingDate).toISOString().slice(0, 10)}
+                    </td>
+                    <td className="soft-td">
+                      {tr.trialAt ? new Date(tr.trialAt).toISOString().slice(0, 10) : "—"}
+                    </td>
+                    <td className="soft-td">{tr.trialAt ? fmtTime(tr.trialAt) : "—"}</td>
+                    <td className="soft-td">{tr.trainer?.name ?? "—"}</td>
+                    <td className="soft-td">
+                      {tr.branch ? (tr.branch.code ?? tr.branch.name) : "—"}
+                    </td>
+                    <td className="soft-td">{tr.whyBooking ?? "—"}</td>
+                    <td className="soft-td">{tr.trialType}</td>
+                    <td className="soft-td">{tr.status}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {customer.trialReservations.length === 0 ? (
+            <div className="mt-2 text-xs text-slate-600">No trials yet.</div>
+          ) : null}
+        </div>
+
+        <div className="soft-panel md:col-span-2">
+          <div className="text-sm font-medium">Member Reservation History</div>
+          <div className="mt-1 text-xs text-slate-600">
+            Latest 20 member reservations.
+          </div>
+
+          <div className="soft-table-wrap mt-3">
+            <table className="w-full border-separate border-spacing-0">
+              <thead>
+                <tr className="soft-thead text-left text-xs font-semibold tracking-wide uppercase">
+                  <th className="soft-th">Date</th>
+                  <th className="soft-th">Start</th>
+                  <th className="soft-th">End</th>
+                  <th className="soft-th">Trainer</th>
+                  <th className="soft-th">Location</th>
+                  <th className="soft-th">Status</th>
+                  <th className="soft-th">Notes</th>
+                </tr>
+              </thead>
+              <tbody>
+                {customer.memberReservations.map((mr) => (
+                  <tr key={mr.id} className="text-xs text-slate-700">
+                    <td className="soft-td">
+                      {new Date(mr.date).toISOString().slice(0, 10)}
+                    </td>
+                    <td className="soft-td">{mr.startTime ? fmtTime(mr.startTime) : "—"}</td>
+                    <td className="soft-td">{mr.endTime ? fmtTime(mr.endTime) : "—"}</td>
+                    <td className="soft-td">{mr.trainer?.name ?? "—"}</td>
+                    <td className="soft-td">
+                      {mr.branch ? (mr.branch.code ?? mr.branch.name) : "—"}
+                    </td>
+                    <td className="soft-td">{mr.status}</td>
+                    <td className="soft-td">{mr.notes ?? ""}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {customer.memberReservations.length === 0 ? (
+            <div className="mt-2 text-xs text-slate-600">No member reservations yet.</div>
+          ) : null}
         </div>
       </div>
     </div>

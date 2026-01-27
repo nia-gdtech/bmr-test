@@ -117,7 +117,8 @@ export default async function ReportsPage() {
     }),
   ]);
 
-  const hasRealData = customers.length > 0 || sales.length > 0 || passes.length > 0;
+  const hasRealData =
+    customers.length > 0 || sales.length > 0 || passes.length > 0;
 
   // Map customerId -> dob for senior classification.
   const dobByCustomer = new Map(customers.map((c) => [c.id, c.dateOfBirth]));
@@ -189,15 +190,17 @@ export default async function ReportsPage() {
   let monthlyRows: MonthlyRow[] = [];
   for (let m = 1; m <= 12; m += 1) {
     const month = `${year}-${String(m).padStart(2, "0")}`;
-    monthlyRows.push(rowsByMonth.get(month) ?? {
-      month,
-      newSenior: 0,
-      newNonSenior: 0,
-      renewalSenior: 0,
-      renewalNonSenior: 0,
-      notRenewSenior: 0,
-      notRenewNonSenior: 0,
-    });
+    monthlyRows.push(
+      rowsByMonth.get(month) ?? {
+        month,
+        newSenior: 0,
+        newNonSenior: 0,
+        renewalSenior: 0,
+        renewalNonSenior: 0,
+        notRenewSenior: 0,
+        notRenewNonSenior: 0,
+      },
+    );
   }
 
   if (!hasRealData) {
@@ -235,16 +238,20 @@ export default async function ReportsPage() {
             {totals.renewalSenior + totals.renewalNonSenior}
           </div>
           <div className="mt-1 text-xs text-slate-600">
-            Senior: {totals.renewalSenior} · Non-senior: {totals.renewalNonSenior}
+            Senior: {totals.renewalSenior} · Non-senior:{" "}
+            {totals.renewalNonSenior}
           </div>
         </div>
         <div className="soft-panel">
-          <div className="text-xs text-slate-600">Not Renew (Approx, Total)</div>
+          <div className="text-xs text-slate-600">
+            Not Renew (Approx, Total)
+          </div>
           <div className="mt-1 text-2xl font-semibold">
             {totals.notRenewSenior + totals.notRenewNonSenior}
           </div>
           <div className="mt-1 text-xs text-slate-600">
-            Senior: {totals.notRenewSenior} · Non-senior: {totals.notRenewNonSenior}
+            Senior: {totals.notRenewSenior} · Non-senior:{" "}
+            {totals.notRenewNonSenior}
           </div>
         </div>
       </div>
@@ -256,13 +263,17 @@ export default async function ReportsPage() {
       <div className="soft-panel">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <div className="text-sm font-medium text-slate-900">Customer Analysis (Monthly)</div>
+            <div className="text-sm font-medium text-slate-900">
+              Customer Analysis (Monthly)
+            </div>
             <div className="text-xs text-slate-600">
-              Senior = age ≥ 50 (based on date of birth). Renewal = sales with saleType=renewal.
+              Senior = age ≥ 50 (based on date of birth). Renewal = sales with
+              saleType=renewal.
             </div>
           </div>
           <div className="text-xs text-slate-600">
-            Branches: {branches.map((b) => b.code || b.name).join(", ") || "(none)"}
+            Branches:{" "}
+            {branches.map((b) => b.code || b.name).join(", ") || "(none)"}
           </div>
         </div>
 
@@ -297,10 +308,18 @@ export default async function ReportsPage() {
                 <td className="soft-td font-semibold">Total</td>
                 <td className="soft-td font-semibold">{totals.newSenior}</td>
                 <td className="soft-td font-semibold">{totals.newNonSenior}</td>
-                <td className="soft-td font-semibold">{totals.renewalSenior}</td>
-                <td className="soft-td font-semibold">{totals.renewalNonSenior}</td>
-                <td className="soft-td font-semibold">{totals.notRenewSenior}</td>
-                <td className="soft-td font-semibold">{totals.notRenewNonSenior}</td>
+                <td className="soft-td font-semibold">
+                  {totals.renewalSenior}
+                </td>
+                <td className="soft-td font-semibold">
+                  {totals.renewalNonSenior}
+                </td>
+                <td className="soft-td font-semibold">
+                  {totals.notRenewSenior}
+                </td>
+                <td className="soft-td font-semibold">
+                  {totals.notRenewNonSenior}
+                </td>
               </tr>
             </tbody>
           </table>

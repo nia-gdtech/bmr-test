@@ -108,6 +108,339 @@ RBAC is mandatory and enforced both in the UI and on the server.
 	- Admin adds staff (identity, contact, legal, emergency, finance)
 	- Dashboard includes staff summary for management
 
+---
+
+## Detailed Usage Flows (Step-by-Step)
+
+This section describes the detailed step-by-step flows for each major module, including exact form inputs and system behavior.
+
+### 1. Scheduling Module
+
+The Scheduling page (`/scheduling`) displays a weekly calendar grid showing all trial and member reservations.
+
+#### 1.1 Creating a Trial Reservation
+
+**User Flow:**
+1. CS opens `/scheduling` page
+2. CS clicks "Add Schedule" button → opens the Add Schedule modal
+3. CS selects tab: **Trial**
+4. CS fills the form:
+   - **WhatsApp**: Customer phone number (e.g., `081234567890`)
+   - **Name**: Customer name (e.g., `John Doe`) *(required)*
+   - **Age**: Customer age (e.g., `25`)
+   - **Gender**: Select `Male` or `Female`
+   - **Trial Source** (Alasan Booking): How they heard about us (e.g., `Instagram`, `Referral`)
+   - **F-P** (Trial Type): Select `Free` or `Paid`
+   - **Status**: Select `Scheduled`, `Done`, `No Show`, `Canceled`, or `Rescheduled`
+   - **Trainer**: Select from dropdown (optional)
+   - **Branch**: Select branch *(CS scoped to their branch)*
+   - **Date**: Trial date (e.g., `2025-01-15`)
+   - **Start Time**: Start time (e.g., `10:00`)
+   - **Notes**: Additional notes (optional)
+5. CS clicks "Create" button
+
+**System Behavior:**
+- If WhatsApp matches existing Customer → link trial to that customer
+- If no match → auto-create new Customer with:
+  - `fullName` = entered name
+  - `phone` = WhatsApp
+  - `gender` = selected gender
+  - `branchId` = selected branch
+  - `globalStatus` = `trialFree` or `trialPaid` based on F-P selection
+- Create `TrialReservation` record linked to the Customer
+- `revalidatePath("/scheduling")` refreshes the grid
+
+#### 1.2 Editing a Trial Reservation
+
+**User Flow:**
+1. CS clicks on a Trial slot in the calendar grid
+2. Slot detail panel opens showing current values
+3. CS clicks "Edit" button
+4. Edit modal opens with pre-filled form
+5. CS modifies desired fields (same fields as create)
+6. CS clicks "Save" button
+
+**System Behavior:**
+- Updates `TrialReservation` record
+- If trial type changed, updates linked Customer's `globalStatus` (only if customer is still in trial status)
+- `revalidatePath("/scheduling")` refreshes the grid
+
+#### 1.3 Deleting a Trial Reservation
+
+**User Flow:**
+1. CS clicks on a Trial slot in the calendar grid
+2. Slot detail panel opens
+3. CS clicks trash icon (🗑️) in the panel header
+4. Browser confirm dialog appears
+5. CS confirms deletion
+
+**System Behavior:**
+- Deletes `TrialReservation` record
+- Customer record remains (not deleted)
+- `revalidatePath("/scheduling")` refreshes the grid
+
+#### 1.4 Creating a Member Reservation
+
+**User Flow:**
+1. CS opens `/scheduling` page
+2. CS clicks "Add Schedule" button → opens the Add Schedule modal
+3. CS selects tab: **Member**
+4. CS fills the form:
+   - **Customer**: Select from dropdown (only shows customers with `memberActive` or `memberInactive` status)
+   - **Trainer**: Select from dropdown (optional)
+   - **Branch**: Select branch *(CS scoped to their branch)*
+   - **Date**: Reservation date (e.g., `2025-01-15`)
+   - **Start Time**: Start time (e.g., `10:00`)
+   - **Notes**: Additional notes (optional)
+5. CS clicks "Create" button
+
+**System Behavior:**
+- Creates `MemberReservation` record with:
+  - `customerId` = selected customer
+  - `branchId` = selected branch
+  - `trainerId` = selected trainer (or null)
+  - `date`, `startTime`, `endTime` (auto-calculated as startTime + 60 minutes)
+  - `status` = `scheduled`
+- `revalidatePath("/scheduling")` refreshes the grid
+
+#### 1.5 Editing/Deleting a Member Reservation
+
+Same pattern as trial: click slot → view detail → Edit or Delete (trash icon).
+
+---
+
+### 2. Customer Module
+
+The Customers page (`/customers`) displays a unified list of all customers (trials and members).
+
+#### 2.1 Viewing Customer List
+
+**Filters Available:**
+- **Type**: `All` | `Trial` | `Member`
+  - `Trial` shows customers with `globalStatus` = `trialFree` or `trialPaid`
+  - `Member` shows customers with `globalStatus` = `memberActive` or `memberInactive`
+- **Search**: Filter by name, phone, or email
+
+**Table Columns:**
+- Customer (name + phone)
+- Branch
+- Status (globalStatus badge)
+- Package (latest pass's package name)
+- Sessions Left (remaining/total)
+- Expires (expiry date with "days" indicator, highlighted if ≤14 days)
+
+#### 2.2 Creating a New Customer
+
+**User Flow:**
+1. CS clicks "New Customer" button on `/customers` page
+2. Opens `/customers/new` form
+3. CS fills:
+   - **Full Name** *(required)*
+   - **Phone**
+   - **Email**
+   - **Date of Birth**
+   - **Gender**
+   - **Address**
+   - **Branch**: Select from dropdown
+4. CS clicks "Create" button
+
+**System Behavior:**
+- Creates `Customer` record with `globalStatus` = `trialFree`
+- Redirects to customer list
+
+#### 2.3 Viewing Customer Detail
+
+**User Flow:**
+1. CS clicks on customer name in the list
+2. Opens `/customers/[id]` page
+
+**Page Sections:**
+1. **Profile**: Name, globalStatus, phone, email, DOB, gender, address
+2. **Tickets**: Table of CustomerPass records (Package, Remaining/Total, Expires, Status)
+3. **Counseling**: Stored counseling JSON payload (if exists)
+4. **Trial History**: Last 20 trial reservations with columns:
+   - Date (In), Trial Date, Time, Trainer, Location, Trial (reason), F/P, Status
+5. **Member Reservation History**: Last 20 member reservations with columns:
+   - Date, Start, End, Trainer, Location, Status, Notes
+
+**Actions Available:**
+- Back (to customer list)
+- Edit (customer profile)
+- Delete (hard delete)
+- Print PDF (counseling PDF)
+- **Trial → Member** button (visible only for trial customers):
+  - Redirects to `/sales?add=1&mode=new&customerId=[id]`
+
+#### 2.4 Deleting a Customer
+
+**User Flow:**
+1. On customer detail page, CS clicks "Delete" button (red)
+2. Browser confirm dialog appears
+3. CS confirms deletion
+
+**System Behavior:**
+- **Hard delete** (permanent):
+  - First deletes all related `Sale` records (which cascade to `Invoice` and `CustomerPass`)
+  - Then deletes all `TrialReservation` and `MemberReservation` records
+  - Finally deletes the `Customer` record
+- Redirects to `/customers`
+
+---
+
+### 3. Sales Module
+
+The Sales page (`/sales`) manages package purchases and generates invoices.
+
+#### 3.1 Creating a New Sale (Trial → Member Conversion)
+
+**User Flow:**
+1. CS opens `/sales` page and clicks "New Sale" button
+2. Or: From customer detail, CS clicks "Trial → Member" button
+3. Mode selection: **New** (default from customer detail) or **Renewal**
+
+**Mode: New Sale**
+- For converting trial customers to members
+
+**Form Fields:**
+- **Date**: Sale date (defaults to today)
+- **Trial Customer**: Dropdown showing only customers with trial reservations
+  - Pre-selected if `customerId` in URL
+- **Branch**: Select branch *(CS scoped to their branch)*
+- **Package**: Select active package
+- **Promo**: Select active promo (optional)
+- **Discount**: Manual discount amount (optional)
+- **Payment Method**: e.g., `Cash`, `Transfer`, `Card`
+- **Notes**: Additional notes
+
+**Mode: Renewal Sale**
+- For existing members purchasing additional sessions
+
+**Form Fields:**
+- **Member**: Dropdown showing only customers with `memberActive` or `memberInactive` status
+- Same other fields as New Sale
+
+#### 3.2 Sale Processing
+
+**System Behavior (on form submit):**
+1. If new sale with customer not in system:
+   - Create new `Customer` record
+2. Calculate final price:
+   - `finalPrice = basePrice - (promoDiscount + manualDiscount)`
+3. Create `Sale` record
+4. Generate `Invoice` with unique number:
+   - Format: `BM[BRANCH]-YYMM/0001` (e.g., `BMJKT-2501/0001`)
+   - Sequence per branch per month
+5. Create `CustomerPass` record:
+   - Parse package name for sessions and duration (e.g., "12x Kunjungan (3 Bulan)")
+   - `totalSessions` = 12
+   - `expiresAt` = sale date + 3 months
+6. Update Customer `globalStatus`:
+   - If non-trial package → set to `memberActive`
+   - `recomputeCustomerGlobalStatus()` runs on customer detail view
+
+---
+
+### 4. KPI Module
+
+The KPI page (`/kpi`) displays business performance metrics from imported Excel data.
+
+#### 4.1 KPI Page Overview
+
+**Filters:**
+- **Branch**: All Branches or specific branch
+- **Fiscal Year**: Oct-Sep fiscal year (e.g., "Oct 2024 – Sep 2025")
+
+**KPI Total Table (Annual Summary):**
+
+Three rows:
+1. **Score**: Aggregated actual values from `BusinessKpiSnapshot`
+2. **Target**: Values from `BusinessKpiTarget`
+3. **Gap**: Score - Target (positive = exceeded, negative = behind)
+
+**Columns (12 metrics):**
+1. Trial Booking (Done)
+2. Ticket Buyers – New
+3. Ticket Buyers – Renewal
+4. Ticket Buy Rate – New (%)
+5. Ticket Buy Rate – Renewal (%)
+6. Membership (Active)
+7. Session / Conduct (hours)
+8. Withdrawals / Not Renewed
+9. Average visits / month
+10. Customer unit price (IDR)
+11. One-session unit price (IDR)
+12. Monthly Sales (IDR)
+
+**KPI Per Month Table:**
+- Rows: Oct through Sep (12 months)
+- Shows monthly breakdown of key metrics
+
+---
+
+### 5. Data Integration & Flow
+
+This section describes how data flows between modules and how `globalStatus` is computed.
+
+#### 5.1 Customer Global Status Lifecycle
+
+| Status | Description | Trigger |
+|--------|-------------|---------|
+| `trialFree` | New trial customer (free trial) | Created via Trial reservation with `trialType=free` |
+| `trialPaid` | Paid trial customer | Created via Trial reservation with `trialType=paid` |
+| `memberActive` | Member with active pass or membership | Has active CustomerPass with remaining sessions or active Membership |
+| `memberInactive` | Former member, pass expired/exhausted | Had non-trial Sale but no active pass |
+
+**`recomputeCustomerGlobalStatus()`** runs:
+- On every customer detail page load
+- Checks:
+  1. Any active `CustomerPass` with `remainingSessions > 0` and not expired → `memberActive`
+  2. Any active `Membership` → `memberActive`
+  3. Any past non-trial `Sale` → `memberInactive`
+  4. Any trial sale → `trialPaid`
+  5. Otherwise → `trialFree`
+
+#### 5.2 Data Flow Diagram
+
+```
+[Scheduling Page]
+    │
+    ├─ Trial Tab ──> Creates TrialReservation
+    │                 └─> Auto-creates/links Customer (globalStatus: trialFree/trialPaid)
+    │
+    └─ Member Tab ──> Creates MemberReservation (requires existing member Customer)
+
+[Customer Detail Page]
+    │
+    ├─ Shows Trial History (from TrialReservation)
+    ├─ Shows Member Reservation History (from MemberReservation)
+    ├─ Shows Tickets (from CustomerPass via Sale)
+    │
+    └─ "Trial → Member" button
+         │
+         ▼
+[Sales Page] (mode=new, customerId=X)
+    │
+    └─ Creates Sale + Invoice + CustomerPass
+         └─> Customer globalStatus → memberActive
+
+[KPI Page]
+    │
+    ├─ Reads BusinessKpiSnapshot (actual values from Excel import)
+    └─ Reads BusinessKpiTarget (target values from Excel import)
+```
+
+#### 5.3 Module Relationship Summary
+
+| Module | Creates | Reads | Updates |
+|--------|---------|-------|---------|
+| Scheduling | TrialReservation, MemberReservation, Customer (auto) | Branch, Employee, Customer | Customer (globalStatus, phone, gender) |
+| Customer Detail | — | Customer, TrialReservation, MemberReservation, CustomerPass, CounselingResponse | Customer (globalStatus via recompute) |
+| Customer Delete | — | Customer | Deletes: Sale, Invoice, CustomerPass, TrialReservation, MemberReservation, Customer |
+| Sales | Sale, Invoice, CustomerPass, Customer (if new) | Branch, Customer, Package, Promo | Customer (globalStatus) |
+| KPI | — | BusinessKpiSnapshot, BusinessKpiTarget, Branch | — |
+
+---
+
 ## Configuration & Environments
 ### Local development
 - Database: docker-compose Postgres
@@ -566,6 +899,61 @@ Total: **24 models** with proper relationships and constraints.
 
 **Constraints:** `@@unique([branchId, period])`
 **Relations:** `branch` → Branch?
+
+#### KPI Dashboard (Current Calculations)
+
+The KPI page renders two tables:
+
+- **KPI Total**: aggregates the selected fiscal range.
+- **KPI Per Month**: shows a fixed set of monthly rows (②–⑦).
+
+**Time window (fiscal year):** Oct → Sep, labeled by its ending year.
+Example: Oct 2024 – Sep 2025 is FY end year = 2025.
+
+**Branch filter:**
+
+- When a specific branch is selected, data is scoped to that branch.
+- When **All Branches** is selected, metrics are aggregated across active branches.
+	- Counts and totals are summed.
+	- Ratio/average fields use weighted averages where appropriate.
+
+**KPI Total columns (12 metrics):**
+
+1. Trial Booking (Done): sum of `trialDone` across months
+2. Ticket Buyers – New: sum of `ticketBuyersNew`
+3. Ticket Buyers – Renewal: sum of `ticketBuyersRenew`
+4. Ticket Buy Rate – New: `ticketBuyersNew / trialDone`
+5. Ticket Buy Rate – Renewal: `ticketBuyersRenew / (ticketBuyersRenew + withdrawalsNotRenewed)`
+6. Membership (Active): latest month `activeMembers`
+7. Session / Conduct: sum of `conductHours`
+8. Withdrawals / Not Renewed: sum of `withdrawalsNotRenewed`
+9. Average visits / month: weighted average of `averageVisitsPerMonth` by `activeMembers`
+10. Customer unit price: total sales / latest month active members (fallback to weighted average `customerUnitPrice`)
+11. One-session unit price: total sales / total conduct hours (fallback to weighted average `oneSessionUnitPrice`)
+12. Monthly Sales: sum of `totalSalesAmount`
+
+**KPI Total rows:**
+
+- **Actual**: aggregated from imported monthly actuals (`BusinessKpiSnapshot`).
+- **Score**: the KPI sheet's "Score" row (used as actual values in the provided files).
+- **Gap**: currently shown as 0 (until separate target/gap values are provided in the import).
+
+**KPI Per Month rows (only):**
+
+- Trial Booking (Done)
+- Ticket Buyers
+- Ticket Buy Rate
+- Expired
+- Renewal
+- Non Renewal
+
+Where:
+
+- Ticket Buyers = `ticketBuyersNew + ticketBuyersRenew`
+- Ticket Buy Rate = `Ticket Buyers / Trial Booking (Done)`
+- Renewal = `ticketBuyersRenew`
+- Non Renewal = `withdrawalsNotRenewed`
+- Expired comes from the imported KPI snapshot value: `BusinessKpiSnapshot.expired`.
 
 #### BusinessKpiTarget (Monthly Targets)
 | Column | Type | Constraints | Description |

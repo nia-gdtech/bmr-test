@@ -64,15 +64,12 @@ export default async function EmployeesPage({
             placeholder={t(locale, "staff.searchPlaceholder")}
             className="soft-input w-full"
           />
-          <button
-            type="submit"
-            className="soft-button px-4"
-          >
+          <button type="submit" className="soft-button px-4">
             {t(locale, "common.search")}
           </button>
         </form>
 
-        <div className="mt-4 soft-table-wrap">
+        <div className="soft-table-wrap mt-4">
           <table className="w-full border-separate border-spacing-0">
             <thead className="soft-thead">
               <tr>
@@ -95,31 +92,18 @@ export default async function EmployeesPage({
                 employees.map((e) => (
                   <tr key={e.id}>
                     <td className="soft-td">
-                      <Link
-                        href={`/employees/${e.id}`}
-                        className="soft-link"
-                      >
+                      <Link href={`/employees/${e.id}`} className="soft-link">
                         {e.name}
                       </Link>
                       <div className="mt-0.5 text-xs text-slate-600">
                         Added {new Date(e.createdAt).toLocaleDateString()}
                       </div>
                     </td>
-                    <td className="soft-td">
-                      {e.roleLabel}
-                    </td>
-                    <td className="soft-td">
-                      {e.branch?.name ?? "—"}
-                    </td>
-                    <td className="soft-td">
-                      {e.phone ?? "—"}
-                    </td>
-                    <td className="soft-td">
-                      {e.email ?? "—"}
-                    </td>
-                    <td className="soft-td">
-                      {e.status}
-                    </td>
+                    <td className="soft-td">{e.roleLabel}</td>
+                    <td className="soft-td">{e.branch?.name ?? "—"}</td>
+                    <td className="soft-td">{e.phone ?? "—"}</td>
+                    <td className="soft-td">{e.email ?? "—"}</td>
+                    <td className="soft-td">{e.status}</td>
                   </tr>
                 ))
               )}

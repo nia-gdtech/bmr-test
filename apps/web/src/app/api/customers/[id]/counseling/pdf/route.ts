@@ -38,7 +38,10 @@ export async function GET(
 
   doc.fontSize(18).text("BeMore - Counseling Sheet", { align: "left" });
   doc.moveDown(0.5);
-  doc.fontSize(10).fillColor("#666").text(`Generated: ${new Date().toLocaleString()}`);
+  doc
+    .fontSize(10)
+    .fillColor("#666")
+    .text(`Generated: ${new Date().toLocaleString()}`);
   doc.fillColor("#000");
 
   doc.moveDown();
@@ -48,7 +51,7 @@ export async function GET(
   doc.text(`Name: ${customer.fullName}`);
   doc.text(`Phone: ${customer.phone ?? "-"}`);
   doc.text(`Email: ${customer.email ?? "-"}`);
-  doc.text(`Branch: ${customer.branch?.name ?? "-"}`);
+  doc.text(`Branch: ${customer.branch?.code ?? customer.branch?.name ?? "-"}`);
   doc.text(`Gender: ${customer.gender ?? "-"}`);
   doc.text(
     `DOB: ${customer.dateOfBirth ? new Date(customer.dateOfBirth).toLocaleDateString() : "-"}`,

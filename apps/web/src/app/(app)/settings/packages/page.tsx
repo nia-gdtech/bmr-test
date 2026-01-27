@@ -38,11 +38,7 @@ export default async function PackageSettingsPage({
         >
           <label className="block md:col-span-2">
             <span className="text-sm font-medium text-slate-800">Name *</span>
-            <input
-              name="name"
-              required
-              className="soft-input mt-2 w-full"
-            />
+            <input name="name" required className="soft-input mt-2 w-full" />
           </label>
 
           <label className="block">
@@ -59,7 +55,9 @@ export default async function PackageSettingsPage({
           </label>
 
           <label className="block">
-            <span className="text-sm font-medium text-slate-800">Base Price *</span>
+            <span className="text-sm font-medium text-slate-800">
+              Base Price *
+            </span>
             <input
               name="basePrice"
               required
@@ -87,7 +85,7 @@ export default async function PackageSettingsPage({
           </button>
         </form>
 
-        <div className="mt-5 soft-table-wrap">
+        <div className="soft-table-wrap mt-5">
           <table className="w-full border-separate border-spacing-0">
             <thead className="soft-thead">
               <tr>
@@ -110,15 +108,9 @@ export default async function PackageSettingsPage({
                     <td className="soft-td font-medium text-slate-900">
                       {p.name}
                     </td>
-                    <td className="soft-td">
-                      {p.type}
-                    </td>
-                    <td className="soft-td">
-                      {p.basePrice.toLocaleString()}
-                    </td>
-                    <td className="soft-td">
-                      {p.status}
-                    </td>
+                    <td className="soft-td">{p.type}</td>
+                    <td className="soft-td">{p.basePrice.toLocaleString()}</td>
+                    <td className="soft-td">{p.status}</td>
                   </tr>
                 ))
               )}

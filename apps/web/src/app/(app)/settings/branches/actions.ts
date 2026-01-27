@@ -3,31 +3,49 @@
 import { prisma } from "@/lib/db";
 import { redirect } from "next/navigation";
 
-export async function createBranchAction(formData: FormData) {
-  const name = String(formData.get("name") ?? "").trim();
-  const codeRaw = String(formData.get("code") ?? "").trim();
-  const code = codeRaw ? codeRaw.toUpperCase().replace(/\s+/g, "") : null;
-  if (!name) redirect("/settings/branches?error=missing_name");
+const ALLOWED_BRANCH_CODES = new Set(["KG", "PI", "PIK"]);
 
-  await prisma.branch.create({
-    data: {
-      name,
-      code,
-      status: "active",
-    },
+function normalizeBranchCodeFromForm(value: unknown): string | null {
+  const raw = String(value ?? "")
+    .trim()
+    .toUpperCase()
+    .replace(/\s+/g, "");
+  if (!raw) return null;
+  return raw;
+}
+
+export async function createBranchAction(formData: FormData) {
+  const code =
+    normalizeBranchCodeFromForm(formData.get("code")) ??
+    normalizeBranchCodeFromForm(formData.get("name"));
+  if (!code) redirect("/settings/branches?error=missing_branch_code");
+  if (!ALLOWED_BRANCH_CODES.has(code)) {
+    redirect("/settings/branches?error=invalid_branch_code");
+  }
+
+  await prisma.branch.upsert({
+    where: { name: code },
+    create: { name: code, code, status: "active" },
+    update: { name: code, code, status: "active" },
   });
 
   redirect("/settings/branches");
 }
 
-export async function updateBranchCodeAction(branchId: string, formData: FormData) {
-  const codeRaw = String(formData.get("code") ?? "").trim();
-  const code = codeRaw ? codeRaw.toUpperCase().replace(/\s+/g, "") : null;
+export async function updateBranchCodeAction(
+  branchId: string,
+  formData: FormData,
+) {
+  const code = normalizeBranchCodeFromForm(formData.get("code"));
   if (!branchId) redirect("/settings/branches?error=missing_branch");
+  if (!code) redirect("/settings/branches?error=missing_branch_code");
+  if (!ALLOWED_BRANCH_CODES.has(code)) {
+    redirect("/settings/branches?error=invalid_branch_code");
+  }
 
   await prisma.branch.update({
     where: { id: branchId },
-    data: { code },
+    data: { name: code, code },
   });
 
   redirect("/settings/branches");

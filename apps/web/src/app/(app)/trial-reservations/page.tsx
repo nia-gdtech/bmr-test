@@ -66,7 +66,10 @@ export default async function TrialReservationsPage({
       ) : null}
 
       <div className="soft-panel">
-        <form action={createTrialReservationAction} className="grid gap-3 md:grid-cols-6">
+        <form
+          action={createTrialReservationAction}
+          className="grid gap-3 md:grid-cols-6"
+        >
           <label className="block md:col-span-2">
             <span className="text-sm font-medium text-slate-800">Name *</span>
             <input
@@ -118,14 +121,17 @@ export default async function TrialReservationsPage({
               <option value="">—</option>
               {branches.map((b) => (
                 <option key={b.id} value={b.id}>
-                  {b.name}{b.code ? ` (${b.code})` : ""}
+                  {b.name}
+                  {b.code ? ` (${b.code})` : ""}
                 </option>
               ))}
             </select>
           </label>
 
           <label className="block">
-            <span className="text-sm font-medium text-slate-800">Booking Date</span>
+            <span className="text-sm font-medium text-slate-800">
+              Booking Date
+            </span>
             <input
               name="bookingDate"
               type="date"
@@ -135,7 +141,9 @@ export default async function TrialReservationsPage({
           </label>
 
           <label className="block">
-            <span className="text-sm font-medium text-slate-800">Trial Date</span>
+            <span className="text-sm font-medium text-slate-800">
+              Trial Date
+            </span>
             <input
               name="trialDate"
               type="date"
@@ -144,7 +152,9 @@ export default async function TrialReservationsPage({
           </label>
 
           <label className="block">
-            <span className="text-sm font-medium text-slate-800">Trial Time</span>
+            <span className="text-sm font-medium text-slate-800">
+              Trial Time
+            </span>
             <input
               name="trialTime"
               type="time"
@@ -153,7 +163,9 @@ export default async function TrialReservationsPage({
           </label>
 
           <label className="block md:col-span-2">
-            <span className="text-sm font-medium text-slate-800">Why booking trial</span>
+            <span className="text-sm font-medium text-slate-800">
+              Why booking trial
+            </span>
             <input
               name="whyBooking"
               className="soft-input mt-2 w-full"
@@ -163,10 +175,7 @@ export default async function TrialReservationsPage({
 
           <label className="block md:col-span-2">
             <span className="text-sm font-medium text-slate-800">Notes</span>
-            <input
-              name="notes"
-              className="soft-input mt-2 w-full"
-            />
+            <input name="notes" className="soft-input mt-2 w-full" />
           </label>
 
           <div className="md:col-span-5" />
@@ -176,23 +185,24 @@ export default async function TrialReservationsPage({
         </form>
 
         <div className="mt-5 flex items-center justify-between gap-3">
-          <form className="flex w-full gap-2" action="/trial-reservations" method="get">
+          <form
+            className="flex w-full gap-2"
+            action="/trial-reservations"
+            method="get"
+          >
             <input
               name="q"
               defaultValue={q}
               placeholder="Search name or WhatsApp"
               className="soft-input w-full"
             />
-            <button
-              type="submit"
-              className="soft-button px-4"
-            >
+            <button type="submit" className="soft-button px-4">
               {t(locale, "common.search")}
             </button>
           </form>
         </div>
 
-        <div className="mt-4 soft-table-wrap">
+        <div className="soft-table-wrap mt-4">
           <table className="w-full border-separate border-spacing-0">
             <thead className="soft-thead">
               <tr>
@@ -224,12 +234,8 @@ export default async function TrialReservationsPage({
                     <td className="soft-td font-medium text-slate-900">
                       {tr.fullName}
                     </td>
-                    <td className="soft-td">
-                      {tr.whatsapp ?? "—"}
-                    </td>
-                    <td className="soft-td">
-                      {tr.branch?.name ?? "—"}
-                    </td>
+                    <td className="soft-td">{tr.whatsapp ?? "—"}</td>
+                    <td className="soft-td">{tr.branch?.name ?? "—"}</td>
                     <td className="soft-td">
                       <form
                         action={updateTrialStatusAction.bind(null, tr.id)}
@@ -245,10 +251,7 @@ export default async function TrialReservationsPage({
                           <option value="noShow">No-show</option>
                           <option value="canceled">Canceled</option>
                         </select>
-                        <button
-                          type="submit"
-                          className="soft-button-compact"
-                        >
+                        <button type="submit" className="soft-button-compact">
                           Save
                         </button>
                       </form>
@@ -263,8 +266,16 @@ export default async function TrialReservationsPage({
                             View Member
                           </Link>
                         ) : (
-                          <form action={convertTrialToCustomerAction.bind(null, tr.id)}>
-                            <button type="submit" className="btn-primary-compact">
+                          <form
+                            action={convertTrialToCustomerAction.bind(
+                              null,
+                              tr.id,
+                            )}
+                          >
+                            <button
+                              type="submit"
+                              className="btn-primary-compact"
+                            >
                               Create Member
                             </button>
                           </form>

@@ -43,27 +43,17 @@ export default async function NewEmployeePage({
             <Link href="/settings/branches" className="btn-primary">
               Go to Branch Settings
             </Link>
-            <Link
-              href="/employees"
-              className="soft-button"
-            >
+            <Link href="/employees" className="soft-button">
               Back
             </Link>
           </div>
         </div>
       ) : (
-        <form
-          action={createEmployeeAction}
-          className="soft-panel"
-        >
+        <form action={createEmployeeAction} className="soft-panel">
           <div className="grid gap-4 md:grid-cols-2">
             <label className="block">
               <span className="text-sm font-medium">Name *</span>
-              <input
-                name="name"
-                required
-                className="soft-input mt-2 w-full"
-              />
+              <input name="name" required className="soft-input mt-2 w-full" />
             </label>
 
             <label className="block">
@@ -113,10 +103,7 @@ export default async function NewEmployeePage({
 
             <label className="block">
               <span className="text-sm font-medium">Phone</span>
-              <input
-                name="phone"
-                className="soft-input mt-2 w-full"
-              />
+              <input name="phone" className="soft-input mt-2 w-full" />
             </label>
 
             <label className="block">
@@ -154,18 +141,12 @@ export default async function NewEmployeePage({
 
             <label className="block">
               <span className="text-sm font-medium">KTP</span>
-              <input
-                name="ktp"
-                className="soft-input mt-2 w-full"
-              />
+              <input name="ktp" className="soft-input mt-2 w-full" />
             </label>
 
             <label className="block">
               <span className="text-sm font-medium">NPWP</span>
-              <input
-                name="npwp"
-                className="soft-input mt-2 w-full"
-              />
+              <input name="npwp" className="soft-input mt-2 w-full" />
             </label>
           </div>
 
@@ -174,18 +155,12 @@ export default async function NewEmployeePage({
           <div className="grid gap-4 md:grid-cols-2">
             <label className="block">
               <span className="text-sm font-medium">Emergency Name</span>
-              <input
-                name="emergencyName"
-                className="soft-input mt-2 w-full"
-              />
+              <input name="emergencyName" className="soft-input mt-2 w-full" />
             </label>
 
             <label className="block">
               <span className="text-sm font-medium">Emergency Phone</span>
-              <input
-                name="emergencyPhone"
-                className="soft-input mt-2 w-full"
-              />
+              <input name="emergencyPhone" className="soft-input mt-2 w-full" />
             </label>
           </div>
 
@@ -194,10 +169,7 @@ export default async function NewEmployeePage({
           <div className="grid gap-4 md:grid-cols-2">
             <label className="block">
               <span className="text-sm font-medium">Bank Name</span>
-              <input
-                name="bankName"
-                className="soft-input mt-2 w-full"
-              />
+              <input name="bankName" className="soft-input mt-2 w-full" />
             </label>
 
             <label className="block">
@@ -213,10 +185,7 @@ export default async function NewEmployeePage({
             <button type="submit" className="btn-primary">
               Save
             </button>
-            <Link
-              href="/employees"
-              className="soft-button"
-            >
+            <Link href="/employees" className="soft-button">
               Cancel
             </Link>
           </div>

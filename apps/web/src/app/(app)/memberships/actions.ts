@@ -34,7 +34,10 @@ export async function createMembershipAction(formData: FormData) {
   redirect("/memberships");
 }
 
-export async function updateMembershipAction(membershipId: string, formData: FormData) {
+export async function updateMembershipAction(
+  membershipId: string,
+  formData: FormData,
+) {
   const statusRaw = String(formData.get("status") ?? "active").trim();
   const endedAt = parseOptionalDate(formData.get("endedAt"));
   const notes = String(formData.get("notes") ?? "").trim() || null;

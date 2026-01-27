@@ -1,11 +1,17 @@
 "use client";
 
+import { useRouter, useSearchParams } from "next/navigation";
 import { Fragment, useCallback, useMemo, useState } from "react";
 import type { BookingSlot, ScheduleManagerDay } from "./types";
+import { tryNormalizeBranchCode } from "@/lib/branchColors";
 import {
   createMemberFromGridAction,
   createTrialFromGridAction,
+  deleteMemberFromGridAction,
+  deleteTrialFromGridAction,
+  updateMemberFromGridAction,
   updateMemberStatusFromGridAction,
+  updateTrialFromGridAction,
   updateTrialStatusFromGridAction,
 } from "../actions";
 
@@ -15,13 +21,11 @@ import {
  * - PIK: #EA9999 (pastel red)
  * - KG: #FFD966 (pastel yellow)
  * - PI: #9FC5E8 (pastel blue)
- * - DM: #B6D7A8 (pastel green)
  */
 const BRANCH_DONE_COLORS: Record<string, string> = {
   PIK: "#EA9999",
   KG: "#FFD966",
   PI: "#9FC5E8",
-  DM: "#B6D7A8",
 };
 
 /** Operating hours 07:00 - 20:00 */
@@ -39,6 +43,10 @@ function generateTimeSlots(): string[] {
 }
 
 const TIME_SLOTS = generateTimeSlots();
+
+function displayBranchCode(value: string | null | undefined): string {
+  return tryNormalizeBranchCode(value ?? null) ?? (value ? value : "—");
+}
 
 type ProcessedSlot = {
   slot: BookingSlot;
@@ -65,6 +73,8 @@ type ScheduleGridViewProps = {
   members: Array<{ id: string; fullName: string; branchId: string | null }>;
   lockedBranchId?: string | null;
   canEditStatus?: boolean;
+  defaultBranchId?: string | null;
+  defaultTrainerId?: string | null;
 };
 
 type DraftReservation = {
@@ -106,14 +116,22 @@ function getSlotBgColor(slot: BookingSlot, isDone: boolean): string {
   return BRANCH_DONE_COLORS[branchCode] ?? BRANCH_DONE_COLORS.PIK ?? "#FFFFFF";
 }
 
+function getBranchBadgeColor(branchCode: string): string {
+  return BRANCH_DONE_COLORS[branchCode] ?? "#E2E8F0";
+}
+
 /** Format date for display like "SAT, 25 JAN" */
 function formatDateDisplay(dateStr: string): string {
   const date = new Date(`${dateStr}T00:00:00`);
   if (Number.isNaN(date.getTime())) return dateStr;
 
-  const dayName = date.toLocaleDateString("en-US", { weekday: "short" }).toUpperCase();
+  const dayName = date
+    .toLocaleDateString("en-US", { weekday: "short" })
+    .toUpperCase();
   const dayNum = date.getDate();
-  const monthName = date.toLocaleDateString("en-US", { month: "short" }).toUpperCase();
+  const monthName = date
+    .toLocaleDateString("en-US", { month: "short" })
+    .toUpperCase();
 
   return `${dayName}, ${dayNum} ${monthName}`;
 }
@@ -140,13 +158,18 @@ function CreateReservationModal({
   const [mode, setMode] = useState<"trial" | "member">("trial");
   const [branchId, setBranchId] = useState(() => draft.branchId);
   const [trainerId, setTrainerId] = useState(() => draft.trainerId);
-  const [endTime, setEndTime] = useState(() => draft.endTime);
+  const [startTime, setStartTime] = useState(() => draft.startTime);
   const [bookingDate, setBookingDate] = useState(() => draft.date);
 
   const [trialType, setTrialType] = useState<"free" | "paid">("free");
   const [trialName, setTrialName] = useState("");
   const [trialWhatsapp, setTrialWhatsapp] = useState("");
+  const [trialAge, setTrialAge] = useState("");
+  const [trialGender, setTrialGender] = useState("");
+  const [trialWhyBooking, setTrialWhyBooking] = useState("");
+  const [trialStatus, setTrialStatus] = useState("scheduled");
   const [customerId, setCustomerId] = useState("");
+  const [notes, setNotes] = useState("");
 
   const filteredTrainers = useMemo(
     () => trainers.filter((t) => t.branchId === branchId),
@@ -158,11 +181,32 @@ function CreateReservationModal({
     return list.length > 0 ? list : members;
   }, [members, branchId]);
 
-  const endTimeOptions = useMemo(() => {
-    const startIndex = TIME_SLOTS.indexOf(draft.startTime);
-    if (startIndex < 0) return [];
-    return TIME_SLOTS.slice(startIndex + 1);
-  }, [draft.startTime]);
+  // Going forward, 1 session is fixed to 60 minutes.
+  const endTime = useMemo(() => addMinutesToHHMM(startTime, 60), [startTime]);
+
+  const startTimeOptions = useMemo(() => {
+    // Ensure endTime stays within operating hours (slot index + 2).
+    return TIME_SLOTS.slice(0, Math.max(0, TIME_SLOTS.length - 2));
+  }, []);
+
+  const branchSelectOptions = useMemo(() => {
+    const preferredByCode = new Map<string, (typeof branches)[number]>();
+    const score = (b: (typeof branches)[number]) =>
+      (b.code ? 1 : 0) + (b.name === b.code && b.code ? 1 : 0);
+
+    for (const b of branches) {
+      const code = tryNormalizeBranchCode(b.code ?? b.name);
+      if (!code) continue;
+      const existing = preferredByCode.get(code);
+      if (!existing || score(b) > score(existing)) {
+        preferredByCode.set(code, b);
+      }
+    }
+
+    return Array.from(preferredByCode.entries())
+      .sort((a, b) => a[0].localeCompare(b[0]))
+      .map(([code, b]) => ({ id: b.id, code }));
+  }, [branches]);
 
   if (!open) return null;
 
@@ -172,11 +216,11 @@ function CreateReservationModal({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg rounded-lg bg-white p-6 shadow-xl"
+        className="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-lg bg-white p-6 shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-center justify-between">
-          <h3 className="text-lg font-semibold text-slate-800">Create</h3>
+          <h3 className="text-lg font-semibold text-slate-800">Add Schedule</h3>
           <button
             type="button"
             onClick={onClose}
@@ -211,12 +255,12 @@ function CreateReservationModal({
           <input type="hidden" name="branchId" value={branchId} />
           <input type="hidden" name="trainerId" value={trainerId} />
           <input type="hidden" name="date" value={draft.date} />
-          <input type="hidden" name="startTime" value={draft.startTime} />
+          <input type="hidden" name="startTime" value={startTime} />
           <input type="hidden" name="endTime" value={endTime} />
           <input type="hidden" name="trialDate" value={draft.date} />
-          <input type="hidden" name="trialTime" value={draft.startTime} />
+          <input type="hidden" name="trialTime" value={startTime} />
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-3 gap-3">
             <div>
               <div className="text-xs font-semibold text-slate-500 uppercase">
                 Date
@@ -225,12 +269,29 @@ function CreateReservationModal({
                 {draft.date}
               </div>
             </div>
+            <label className="block">
+              <div className="text-xs font-semibold text-slate-500 uppercase">
+                Start Time
+              </div>
+              <select
+                value={startTime}
+                onChange={(e) => setStartTime(e.target.value)}
+                className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+              >
+                {startTimeOptions.map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
+                ))}
+              </select>
+            </label>
+
             <div>
               <div className="text-xs font-semibold text-slate-500 uppercase">
-                Time
+                End Time
               </div>
               <div className="mt-1 rounded border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">
-                {draft.startTime}
+                {endTime}
               </div>
             </div>
           </div>
@@ -244,7 +305,7 @@ function CreateReservationModal({
               onClick={() => setMode("trial")}
               className={
                 mode === "trial"
-                  ? "rounded bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white"
+                  ? "bg-primary rounded px-3 py-1.5 text-xs font-semibold text-white"
                   : "rounded bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
               }
             >
@@ -255,7 +316,7 @@ function CreateReservationModal({
               onClick={() => setMode("member")}
               className={
                 mode === "member"
-                  ? "rounded bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white"
+                  ? "bg-primary rounded px-3 py-1.5 text-xs font-semibold text-white"
                   : "rounded bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
               }
             >
@@ -284,9 +345,9 @@ function CreateReservationModal({
                 disabled={Boolean(lockedBranchId)}
                 className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 disabled:bg-slate-50"
               >
-                {branches.map((b) => (
+                {branchSelectOptions.map((b) => (
                   <option key={b.id} value={b.id}>
-                    {(b.code ? `${b.code} — ` : "") + b.name}
+                    {b.code}
                   </option>
                 ))}
               </select>
@@ -313,22 +374,7 @@ function CreateReservationModal({
 
           {mode === "member" ? (
             <div className="grid grid-cols-2 gap-3">
-              <label className="block">
-                <div className="text-xs font-semibold text-slate-500 uppercase">
-                  End Time
-                </div>
-                <select
-                  value={endTime}
-                  onChange={(e) => setEndTime(e.target.value)}
-                  className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
-                >
-                  {endTimeOptions.map((t) => (
-                    <option key={t} value={t}>
-                      {t}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <div />
               <label className="block">
                 <div className="text-xs font-semibold text-slate-500 uppercase">
                   Member
@@ -365,7 +411,7 @@ function CreateReservationModal({
                 </label>
                 <label className="block">
                   <div className="text-xs font-semibold text-slate-500 uppercase">
-                    PAID / FREE
+                    F / P
                   </div>
                   <select
                     name="trialType"
@@ -407,8 +453,88 @@ function CreateReservationModal({
                   />
                 </label>
               </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <label className="block">
+                  <div className="text-xs font-semibold text-slate-500 uppercase">
+                    AGE
+                  </div>
+                  <input
+                    name="age"
+                    inputMode="numeric"
+                    value={trialAge}
+                    onChange={(e) => setTrialAge(e.target.value)}
+                    placeholder=""
+                    className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+                  />
+                </label>
+                <label className="block">
+                  <div className="text-xs font-semibold text-slate-500 uppercase">
+                    GENDER
+                  </div>
+                  <select
+                    name="gender"
+                    value={trialGender}
+                    onChange={(e) => setTrialGender(e.target.value)}
+                    className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+                  >
+                    <option value="">—</option>
+                    <option value="Female">Female</option>
+                    <option value="Male">Male</option>
+                  </select>
+                </label>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <label className="block">
+                  <div className="text-xs font-semibold text-slate-500 uppercase">
+                    TRIAL
+                  </div>
+                  <select
+                    name="whyBooking"
+                    value={trialWhyBooking}
+                    onChange={(e) => setTrialWhyBooking(e.target.value)}
+                    className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+                  >
+                    <option value="">—</option>
+                    <option value="Online">Online</option>
+                    <option value="Walk In">Walk In</option>
+                    <option value="WhatsApp">WhatsApp</option>
+                  </select>
+                </label>
+                <label className="block">
+                  <div className="text-xs font-semibold text-slate-500 uppercase">
+                    STATUS
+                  </div>
+                  <select
+                    name="status"
+                    value={trialStatus}
+                    onChange={(e) => setTrialStatus(e.target.value)}
+                    className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+                  >
+                    <option value="scheduled">Scheduled</option>
+                    <option value="done">Done</option>
+                    <option value="noShow">No Show</option>
+                    <option value="canceled">Canceled</option>
+                    <option value="rescheduled">Rescheduled</option>
+                  </select>
+                </label>
+              </div>
             </>
           )}
+
+          <label className="block">
+            <div className="text-xs font-semibold text-slate-500 uppercase">
+              Notes
+            </div>
+            <textarea
+              name="notes"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              rows={3}
+              className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+            />
+          </label>
 
           <div className="flex items-center justify-end gap-2">
             <button
@@ -420,7 +546,7 @@ function CreateReservationModal({
             </button>
             <button
               type="submit"
-              className="rounded bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700"
+              className="bg-primary hover:bg-primary-hover rounded px-3 py-2 text-sm font-medium text-white"
             >
               Create
             </button>
@@ -434,12 +560,14 @@ function CreateReservationModal({
 type SlotDetailModalProps = {
   slot: BookingSlot | null;
   onClose: () => void;
+  onEdit?: (slot: BookingSlot) => void;
   canEditStatus?: boolean;
 };
 
 function SlotDetailModal({
   slot,
   onClose,
+  onEdit,
   canEditStatus,
 }: SlotDetailModalProps) {
   if (!slot) return null;
@@ -459,26 +587,69 @@ function SlotDetailModal({
       >
         <div className="mb-4 flex items-center justify-between">
           <h3 className="text-lg font-semibold text-slate-800">Detail</h3>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
-            aria-label="Close"
-          >
-            <svg
-              className="h-5 w-5"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
+          <div className="flex items-center gap-2">
+            {canEditStatus &&
+            (slot.recordType === "trial" || slot.recordType === "member") ? (
+              <form
+                action={
+                  slot.recordType === "trial"
+                    ? deleteTrialFromGridAction.bind(null, slot.id)
+                    : deleteMemberFromGridAction.bind(null, slot.id)
+                }
+                onSubmit={(e) => {
+                  if (!window.confirm("Delete this reservation?")) {
+                    e.preventDefault();
+                    return;
+                  }
+                  onClose();
+                }}
+              >
+                <button
+                  type="submit"
+                  aria-label="Delete reservation"
+                  title="Delete"
+                  className="inline-flex items-center justify-center rounded border border-red-200 bg-red-50 p-2 text-red-700 hover:bg-red-100"
+                >
+                  <svg
+                    className="h-4 w-4"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M3 6h18" />
+                    <path d="M8 6V4h8v2" />
+                    <path d="M6 6l1 16h10l1-16" />
+                    <path d="M10 11v6" />
+                    <path d="M14 11v6" />
+                  </svg>
+                </button>
+              </form>
+            ) : null}
+
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+              aria-label="Close"
             >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M6 18L18 6M6 6l12 12"
-              />
-            </svg>
-          </button>
+              <svg
+                className="h-5 w-5"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M6 18L18 6M6 6l12 12"
+                />
+              </svg>
+            </button>
+          </div>
         </div>
 
         <div className="space-y-4 text-sm">
@@ -509,6 +680,25 @@ function SlotDetailModal({
               </div>
             </div>
           </div>
+
+          {slot.recordType === "trial" ? (
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <div className="text-xs font-semibold text-slate-500 uppercase">
+                  Age
+                </div>
+                <div className="mt-1 text-slate-700">
+                  {typeof slot.age === "number" ? slot.age : "—"}
+                </div>
+              </div>
+              <div>
+                <div className="text-xs font-semibold text-slate-500 uppercase">
+                  Gender
+                </div>
+                <div className="mt-1 text-slate-700">{slot.gender ?? "—"}</div>
+              </div>
+            </div>
+          ) : null}
 
           {slot.slotStatus ? (
             <div>
@@ -554,7 +744,7 @@ function SlotDetailModal({
                 </select>
                 <button
                   type="submit"
-                  className="rounded bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700"
+                  className="bg-primary hover:bg-primary-hover rounded px-3 py-2 text-sm font-medium text-white"
                 >
                   Save
                 </button>
@@ -595,14 +785,428 @@ function SlotDetailModal({
         </div>
 
         <div className="mt-6">
+          <div className="flex gap-2">
+            {canEditStatus &&
+            (slot.recordType === "trial" || slot.recordType === "member") &&
+            onEdit ? (
+              <button
+                type="button"
+                onClick={() => onEdit(slot)}
+                className="bg-primary hover:bg-primary-hover w-full rounded px-4 py-2 text-sm font-medium text-white"
+              >
+                Edit
+              </button>
+            ) : null}
+            <button
+              type="button"
+              onClick={onClose}
+              className="w-full rounded bg-slate-100 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-200"
+            >
+              Close
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+type EditReservationModalProps = {
+  open: boolean;
+  slot: BookingSlot;
+  onClose: () => void;
+  branches: Array<{ id: string; name: string; code: string | null }>;
+  trainers: Array<{ id: string; name: string; branchId: string }>;
+  members: Array<{ id: string; fullName: string; branchId: string | null }>;
+  lockedBranchId?: string | null;
+};
+
+function EditReservationModal({
+  open,
+  slot,
+  onClose,
+  branches,
+  trainers,
+  members,
+  lockedBranchId,
+}: EditReservationModalProps) {
+  const initialBranchId =
+    slot.branchId ?? lockedBranchId ?? branches[0]?.id ?? "";
+  const [branchId, setBranchId] = useState(initialBranchId);
+  const [trainerId, setTrainerId] = useState(slot.trainerId ?? "");
+  const [date, setDate] = useState(slot.slotDate);
+  const [startTime, setStartTime] = useState(slot.startTime);
+  const [notes, setNotes] = useState(slot.notes ?? "");
+
+  const [trialType, setTrialType] = useState<"free" | "paid">(
+    slot.trialType === "paid" ? "paid" : "free",
+  );
+  const [trialStatus, setTrialStatus] = useState(slot.slotStatus ?? "scheduled");
+  const [trialAge, setTrialAge] = useState(
+    typeof slot.age === "number" ? String(slot.age) : "",
+  );
+  const [trialGender, setTrialGender] = useState(slot.gender ?? "");
+  const [trialWhyBooking, setTrialWhyBooking] = useState(slot.whyBooking ?? "");
+  const [trialName, setTrialName] = useState(() => {
+    if (slot.recordType !== "trial") return "";
+    return (
+      slot.participants.find((p) => p.role === "MEMBER")?.name ?? ""
+    ).trim();
+  });
+  const [trialWhatsapp, setTrialWhatsapp] = useState(slot.whatsapp ?? "");
+  const [bookingDate, setBookingDate] = useState(slot.slotDate);
+
+  const [customerId, setCustomerId] = useState(slot.customerId ?? "");
+
+  const filteredTrainers = useMemo(
+    () => trainers.filter((t) => t.branchId === branchId),
+    [trainers, branchId],
+  );
+
+  const filteredMembers = useMemo(() => {
+    const list = members.filter((m) => (m.branchId ?? "") === branchId);
+    return list.length > 0 ? list : members;
+  }, [members, branchId]);
+
+  const startTimeOptions = useMemo(() => {
+    const base = TIME_SLOTS.slice(0, Math.max(0, TIME_SLOTS.length - 2));
+    return base.includes(startTime) ? base : [startTime, ...base];
+  }, [startTime]);
+
+  const branchSelectOptions = useMemo(() => {
+    const preferredByCode = new Map<string, (typeof branches)[number]>();
+    const score = (b: (typeof branches)[number]) =>
+      (b.code ? 1 : 0) + (b.name === b.code && b.code ? 1 : 0);
+
+    for (const b of branches) {
+      const code = tryNormalizeBranchCode(b.code ?? b.name);
+      if (!code) continue;
+      const existing = preferredByCode.get(code);
+      if (!existing || score(b) > score(existing)) {
+        preferredByCode.set(code, b);
+      }
+    }
+
+    return Array.from(preferredByCode.entries())
+      .sort((a, b) => a[0].localeCompare(b[0]))
+      .map(([code, b]) => ({ id: b.id, code }));
+  }, [branches]);
+
+  if (!open) return null;
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-lg rounded-lg bg-white p-6 shadow-xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="mb-4 flex items-center justify-between">
+          <h3 className="text-lg font-semibold text-slate-800">Edit</h3>
           <button
             type="button"
             onClick={onClose}
-            className="w-full rounded bg-slate-100 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-200"
+            className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+            aria-label="Close"
           >
-            Close
+            <svg
+              className="h-5 w-5"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M6 18L18 6M6 6l12 12"
+              />
+            </svg>
           </button>
         </div>
+
+        <form
+          action={
+            slot.recordType === "trial"
+              ? updateTrialFromGridAction.bind(null, slot.id)
+              : updateMemberFromGridAction.bind(null, slot.id)
+          }
+          onSubmit={() => onClose()}
+          className="space-y-4"
+        >
+          <input type="hidden" name="branchId" value={branchId} />
+          <input type="hidden" name="trainerId" value={trainerId} />
+
+          <div className="grid grid-cols-3 gap-3">
+            <label className="block">
+              <div className="text-xs font-semibold text-slate-500 uppercase">
+                Date
+              </div>
+              <input
+                name={slot.recordType === "trial" ? "trialDate" : "date"}
+                type="date"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+              />
+            </label>
+            <label className="block">
+              <div className="text-xs font-semibold text-slate-500 uppercase">
+                Start Time
+              </div>
+              <select
+                name={slot.recordType === "trial" ? "trialTime" : "startTime"}
+                value={startTime}
+                onChange={(e) => setStartTime(e.target.value)}
+                className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+              >
+                {startTimeOptions.map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div>
+              <div className="text-xs font-semibold text-slate-500 uppercase">
+                Type
+              </div>
+              <div className="mt-1 rounded border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">
+                {slot.recordType}
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <label className="block">
+              <div className="text-xs font-semibold text-slate-500 uppercase">
+                Branch
+              </div>
+              <select
+                value={branchId}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setBranchId(next);
+                  if (
+                    !trainers.some((t) => t.id === trainerId && t.branchId === next)
+                  )
+                    setTrainerId("");
+                  if (
+                    slot.recordType === "member" &&
+                    !members.some(
+                      (m) => m.id === customerId && (m.branchId ?? "") === next,
+                    )
+                  )
+                    setCustomerId("");
+                }}
+                disabled={Boolean(lockedBranchId)}
+                className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 disabled:bg-slate-50"
+              >
+                {branchSelectOptions.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.code}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="block">
+              <div className="text-xs font-semibold text-slate-500 uppercase">
+                Trainer
+              </div>
+              <select
+                value={trainerId}
+                onChange={(e) => setTrainerId(e.target.value)}
+                className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+              >
+                <option value="">Unassigned</option>
+                {filteredTrainers.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+
+          {slot.recordType === "member" ? (
+            <label className="block">
+              <div className="text-xs font-semibold text-slate-500 uppercase">
+                Member
+              </div>
+              <select
+                name="customerId"
+                value={customerId}
+                onChange={(e) => setCustomerId(e.target.value)}
+                className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+              >
+                <option value="">Select member…</option>
+                {filteredMembers.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.fullName}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <>
+              <div className="grid grid-cols-2 gap-3">
+                <label className="block">
+                  <div className="text-xs font-semibold text-slate-500 uppercase">
+                    Booking Date
+                  </div>
+                  <input
+                    name="bookingDate"
+                    type="date"
+                    value={bookingDate}
+                    onChange={(e) => setBookingDate(e.target.value)}
+                    className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+                  />
+                </label>
+                <label className="block">
+                  <div className="text-xs font-semibold text-slate-500 uppercase">
+                    F / P
+                  </div>
+                  <select
+                    name="trialType"
+                    value={trialType}
+                    onChange={(e) =>
+                      setTrialType(e.target.value as "free" | "paid")
+                    }
+                    className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+                  >
+                    <option value="free">Free</option>
+                    <option value="paid">Paid</option>
+                  </select>
+                </label>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <label className="block">
+                  <div className="text-xs font-semibold text-slate-500 uppercase">
+                    Whatsapp
+                  </div>
+                  <input
+                    name="whatsapp"
+                    value={trialWhatsapp}
+                    onChange={(e) => setTrialWhatsapp(e.target.value)}
+                    placeholder="08xxxx"
+                    className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+                  />
+                </label>
+                <label className="block">
+                  <div className="text-xs font-semibold text-slate-500 uppercase">
+                    Name
+                  </div>
+                  <input
+                    name="fullName"
+                    value={trialName}
+                    onChange={(e) => setTrialName(e.target.value)}
+                    placeholder="Nama"
+                    className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+                  />
+                </label>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <label className="block">
+                  <div className="text-xs font-semibold text-slate-500 uppercase">
+                    Age
+                  </div>
+                  <input
+                    name="age"
+                    inputMode="numeric"
+                    value={trialAge}
+                    onChange={(e) => setTrialAge(e.target.value)}
+                    className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+                  />
+                </label>
+                <label className="block">
+                  <div className="text-xs font-semibold text-slate-500 uppercase">
+                    Gender
+                  </div>
+                  <select
+                    name="gender"
+                    value={trialGender}
+                    onChange={(e) => setTrialGender(e.target.value)}
+                    className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+                  >
+                    <option value="">—</option>
+                    <option value="Female">Female</option>
+                    <option value="Male">Male</option>
+                  </select>
+                </label>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <label className="block">
+                  <div className="text-xs font-semibold text-slate-500 uppercase">
+                    Trial
+                  </div>
+                  <select
+                    name="whyBooking"
+                    value={trialWhyBooking}
+                    onChange={(e) => setTrialWhyBooking(e.target.value)}
+                    className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+                  >
+                    <option value="">—</option>
+                    <option value="Online">Online</option>
+                    <option value="Walk In">Walk In</option>
+                    <option value="WhatsApp">WhatsApp</option>
+                  </select>
+                </label>
+                <label className="block">
+                  <div className="text-xs font-semibold text-slate-500 uppercase">
+                    Status
+                  </div>
+                  <select
+                    name="status"
+                    value={trialStatus}
+                    onChange={(e) => setTrialStatus(e.target.value)}
+                    className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+                  >
+                    <option value="scheduled">Scheduled</option>
+                    <option value="done">Done</option>
+                    <option value="noShow">No Show</option>
+                    <option value="canceled">Canceled</option>
+                    <option value="rescheduled">Rescheduled</option>
+                  </select>
+                </label>
+              </div>
+            </>
+          )}
+
+          <label className="block">
+            <div className="text-xs font-semibold text-slate-500 uppercase">
+              Notes
+            </div>
+            <textarea
+              name="notes"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              rows={3}
+              className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+            />
+          </label>
+
+          <div className="flex items-center justify-end gap-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="bg-primary hover:bg-primary-hover rounded px-3 py-2 text-sm font-medium text-white"
+            >
+              Save
+            </button>
+          </div>
+        </form>
       </div>
     </div>
   );
@@ -616,33 +1220,130 @@ export function ScheduleGridView({
   members,
   lockedBranchId,
   canEditStatus,
+  defaultBranchId,
+  defaultTrainerId,
 }: ScheduleGridViewProps) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const createRequested = searchParams?.get("create") === "1";
   const [selectedSlot, setSelectedSlot] = useState<BookingSlot | null>(null);
+  const [editingSlot, setEditingSlot] = useState<BookingSlot | null>(null);
+
+  const computeDefaultDraft = useCallback((): DraftReservation => {
+    const date = days[0]?.date ?? new Date().toISOString().slice(0, 10);
+    const startTime = TIME_SLOTS.includes("10:00") ? "10:00" : TIME_SLOTS[0];
+    const defaultEnd = addMinutesToHHMM(startTime, 60);
+    const startIndex = TIME_SLOTS.indexOf(startTime);
+    const endOptions = startIndex >= 0 ? TIME_SLOTS.slice(startIndex + 1) : [];
+    const endTime = endOptions.includes(defaultEnd)
+      ? defaultEnd
+      : (endOptions[0] ?? addMinutesToHHMM(startTime, 30));
+
+    const branchId = lockedBranchId ?? defaultBranchId ?? branches[0]?.id ?? "";
+    const trainerId =
+      defaultTrainerId && trainers.some((t) => t.id === defaultTrainerId)
+        ? defaultTrainerId
+        : "";
+
+    return {
+      date,
+      startTime,
+      endTime,
+      branchId,
+      trainerId,
+    };
+  }, [
+    branches,
+    days,
+    defaultBranchId,
+    defaultTrainerId,
+    lockedBranchId,
+    trainers,
+  ]);
+
   const [draft, setDraft] = useState<DraftReservation | null>(null);
+  const [dismissedAutoCreate, setDismissedAutoCreate] = useState(false);
 
-  /** Group slots by branch -> date -> trainer into TrainerRow[] */
-  const trainerRows = useMemo((): TrainerRow[] => {
-    const result: Map<string, Map<string, Map<string, ProcessedSlot[]>>> = new Map();
+  const autoDraft = useMemo(
+    () =>
+      createRequested && !dismissedAutoCreate ? computeDefaultDraft() : null,
+    [computeDefaultDraft, createRequested, dismissedAutoCreate],
+  );
 
+  const activeDraft = draft ?? autoDraft;
+
+  /** Build rows for every day (even when empty), then place slots into them. */
+  const rowsByDate = useMemo(() => {
+    const branchById = new Map(branches.map((b) => [b.id, b]));
+    const map = new Map<string, TrainerRow[]>();
+
+    const fallbackBranchId =
+      lockedBranchId ?? defaultBranchId ?? branches[0]?.id ?? "";
+    const fallbackBranch = fallbackBranchId
+      ? branchById.get(fallbackBranchId)
+      : null;
+    const fallbackBranchCode = displayBranchCode(
+      fallbackBranch?.code ?? fallbackBranch?.name,
+    );
+
+    // Base rows: each day includes all trainers (filtered) + Unassigned
     for (const day of days) {
-      for (const slot of day.slots) {
-        const branchCode = slot.branchCode ?? slot.branchLabel ?? "Unknown";
+      const rows: TrainerRow[] = [];
 
-        // Filter by active branch if specified
+      for (const tr of trainers) {
+        const b = branchById.get(tr.branchId);
+        const branchCode = displayBranchCode(b?.code ?? b?.name);
+        if (activeBranchLabel && activeBranchLabel !== branchCode) continue;
+        rows.push({
+          trainerName: tr.name,
+          trainerId: tr.id,
+          branchId: tr.branchId,
+          branch: branchCode,
+          date: day.date,
+          slots: new Map<number, ProcessedSlot>(),
+        });
+      }
+
+      // Always include an Unassigned lane for quick adds
+      if (!activeBranchLabel || activeBranchLabel === fallbackBranchCode) {
+        rows.unshift({
+          trainerName: "Unassigned",
+          trainerId: null,
+          branchId: fallbackBranchId || null,
+          branch: fallbackBranchCode,
+          date: day.date,
+          slots: new Map<number, ProcessedSlot>(),
+        });
+      }
+
+      map.set(day.date, rows);
+    }
+
+    // Place slots
+    for (const day of days) {
+      const rows = map.get(day.date) ?? [];
+      const byTrainerKey = new Map<string, TrainerRow>();
+      for (const r of rows) {
+        byTrainerKey.set(r.trainerId ?? "__unassigned__", r);
+      }
+
+      for (const slot of day.slots) {
+        const branchCode = displayBranchCode(
+          slot.branchCode ?? slot.branchLabel ?? "Unknown",
+        );
         if (activeBranchLabel && activeBranchLabel !== branchCode) continue;
 
         const trainerName = slot.trainerName ?? "Unassigned";
         const trainerId = slot.trainerId ?? null;
-        const date = day.date;
-        const startIndex = timeToIndex(slot.startTime);
+        const trainerKey = trainerId ?? "__unassigned__";
 
+        const startIndex = timeToIndex(slot.startTime);
         if (startIndex < 0) continue;
 
         const memberNames = slot.participants
           .filter((p) => p.role === "MEMBER")
           .map((p) => p.name)
           .filter(Boolean);
-
         const isDone = (slot.slotStatus ?? "").toLowerCase().includes("done");
 
         const processedSlot: ProcessedSlot = {
@@ -653,70 +1354,43 @@ export function ScheduleGridView({
           isDone,
         };
 
-        if (!result.has(branchCode)) {
-          result.set(branchCode, new Map());
+        let row = byTrainerKey.get(trainerKey);
+        if (!row) {
+          row = {
+            trainerName,
+            trainerId,
+            branchId: slot.branchId ?? null,
+            branch: branchCode,
+            date: day.date,
+            slots: new Map<number, ProcessedSlot>(),
+          };
+          rows.push(row);
+          byTrainerKey.set(trainerKey, row);
         }
-        const branchMap = result.get(branchCode)!;
 
-        if (!branchMap.has(date)) {
-          branchMap.set(date, new Map());
-        }
-        const dateMap = branchMap.get(date)!;
-
-        const trainerKey = `${trainerId ?? "__unassigned__"}::${trainerName}`;
-        if (!dateMap.has(trainerKey)) {
-          dateMap.set(trainerKey, []);
-        }
-        dateMap.get(trainerKey)!.push(processedSlot);
+        row.slots.set(processedSlot.startIndex, processedSlot);
       }
+
+      rows.sort((a, b) => {
+        const branchCompare = a.branch.localeCompare(b.branch);
+        if (branchCompare !== 0) return branchCompare;
+        if (a.trainerId === null && b.trainerId !== null) return -1;
+        if (a.trainerId !== null && b.trainerId === null) return 1;
+        return a.trainerName.localeCompare(b.trainerName);
+      });
+
+      map.set(day.date, rows);
     }
 
-    // Convert to flat rows
-    const rows: TrainerRow[] = [];
-    for (const [branch, branchMap] of result) {
-      for (const [date, dateMap] of branchMap) {
-        for (const [trainerKey, slots] of dateMap) {
-          const [trainerId, trainerName] = trainerKey.split("::");
-          const slotsMap = new Map<number, ProcessedSlot>();
-          for (const processedSlot of slots) {
-            slotsMap.set(processedSlot.startIndex, processedSlot);
-          }
-          rows.push({
-            trainerName: trainerName ?? "Unassigned",
-            trainerId: trainerId === "__unassigned__" ? null : trainerId ?? null,
-            branchId: slots[0]?.slot.branchId ?? null,
-            branch,
-            date,
-            slots: slotsMap,
-          });
-        }
-      }
-    }
-
-    // Sort by branch, then date, then trainer name
-    rows.sort((a, b) => {
-      const branchCompare = a.branch.localeCompare(b.branch);
-      if (branchCompare !== 0) return branchCompare;
-      const dateCompare = a.date.localeCompare(b.date);
-      if (dateCompare !== 0) return dateCompare;
-      return a.trainerName.localeCompare(b.trainerName);
-    });
-
-    return rows;
-  }, [days, activeBranchLabel]);
-
-  /** Group rows by branch-date for visual separation with date headers */
-  const rowsByDate = useMemo(() => {
-    const map = new Map<string, TrainerRow[]>();
-    for (const row of trainerRows) {
-      const key = `${row.branch}-${row.date}`;
-      if (!map.has(key)) {
-        map.set(key, []);
-      }
-      map.get(key)!.push(row);
-    }
     return map;
-  }, [trainerRows]);
+  }, [
+    activeBranchLabel,
+    branches,
+    days,
+    defaultBranchId,
+    lockedBranchId,
+    trainers,
+  ]);
 
   /** Track which columns to skip due to colspan */
   const getRenderedCells = useCallback((row: TrainerRow) => {
@@ -746,13 +1420,29 @@ export function ScheduleGridView({
     [],
   );
   const handleCloseModal = useCallback(() => setSelectedSlot(null), []);
-  const handleCloseCreate = useCallback(() => setDraft(null), []);
+  const handleEditSlot = useCallback((slot: BookingSlot) => {
+    setSelectedSlot(null);
+    setEditingSlot(slot);
+  }, []);
+  const handleCloseEdit = useCallback(() => setEditingSlot(null), []);
+  const handleCloseCreate = useCallback(() => {
+    if (draft) setDraft(null);
+    else setDismissedAutoCreate(true);
+
+    if (!createRequested) return;
+
+    const params = new URLSearchParams(searchParams?.toString() ?? "");
+    params.delete("create");
+    const qs = params.toString();
+    router.replace(qs ? `?${qs}` : "?", { scroll: false });
+  }, [createRequested, draft, router, searchParams]);
 
   const handleEmptyCellClick = useCallback(
     (row: TrainerRow, startTime: string) => {
       const defaultEnd = addMinutesToHHMM(startTime, 60);
       const startIndex = TIME_SLOTS.indexOf(startTime);
-      const endOptions = startIndex >= 0 ? TIME_SLOTS.slice(startIndex + 1) : [];
+      const endOptions =
+        startIndex >= 0 ? TIME_SLOTS.slice(startIndex + 1) : [];
       const endTime = endOptions.includes(defaultEnd)
         ? defaultEnd
         : (endOptions[0] ?? addMinutesToHHMM(startTime, 30));
@@ -771,27 +1461,30 @@ export function ScheduleGridView({
     [branches, lockedBranchId],
   );
 
-  if (trainerRows.length === 0) {
+  if (rowsByDate.size === 0) {
     return (
       <div className="rounded border border-slate-200 bg-slate-50 p-8 text-center text-sm text-slate-500">
-        No slots scheduled.
+        No days to display.
       </div>
     );
   }
 
   return (
     <>
+      <div className="mb-2 text-xs text-slate-500">
+        Click an empty cell to add.
+      </div>
       <div className="overflow-x-auto rounded border border-slate-200 bg-white">
         <table className="w-full border-collapse text-xs">
           <thead>
             <tr className="bg-slate-100">
-              <th className="sticky left-0 z-10 min-w-[180px] border-b border-r border-slate-200 bg-slate-100 px-2 py-2 text-left font-semibold text-slate-600">
+              <th className="sticky left-0 z-10 min-w-[180px] border-r border-b border-slate-200 bg-slate-100 px-2 py-2 text-left font-semibold text-slate-600">
                 Trainer
               </th>
               {TIME_SLOTS.map((time) => (
                 <th
                   key={time}
-                  className="min-w-[80px] border-b border-r border-slate-200 px-1 py-2 text-center font-medium text-slate-500"
+                  className="min-w-[80px] border-r border-b border-slate-200 px-1 py-2 text-center font-medium text-slate-500"
                 >
                   {time}
                 </th>
@@ -800,8 +1493,12 @@ export function ScheduleGridView({
           </thead>
           <tbody>
             {Array.from(rowsByDate.entries()).map(([dateKey, rows]) => {
-              const firstRow = rows[0];
-              const dateDisplay = formatDateDisplay(firstRow.date);
+              const dateDisplay = formatDateDisplay(dateKey);
+              const branchCodes = Array.from(
+                new Set(
+                  rows.map((r) => r.branch).filter((b) => b && b !== "—"),
+                ),
+              ).sort((a, b) => a.localeCompare(b));
 
               return (
                 <Fragment key={dateKey}>
@@ -811,7 +1508,24 @@ export function ScheduleGridView({
                       colSpan={TIME_SLOTS.length + 1}
                       className="border-b border-slate-200 px-3 py-2 text-xs font-bold text-slate-700"
                     >
-                      {dateDisplay}
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span>{dateDisplay}</span>
+                        {branchCodes.length ? (
+                          <span className="flex flex-wrap items-center gap-1">
+                            {branchCodes.map((b) => (
+                              <span
+                                key={b}
+                                className="rounded px-1.5 py-0.5 text-[9px] font-semibold text-slate-900"
+                                style={{
+                                  backgroundColor: getBranchBadgeColor(b),
+                                }}
+                              >
+                                {b}
+                              </span>
+                            ))}
+                          </span>
+                        ) : null}
+                      </div>
                     </td>
                   </tr>
 
@@ -822,14 +1536,26 @@ export function ScheduleGridView({
                     return (
                       <tr
                         key={`${row.branch}-${row.date}-${row.trainerName}-${row.trainerId}`}
-                        className={rowIndex % 2 === 0 ? "bg-white" : "bg-slate-50/50"}
+                        className={
+                          rowIndex % 2 === 0 ? "bg-white" : "bg-slate-50/50"
+                        }
                       >
-                        <td className="sticky left-0 z-10 border-b border-r border-slate-200 bg-inherit px-2 py-1.5">
+                        <td className="sticky left-0 z-10 border-r border-b border-slate-200 bg-inherit px-2 py-1.5">
                           <div className="flex items-center justify-between gap-2">
-                            <span className="truncate font-medium text-slate-700" title={row.trainerName}>
+                            <span
+                              className="truncate font-medium text-slate-700"
+                              title={row.trainerName}
+                            >
                               {row.trainerName}
                             </span>
-                            <span className="rounded bg-slate-200 px-1.5 py-0.5 text-[9px] font-semibold text-slate-600">
+                            <span
+                              className="rounded px-1.5 py-0.5 text-[9px] font-semibold text-slate-900"
+                              style={{
+                                backgroundColor: getBranchBadgeColor(
+                                  row.branch,
+                                ),
+                              }}
+                            >
                               {row.branch}
                             </span>
                           </div>
@@ -843,14 +1569,17 @@ export function ScheduleGridView({
                             return (
                               <td
                                 key={cellIndex}
-                                className="border-b border-r border-slate-200 bg-white p-0"
+                                className="border-r border-b border-slate-200 bg-white p-0"
                               >
                                 <button
                                   type="button"
                                   onClick={() =>
-                                    handleEmptyCellClick(row, TIME_SLOTS[cellIndex])
+                                    handleEmptyCellClick(
+                                      row,
+                                      TIME_SLOTS[cellIndex],
+                                    )
                                   }
-                                  className="h-full w-full px-1 py-2 text-[10px] text-transparent hover:bg-slate-100/60 hover:text-slate-500 focus:outline-none focus:ring-1 focus:ring-inset focus:ring-blue-400"
+                                  className="h-full w-full px-1 py-2 text-[10px] text-transparent hover:bg-slate-100/60 hover:text-slate-500 focus:ring-1 focus:ring-blue-400 focus:outline-none focus:ring-inset"
                                   title="Create"
                                 >
                                   +
@@ -860,7 +1589,10 @@ export function ScheduleGridView({
                           }
 
                           // Slot with data
-                          const bgColor = getSlotBgColor(cell.slot, cell.isDone);
+                          const bgColor = getSlotBgColor(
+                            cell.slot,
+                            cell.isDone,
+                          );
                           const memberText =
                             cell.memberNames.length > 0
                               ? cell.memberNames.join(", ")
@@ -876,13 +1608,13 @@ export function ScheduleGridView({
                             <td
                               key={cellIndex}
                               colSpan={cell.span}
-                              className="border-b border-r border-slate-200 p-0"
+                              className="border-r border-b border-slate-200 p-0"
                               style={{ backgroundColor: bgColor }}
                             >
                               <button
                                 type="button"
                                 onClick={() => handleSlotClick(cell.slot)}
-                                className="h-full w-full px-1 py-0.5 text-left hover:brightness-95 focus:outline-none focus:ring-1 focus:ring-inset focus:ring-blue-400"
+                                className="h-full w-full px-1 py-0.5 text-left hover:brightness-95 focus:ring-1 focus:ring-blue-400 focus:outline-none focus:ring-inset"
                                 title={`${cell.slot.recordType.toUpperCase()}: ${memberText}`}
                               >
                                 <div className="flex items-start gap-1">
@@ -892,9 +1624,7 @@ export function ScheduleGridView({
                                     {typeLabel}
                                   </span>
                                   <div className="min-w-0 flex-1">
-                                    <div
-                                      className="overflow-hidden text-ellipsis whitespace-nowrap text-[10px] font-medium leading-tight text-slate-800"
-                                    >
+                                    <div className="overflow-hidden text-[10px] leading-tight font-medium text-ellipsis whitespace-nowrap text-slate-800">
                                       {memberText}
                                     </div>
                                     {cell.slot.slotStatus && (
@@ -921,14 +1651,27 @@ export function ScheduleGridView({
       <SlotDetailModal
         slot={selectedSlot}
         onClose={handleCloseModal}
+        onEdit={handleEditSlot}
         canEditStatus={canEditStatus}
       />
 
-      {draft ? (
+      {editingSlot ? (
+        <EditReservationModal
+          open={Boolean(editingSlot)}
+          slot={editingSlot}
+          onClose={handleCloseEdit}
+          branches={branches}
+          trainers={trainers}
+          members={members}
+          lockedBranchId={lockedBranchId}
+        />
+      ) : null}
+
+      {activeDraft ? (
         <CreateReservationModal
-          key={`${draft.branchId}::${draft.date}::${draft.startTime}`}
-          open={Boolean(draft)}
-          draft={draft}
+          key={`${activeDraft.branchId}::${activeDraft.date}::${activeDraft.startTime}`}
+          open={Boolean(activeDraft)}
+          draft={activeDraft}
           onClose={handleCloseCreate}
           branches={branches}
           trainers={trainers}

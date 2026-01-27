@@ -2,7 +2,12 @@ import { PageTitle } from "@/components/PageTitle";
 import { prisma } from "@/lib/db";
 import { getBranchId, getRole } from "@/lib/auth";
 import { getLocale, t } from "@/lib/i18n";
+import {
+  normalizeBranchCode,
+  tryNormalizeBranchCode,
+} from "@/lib/branchColors";
 import { ScheduleGridView } from "./_components/ScheduleGridView";
+import { SchedulingFiltersClient } from "./_components/SchedulingFiltersClient";
 import type { BookingSlot, ScheduleManagerDay } from "./_components/types";
 
 export const dynamic = "force-dynamic";
@@ -37,6 +42,18 @@ function startOfWeekMonday(d: Date): Date {
   return date;
 }
 
+function startOfMonth(d: Date): Date {
+  const date = new Date(d.getFullYear(), d.getMonth(), 1);
+  date.setHours(0, 0, 0, 0);
+  return date;
+}
+
+function endOfMonth(d: Date): Date {
+  const date = new Date(d.getFullYear(), d.getMonth() + 1, 0);
+  date.setHours(0, 0, 0, 0);
+  return date;
+}
+
 function addDays(d: Date, days: number): Date {
   const next = new Date(d);
   next.setDate(next.getDate() + days);
@@ -46,6 +63,10 @@ function addDays(d: Date, days: number): Date {
 
 function formatTimeHHMM(d: Date): string {
   return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+}
+
+function formatDayLabel(d: Date): string {
+  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 }
 
 function addMinutes(d: Date, minutes: number): Date {
@@ -85,11 +106,17 @@ export default async function SchedulingPage({
 
   const weekStart = startOfWeekMonday(selectedDate);
   const weekEnd = addDays(weekStart, 6);
+  const monthStart = startOfMonth(selectedDate);
+  const monthEnd = endOfMonth(selectedDate);
+  const rangeStart = weekStart < monthStart ? monthStart : weekStart;
+  const rangeEnd = weekEnd > monthEnd ? monthEnd : weekEnd;
 
-  const selectedDateIso = toIsoDate(selectedDate);
-  const dateStart = new Date(selectedDate);
+  const rangeStartIso = toIsoDate(rangeStart);
+  const rangeDisplayShort = `${formatDayLabel(rangeStart)} - ${formatDayLabel(rangeEnd)}`;
+
+  const dateStart = new Date(rangeStart);
   dateStart.setHours(0, 0, 0, 0);
-  const dateEndExclusive = addDays(dateStart, 1);
+  const dateEndExclusive = addDays(rangeEnd, 1);
 
   const branchIdParam =
     typeof sp.branchId === "string" ? sp.branchId.trim() : "";
@@ -109,17 +136,60 @@ export default async function SchedulingPage({
     take: 500,
   });
 
+  // Only 3 branch codes are supported: KG / PI / PIK.
+  const idsByCode = new Map<string, string[]>();
+  const primaryByCode = new Map<
+    string,
+    { id: string; name: string; code: string | null }
+  >();
+  const score = (b: { id: string; name: string; code: string | null }) =>
+    (b.code ? 1 : 0) + (b.code && b.name === b.code ? 1 : 0);
+
+  for (const b of branches) {
+    const code = tryNormalizeBranchCode(b.code ?? b.name);
+    if (!code) continue;
+    if (!idsByCode.has(code)) idsByCode.set(code, []);
+    idsByCode.get(code)?.push(b.id);
+
+    const existing = primaryByCode.get(code);
+    if (!existing || score(b) > score(existing)) {
+      primaryByCode.set(code, b);
+    }
+  }
+
+  const effectiveBranchRow = effectiveBranchId
+    ? (branches.find((b) => b.id === effectiveBranchId) ?? null)
+    : null;
+  const effectiveBranchCode = effectiveBranchRow
+    ? tryNormalizeBranchCode(effectiveBranchRow.code ?? effectiveBranchRow.name)
+    : null;
+
+  const effectiveBranchIds = effectiveBranchCode
+    ? (idsByCode.get(effectiveBranchCode) ?? [])
+    : effectiveBranchId
+      ? [effectiveBranchId]
+      : [];
+
+  const effectiveBranchIdForUi = effectiveBranchCode
+    ? (primaryByCode.get(effectiveBranchCode)?.id ?? effectiveBranchId)
+    : effectiveBranchId;
+
+  const branchOptions = ["KG", "PI", "PIK"]
+    .map((code) => {
+      const b = primaryByCode.get(code);
+      return b ? { id: b.id, code } : null;
+    })
+    .filter((x): x is { id: string; code: string } => Boolean(x));
+
   const [trainers, members, trialReservations, memberReservations] =
     await Promise.all([
       prisma.employee.findMany({
         where: {
           status: "active",
           roleLabel: "Trainer",
-          ...(effectiveBranchId
-            ? { branchId: effectiveBranchId }
-            : scopedBranchId
-              ? { branchId: scopedBranchId }
-              : {}),
+          ...(effectiveBranchIds.length
+            ? { branchId: { in: effectiveBranchIds } }
+            : {}),
         },
         orderBy: [{ name: "asc" }],
         select: { id: true, name: true, branchId: true },
@@ -129,7 +199,9 @@ export default async function SchedulingPage({
         where: {
           status: "active",
           globalStatus: "memberActive",
-          ...(scopedBranchId ? { branchId: scopedBranchId } : {}),
+          ...(effectiveBranchIds.length
+            ? { branchId: { in: effectiveBranchIds } }
+            : {}),
         },
         orderBy: [{ fullName: "asc" }],
         select: { id: true, fullName: true, branchId: true },
@@ -138,7 +210,9 @@ export default async function SchedulingPage({
       prisma.trialReservation.findMany({
         where: {
           trialAt: { gte: dateStart, lt: dateEndExclusive },
-          ...(effectiveBranchId ? { branchId: effectiveBranchId } : {}),
+          ...(effectiveBranchIds.length
+            ? { branchId: { in: effectiveBranchIds } }
+            : {}),
           ...(effectiveTrainerId ? { trainerId: effectiveTrainerId } : {}),
         },
         orderBy: [{ trialAt: "asc" }, { createdAt: "desc" }],
@@ -150,8 +224,10 @@ export default async function SchedulingPage({
       }),
       prisma.memberReservation.findMany({
         where: {
-          date: selectedDate,
-          ...(effectiveBranchId ? { branchId: effectiveBranchId } : {}),
+          date: { gte: rangeStart, lte: rangeEnd },
+          ...(effectiveBranchIds.length
+            ? { branchId: { in: effectiveBranchIds } }
+            : {}),
           ...(effectiveTrainerId ? { trainerId: effectiveTrainerId } : {}),
         },
         orderBy: [{ startTime: "asc" }, { createdAt: "desc" }],
@@ -164,10 +240,21 @@ export default async function SchedulingPage({
       }),
     ]);
 
-  const days: ScheduleManagerDay[] = [{ date: selectedDateIso, slots: [] }];
+  const days: ScheduleManagerDay[] = [];
+  const dayByIso = new Map<string, ScheduleManagerDay>();
+  for (let d = new Date(rangeStart); d <= rangeEnd; d = addDays(d, 1)) {
+    const iso = toIsoDate(d);
+    const day: ScheduleManagerDay = { date: iso, slots: [] };
+    days.push(day);
+    dayByIso.set(iso, day);
+  }
 
   for (const tr of trialReservations) {
     if (!tr.trialAt) continue;
+
+    const slotDate = toIsoDate(tr.trialAt);
+    const targetDay = dayByIso.get(slotDate);
+    if (!targetDay) continue;
 
     const startTime = formatTimeHHMM(tr.trialAt);
     const endTime = formatTimeHHMM(addMinutes(tr.trialAt, 60));
@@ -188,27 +275,36 @@ export default async function SchedulingPage({
       recordType: "trial",
       branchId: tr.branchId ?? null,
       branchCode: tr.branch?.code ?? null,
-      branchLabel: tr.branch?.code ?? tr.branch?.name ?? "—",
+      branchLabel: tr.branch
+        ? (tr.branch.code ?? normalizeBranchCode(tr.branch.name))
+        : "—",
       trainerId: tr.trainerId ?? null,
       roomId: null,
       customerId: tr.customerId ?? null,
       whatsapp: tr.whatsapp ?? null,
       trialType: tr.trialType,
-      slotDate: selectedDateIso,
+      age: tr.age ?? null,
+      gender: tr.gender ?? null,
+      whyBooking: tr.whyBooking ?? null,
+      slotDate,
       startTime,
       endTime,
-      slotType: tr.trialType === "paid" ? "Trial Paid" : "Trial Free",
+      slotType: `${tr.whyBooking ? `${tr.whyBooking} · ` : ""}${tr.trialType === "paid" ? "Trial Paid" : "Trial Free"}`,
       slotStatus: tr.status,
       trainerName: tr.trainer?.name ?? null,
       notes: tr.notes ?? null,
       participants,
     };
 
-    days[0].slots.push(slot);
+    targetDay.slots.push(slot);
   }
 
   for (const mr of memberReservations) {
     if (!mr.startTime) continue;
+
+    const slotDate = toIsoDate(mr.date);
+    const targetDay = dayByIso.get(slotDate);
+    if (!targetDay) continue;
 
     const participants: BookingSlot["participants"] = [
       { id: mr.customer.id, role: "MEMBER", name: mr.customer.fullName },
@@ -226,13 +322,13 @@ export default async function SchedulingPage({
       recordType: "member",
       branchId: mr.branchId,
       branchCode: mr.branch.code ?? null,
-      branchLabel: mr.branch.code ?? mr.branch.name,
+      branchLabel: mr.branch.code ?? normalizeBranchCode(mr.branch.name),
       trainerId: mr.trainerId ?? null,
       roomId: null,
       customerId: mr.customerId,
       whatsapp: null,
       trialType: null,
-      slotDate: selectedDateIso,
+      slotDate,
       startTime: formatTimeHHMM(mr.startTime),
       endTime: mr.endTime ? formatTimeHHMM(mr.endTime) : null,
       slotType: "Member",
@@ -242,23 +338,36 @@ export default async function SchedulingPage({
       participants,
     };
 
-    days[0].slots.push(slot);
+    targetDay.slots.push(slot);
   }
 
-  days[0].slots.sort((a, b) => a.startTime.localeCompare(b.startTime));
+  for (const day of days) {
+    day.slots.sort((a, b) => a.startTime.localeCompare(b.startTime));
+  }
 
   const weekLabel = formatWeekRangeLabel(
     locale,
-    new Date(`${toIsoDate(weekStart)}T00:00:00`),
-    new Date(`${toIsoDate(weekEnd)}T00:00:00`),
+    new Date(`${toIsoDate(rangeStart)}T00:00:00`),
+    new Date(`${toIsoDate(rangeEnd)}T00:00:00`),
   );
 
-  const prevDate = addDays(selectedDate, -7);
-  const nextDate = addDays(selectedDate, 7);
+  const prevAnchor = addDays(rangeStart, -1);
+  const nextAnchor = addDays(rangeEnd, 1);
 
-  const baseParams = `${effectiveBranchId ? `&branchId=${encodeURIComponent(effectiveBranchId)}` : ""}${effectiveTrainerId ? `&trainerId=${encodeURIComponent(effectiveTrainerId)}` : ""}`;
-  const prevHref = `/scheduling?date=${encodeURIComponent(toIsoDate(prevDate))}${baseParams}`;
-  const nextHref = `/scheduling?date=${encodeURIComponent(toIsoDate(nextDate))}${baseParams}`;
+  const prevWeekStart = startOfWeekMonday(prevAnchor);
+  const prevMonthStart = startOfMonth(prevAnchor);
+  const prevRangeStart =
+    prevWeekStart < prevMonthStart ? prevMonthStart : prevWeekStart;
+
+  const nextWeekStart = startOfWeekMonday(nextAnchor);
+  const nextMonthStart = startOfMonth(nextAnchor);
+  const nextRangeStart =
+    nextWeekStart < nextMonthStart ? nextMonthStart : nextWeekStart;
+
+  const baseParams = `${effectiveBranchIdForUi ? `&branchId=${encodeURIComponent(effectiveBranchIdForUi)}` : ""}${effectiveTrainerId ? `&trainerId=${encodeURIComponent(effectiveTrainerId)}` : ""}`;
+  const prevHref = `/scheduling?date=${encodeURIComponent(toIsoDate(prevRangeStart))}${baseParams}`;
+  const nextHref = `/scheduling?date=${encodeURIComponent(toIsoDate(nextRangeStart))}${baseParams}`;
+  const addHref = `/scheduling?date=${encodeURIComponent(rangeStartIso)}${baseParams}&create=1`;
 
   return (
     <div>
@@ -269,83 +378,77 @@ export default async function SchedulingPage({
 
       <div className="soft-panel mb-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
-          <form action="/scheduling" className="flex flex-wrap items-end gap-3">
-            <label className="block">
-              <span className="text-xs text-slate-600">Date</span>
-              <input
-                name="date"
-                type="date"
-                defaultValue={selectedDateIso}
-                className="soft-input mt-1"
-              />
-            </label>
-
-            <label className="block">
-              <span className="text-xs text-slate-600">Branch</span>
-              <select
-                name="branchId"
-                defaultValue={effectiveBranchId ?? ""}
-                disabled={Boolean(scopedBranchId)}
-                className="soft-select mt-1"
+          <div className="flex flex-wrap items-end gap-3">
+            <div className="flex flex-col">
+              <a
+                href={prevHref}
+                className="soft-button-compact w-8 text-center"
+                aria-label="Previous"
               >
-                <option value="">All</option>
-                {branches.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {(b.code ? `${b.code} — ` : "") + b.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+                &lt;
+              </a>
+            </div>
 
-            <label className="block">
-              <span className="text-xs text-slate-600">Trainer</span>
-              <select
-                name="trainerId"
-                defaultValue={effectiveTrainerId ?? ""}
-                className="soft-select mt-1"
+            <div className="flex flex-col">
+              <a
+                href={nextHref}
+                className="soft-button-compact w-8 text-center"
+                aria-label="Next"
               >
-                <option value="">All</option>
-                {trainers.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+                &gt;
+              </a>
+            </div>
 
-            <button
-              type="submit"
-              className="soft-button"
-            >
-              Refresh
-            </button>
-          </form>
+            <SchedulingFiltersClient
+              selectedDateIso={toIsoDate(selectedDate)}
+              rangeDisplayShort={rangeDisplayShort}
+              branchId={effectiveBranchIdForUi ?? ""}
+              trainerId={effectiveTrainerId ?? ""}
+              scopedBranchId={scopedBranchId}
+              branchOptions={branchOptions}
+              trainerOptions={trainers.map((t) => ({
+                id: t.id,
+                name: t.name,
+              }))}
+            />
+          </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-col items-end">
             <a
-              href={prevHref}
-              className="soft-button"
+              href={addHref}
+              className="btn-primary flex items-center gap-1 text-xs"
             >
-              Prev
-            </a>
-            <a
-              href={nextHref}
-              className="soft-button"
-            >
-              Next
+              <svg
+                className="h-4 w-4"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M12 4v16m8-8H4"
+                />
+              </svg>
+              Add
             </a>
           </div>
         </div>
       </div>
 
-      <ScheduleGridView
-        days={days}
-        branches={branches}
-        trainers={trainers}
-        members={members}
-        lockedBranchId={scopedBranchId}
-        canEditStatus={canEditStatus}
-      />
+      <div id="schedule-grid">
+        <ScheduleGridView
+          days={days}
+          branches={branches}
+          trainers={trainers}
+          members={members}
+          lockedBranchId={scopedBranchId}
+          canEditStatus={canEditStatus}
+          defaultBranchId={effectiveBranchIdForUi}
+          defaultTrainerId={effectiveTrainerId}
+        />
+      </div>
     </div>
   );
 }

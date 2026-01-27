@@ -100,7 +100,7 @@ export async function updateCustomerCounselingAction(
   formData: FormData,
 ) {
   const role = await requireRole();
-    const scopedBranchId = role === "cs" ? await requireBranchId() : null;
+  const scopedBranchId = role === "cs" ? await requireBranchId() : null;
 
   const fullName = String(formData.get("fullName") ?? "").trim();
   const phone = String(formData.get("phone") ?? "").trim() || null;

@@ -84,7 +84,8 @@ export default async function MembershipsPage({
                 <option value="">—</option>
                 {branches.map((b) => (
                   <option key={b.id} value={b.id}>
-                    {b.name}{b.code ? ` (${b.code})` : ""}
+                    {b.name}
+                    {b.code ? ` (${b.code})` : ""}
                   </option>
                 ))}
               </select>
@@ -106,10 +107,7 @@ export default async function MembershipsPage({
 
             <label className="block md:col-span-2">
               <span className="text-sm font-medium">Notes</span>
-              <input
-                name="notes"
-                className="soft-input mt-2 w-full"
-              />
+              <input name="notes" className="soft-input mt-2 w-full" />
             </label>
 
             <div className="md:col-span-5" />
@@ -126,7 +124,7 @@ export default async function MembershipsPage({
         <div className="soft-table-wrap mt-5">
           <table className="w-full border-separate border-spacing-0">
             <thead>
-              <tr className="soft-thead text-left text-xs font-semibold uppercase tracking-wide">
+              <tr className="soft-thead text-left text-xs font-semibold tracking-wide uppercase">
                 <th className="soft-th">Member</th>
                 <th className="soft-th">Branch</th>
                 <th className="soft-th">Started</th>
@@ -138,7 +136,10 @@ export default async function MembershipsPage({
             <tbody>
               {memberships.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="soft-td py-6 text-sm text-slate-600">
+                  <td
+                    colSpan={6}
+                    className="soft-td py-6 text-sm text-slate-600"
+                  >
                     No memberships.
                   </td>
                 </tr>
@@ -160,11 +161,11 @@ export default async function MembershipsPage({
                       {new Date(m.startedAt).toLocaleDateString()}
                     </td>
                     <td className="soft-td text-slate-700">
-                      {m.endedAt ? new Date(m.endedAt).toLocaleDateString() : "—"}
+                      {m.endedAt
+                        ? new Date(m.endedAt).toLocaleDateString()
+                        : "—"}
                     </td>
-                    <td className="soft-td text-slate-700">
-                      {m.status}
-                    </td>
+                    <td className="soft-td text-slate-700">{m.status}</td>
                     <td className="soft-td">
                       {canEdit ? (
                         <form
@@ -184,7 +185,11 @@ export default async function MembershipsPage({
                           <input
                             name="endedAt"
                             type="date"
-                            defaultValue={m.endedAt ? new Date(m.endedAt).toISOString().slice(0, 10) : ""}
+                            defaultValue={
+                              m.endedAt
+                                ? new Date(m.endedAt).toISOString().slice(0, 10)
+                                : ""
+                            }
                             className="soft-input-compact w-[140px]"
                           />
                           <input
@@ -193,10 +198,7 @@ export default async function MembershipsPage({
                             placeholder="Notes"
                             className="soft-input-compact w-[180px]"
                           />
-                          <button
-                            type="submit"
-                            className="soft-button-compact"
-                          >
+                          <button type="submit" className="soft-button-compact">
                             Save
                           </button>
                         </form>

@@ -18,10 +18,15 @@ export default async function SalesPage({
   const scopedBranchId = role === "cs" && branchId ? branchId : null;
 
   const sp = searchParams ? await searchParams : {};
-  const add = typeof sp.add === "string" && ["1", "true", "yes"].includes(sp.add.toLowerCase());
-  const mode = typeof sp.mode === "string" && sp.mode === "renewal" ? "renewal" : "new";
+  const add =
+    typeof sp.add === "string" &&
+    ["1", "true", "yes"].includes(sp.add.toLowerCase());
+  const mode =
+    typeof sp.mode === "string" && sp.mode === "renewal" ? "renewal" : "new";
   const error = typeof sp.error === "string" ? sp.error : null;
   const q = typeof sp.q === "string" ? sp.q.trim() : "";
+  const preselectCustomerId =
+    typeof sp.customerId === "string" ? sp.customerId.trim() : "";
 
   const sales = await prisma.sale.findMany({
     where: {
@@ -49,18 +54,21 @@ export default async function SalesPage({
     take: 100,
     include: {
       customer: { select: { fullName: true } },
-      branch: { select: { name: true } },
+      branch: { select: { name: true, code: true } },
       package: { select: { name: true } },
       invoice: { select: { number: true } },
     },
   });
 
-  const [branches, packages, customers, promos] = add
+  const [branches, packages, customers, promos, trialCustomers] = add
     ? await Promise.all([
         prisma.branch.findMany({
-          where: { status: "active", ...(scopedBranchId ? { id: scopedBranchId } : {}) },
+          where: {
+            status: "active",
+            ...(scopedBranchId ? { id: scopedBranchId } : {}),
+          },
           orderBy: { name: "asc" },
-          select: { id: true, name: true },
+          select: { id: true, name: true, code: true },
           take: 200,
         }),
         prisma.package.findMany({
@@ -73,6 +81,7 @@ export default async function SalesPage({
           where: {
             status: "active",
             ...(scopedBranchId ? { branchId: scopedBranchId } : {}),
+            globalStatus: { in: ["memberActive", "memberInactive"] },
           },
           orderBy: { createdAt: "desc" },
           select: { id: true, fullName: true },
@@ -84,8 +93,18 @@ export default async function SalesPage({
           select: { id: true, name: true, type: true, value: true },
           take: 200,
         }),
+        prisma.customer.findMany({
+          where: {
+            status: "active",
+            ...(scopedBranchId ? { branchId: scopedBranchId } : {}),
+            trialReservations: { some: {} },
+          },
+          orderBy: { updatedAt: "desc" },
+          select: { id: true, fullName: true, globalStatus: true },
+          take: 300,
+        }),
       ])
-    : [[], [], [], []];
+    : [[], [], [], [], []];
 
   const today = isoDateToInput(new Date());
   const canCreate = role === "admin" || role === "cs";
@@ -104,15 +123,21 @@ export default async function SalesPage({
         </div>
       ) : null}
 
-      <div className="mb-4 soft-panel">
+      <div className="soft-panel mb-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap gap-2">
             {add ? (
-              <Link href={`/sales${q ? `?q=${encodeURIComponent(q)}` : ""}`} className="soft-button">
+              <Link
+                href={`/sales${q ? `?q=${encodeURIComponent(q)}` : ""}`}
+                className="soft-button"
+              >
                 {t(locale, "common.cancel")}
               </Link>
             ) : (
-              <Link href={`/sales?add=1&mode=new${qParam}`} className="btn-primary-compact">
+              <Link
+                href={`/sales?add=1&mode=new${qParam}`}
+                className="btn-primary-compact"
+              >
                 {t(locale, "sales.new")}
               </Link>
             )}
@@ -139,16 +164,18 @@ export default async function SalesPage({
       </div>
 
       {add ? (
-        <div className="mb-4 soft-panel-muted">
+        <div className="soft-panel-muted mb-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="text-sm font-medium text-slate-900">{t(locale, "sales.new")}</div>
+            <div className="text-sm font-medium text-slate-900">
+              {t(locale, "sales.new")}
+            </div>
 
             <div className="flex gap-2">
               <Link
                 href={`/sales?add=1&mode=new${qParam}`}
                 className={`soft-button ${
                   mode === "new"
-                    ? "bg-blue-950 text-white border-blue-950 hover:bg-blue-900"
+                    ? "border-blue-950 bg-blue-950 text-white hover:bg-blue-900"
                     : ""
                 }`}
               >
@@ -158,7 +185,7 @@ export default async function SalesPage({
                 href={`/sales?add=1&mode=renewal${qParam}`}
                 className={`soft-button ${
                   mode === "renewal"
-                    ? "bg-blue-950 text-white border-blue-950 hover:bg-blue-900"
+                    ? "border-blue-950 bg-blue-950 text-white hover:bg-blue-900"
                     : ""
                 }`}
               >
@@ -167,12 +194,18 @@ export default async function SalesPage({
             </div>
           </div>
 
-          {branches.length === 0 || packages.length === 0 || (mode === "renewal" && customers.length === 0) ? (
+          {branches.length === 0 ||
+          packages.length === 0 ||
+          (mode === "renewal" && customers.length === 0) ? (
             <div className="mt-4 text-sm text-slate-700">
-              <div className="font-medium text-slate-900">Missing prerequisites</div>
+              <div className="font-medium text-slate-900">
+                Missing prerequisites
+              </div>
               <p className="mt-2 text-sm text-slate-600">
                 Sales require at least one Branch and Package.
-                {mode === "renewal" ? " Renewal also requires at least one Member." : ""}
+                {mode === "renewal"
+                  ? " Renewal also requires at least one Member."
+                  : ""}
               </p>
               <div className="mt-4 flex flex-wrap gap-2">
                 {role && isAllowed("/settings/branches", role) ? (
@@ -227,17 +260,46 @@ export default async function SalesPage({
                     </select>
                   </label>
                 ) : (
-                  <label className="block">
-                    <span className="text-sm font-medium">New Member Name *</span>
-                    <input
-                      name="customerName"
-                      type="text"
-                      required
-                      placeholder="Type name"
-                      className="soft-input mt-2 w-full"
-                      disabled={!canCreate}
-                    />
-                  </label>
+                  <div className="grid gap-4">
+                    <label className="block">
+                      <span className="text-sm font-medium">
+                        Trial Customer (optional)
+                      </span>
+                      <select
+                        name="customerId"
+                        className="soft-select mt-2 w-full"
+                        defaultValue={preselectCustomerId || ""}
+                        disabled={!canCreate}
+                      >
+                        <option value="">—</option>
+                        {trialCustomers.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.fullName}
+                            {c.globalStatus === "trialFree" ||
+                            c.globalStatus === "trialPaid"
+                              ? ""
+                              : ` (${c.globalStatus})`}
+                          </option>
+                        ))}
+                      </select>
+                      <div className="mt-1 text-xs text-slate-600">
+                        If the person already did a trial, pick them here.
+                      </div>
+                    </label>
+
+                    <label className="block">
+                      <span className="text-sm font-medium">
+                        New Member Name
+                      </span>
+                      <input
+                        name="customerName"
+                        type="text"
+                        placeholder="If not in list, type name"
+                        className="soft-input mt-2 w-full"
+                        disabled={!canCreate}
+                      />
+                    </label>
+                  </div>
                 )}
 
                 <label className="block">
@@ -355,8 +417,8 @@ export default async function SalesPage({
                   disabled={!canCreate}
                   className={`soft-button px-4 py-2 text-sm font-medium ${
                     canCreate
-                      ? "bg-blue-950 text-white border-blue-950 hover:bg-blue-900"
-                      : "bg-slate-200 text-slate-500 border-slate-200"
+                      ? "border-blue-950 bg-blue-950 text-white hover:bg-blue-900"
+                      : "border-slate-200 bg-slate-200 text-slate-500"
                   }`}
                 >
                   Create Sale
@@ -368,9 +430,11 @@ export default async function SalesPage({
       ) : null}
 
       <div className="soft-panel">
-        <div className="mt-1 text-sm font-medium text-slate-900">{t(locale, "sales.list")}</div>
+        <div className="mt-1 text-sm font-medium text-slate-900">
+          {t(locale, "sales.list")}
+        </div>
 
-        <div className="mt-4 soft-table-wrap">
+        <div className="soft-table-wrap mt-4">
           <table className="w-full border-separate border-spacing-0">
             <thead className="soft-thead">
               <tr>
@@ -397,9 +461,13 @@ export default async function SalesPage({
                         {s.invoice?.number ?? "—"}
                       </Link>
                     </td>
-                    <td className="soft-td">{new Date(s.date).toLocaleDateString()}</td>
+                    <td className="soft-td">
+                      {new Date(s.date).toLocaleDateString()}
+                    </td>
                     <td className="soft-td">{s.customer.fullName}</td>
-                    <td className="soft-td">{s.branch.name}</td>
+                    <td className="soft-td">
+                      {s.branch.code ?? s.branch.name}
+                    </td>
                     <td className="soft-td">{s.package.name}</td>
                     <td className="soft-td">{s.finalPrice.toLocaleString()}</td>
                   </tr>

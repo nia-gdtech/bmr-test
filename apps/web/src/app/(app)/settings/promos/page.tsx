@@ -77,7 +77,9 @@ export default async function PromoSettingsPage({
           </label>
 
           <label className="block">
-            <span className="text-sm font-medium text-slate-800">Valid From</span>
+            <span className="text-sm font-medium text-slate-800">
+              Valid From
+            </span>
             <input
               name="validFrom"
               type="date"
@@ -113,7 +115,7 @@ export default async function PromoSettingsPage({
           </button>
         </form>
 
-        <div className="mt-5 soft-table-wrap">
+        <div className="soft-table-wrap mt-5">
           <table className="w-full border-separate border-spacing-0">
             <thead className="soft-thead">
               <tr>
@@ -137,16 +139,16 @@ export default async function PromoSettingsPage({
                     <td className="soft-td font-medium text-slate-900">
                       {p.name}
                     </td>
+                    <td className="soft-td">{p.type}</td>
+                    <td className="soft-td">{p.value}</td>
                     <td className="soft-td">
-                      {p.type}
-                    </td>
-                    <td className="soft-td">
-                      {p.value}
-                    </td>
-                    <td className="soft-td">
-                      {(p.validFrom ? new Date(p.validFrom).toLocaleDateString() : "—")}
+                      {p.validFrom
+                        ? new Date(p.validFrom).toLocaleDateString()
+                        : "—"}
                       {" – "}
-                      {(p.validTo ? new Date(p.validTo).toLocaleDateString() : "—")}
+                      {p.validTo
+                        ? new Date(p.validTo).toLocaleDateString()
+                        : "—"}
                     </td>
                     <td className="soft-td">
                       <form
@@ -161,10 +163,7 @@ export default async function PromoSettingsPage({
                           <option value="active">Active</option>
                           <option value="inactive">Inactive</option>
                         </select>
-                        <button
-                          type="submit"
-                          className="soft-button-compact"
-                        >
+                        <button type="submit" className="soft-button-compact">
                           Save
                         </button>
                       </form>

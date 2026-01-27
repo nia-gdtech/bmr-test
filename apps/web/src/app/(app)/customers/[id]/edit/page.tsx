@@ -39,10 +39,7 @@ export default async function EditCustomerCounselingPage({
     return (
       <div>
         <PageTitle title="Edit Member" description="Not found." />
-        <Link
-          href="/customers"
-          className="soft-button"
-        >
+        <Link href="/customers" className="soft-button">
           Back to Members
         </Link>
       </div>
@@ -107,7 +104,8 @@ export default async function EditCustomerCounselingPage({
               <option value="">—</option>
               {branches.map((b) => (
                 <option key={b.id} value={b.id}>
-                  {b.name}{b.code ? ` (${b.code})` : ""}
+                  {b.name}
+                  {b.code ? ` (${b.code})` : ""}
                 </option>
               ))}
             </select>
@@ -324,10 +322,7 @@ export default async function EditCustomerCounselingPage({
           <button type="submit" className="btn-primary">
             Save Changes
           </button>
-          <Link
-            href={`/customers/${id}`}
-            className="soft-button"
-          >
+          <Link href={`/customers/${id}`} className="soft-button">
             Cancel
           </Link>
         </div>
