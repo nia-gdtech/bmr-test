@@ -482,6 +482,11 @@ export default async function SchedulingPage({
                 id: t.id,
                 name: t.name,
               }))}
+              labels={{
+                branch: t(locale, "table.branch"),
+                trainer: t(locale, "table.trainer"),
+                all: t(locale, "common.all"),
+              }}
             />
           </div>
 

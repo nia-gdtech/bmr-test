@@ -159,6 +159,7 @@ function CreateReservationModal({
   const [branchId, setBranchId] = useState(() => draft.branchId);
   const [trainerId, setTrainerId] = useState(() => draft.trainerId);
   const [startTime, setStartTime] = useState(() => draft.startTime);
+  const [endTime, setEndTime] = useState(() => draft.endTime);
   const [bookingDate, setBookingDate] = useState(() => draft.date);
 
   const [trialType, setTrialType] = useState<"free" | "paid">("free");
@@ -181,13 +182,24 @@ function CreateReservationModal({
     return list.length > 0 ? list : members;
   }, [members, branchId]);
 
-  // Going forward, 1 session is fixed to 60 minutes.
-  const endTime = useMemo(() => addMinutesToHHMM(startTime, 60), [startTime]);
-
   const startTimeOptions = useMemo(() => {
-    // Ensure endTime stays within operating hours (slot index + 2).
-    return TIME_SLOTS.slice(0, Math.max(0, TIME_SLOTS.length - 2));
+    // Ensure endTime can always be after startTime.
+    return TIME_SLOTS.slice(0, Math.max(0, TIME_SLOTS.length - 1));
   }, []);
+
+  const endTimeOptions = useMemo(() => {
+    const startIndex = TIME_SLOTS.indexOf(startTime);
+    return startIndex >= 0 ? TIME_SLOTS.slice(startIndex + 1) : [];
+  }, [startTime]);
+
+  // Keep endTime valid when startTime changes.
+  const effectiveEndTime = useMemo(() => {
+    if (endTimeOptions.length === 0) return addMinutesToHHMM(startTime, 30);
+    if (endTimeOptions.includes(endTime)) return endTime;
+    const defaultEnd60 = addMinutesToHHMM(startTime, 60);
+    if (endTimeOptions.includes(defaultEnd60)) return defaultEnd60;
+    return endTimeOptions[0] ?? addMinutesToHHMM(startTime, 30);
+  }, [endTime, endTimeOptions, startTime]);
 
   const branchSelectOptions = useMemo(() => {
     const preferredByCode = new Map<string, (typeof branches)[number]>();
@@ -256,7 +268,7 @@ function CreateReservationModal({
           <input type="hidden" name="trainerId" value={trainerId} />
           <input type="hidden" name="date" value={draft.date} />
           <input type="hidden" name="startTime" value={startTime} />
-          <input type="hidden" name="endTime" value={endTime} />
+          <input type="hidden" name="endTime" value={effectiveEndTime} />
           <input type="hidden" name="trialDate" value={draft.date} />
           <input type="hidden" name="trialTime" value={startTime} />
 
@@ -275,7 +287,14 @@ function CreateReservationModal({
               </div>
               <select
                 value={startTime}
-                onChange={(e) => setStartTime(e.target.value)}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setStartTime(next);
+                  // Reset endTime if it no longer fits.
+                  if (!TIME_SLOTS.includes(effectiveEndTime)) {
+                    setEndTime(addMinutesToHHMM(next, 60));
+                  }
+                }}
                 className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
               >
                 {startTimeOptions.map((t) => (
@@ -286,14 +305,22 @@ function CreateReservationModal({
               </select>
             </label>
 
-            <div>
+            <label className="block">
               <div className="text-xs font-semibold text-slate-500 uppercase">
                 End Time
               </div>
-              <div className="mt-1 rounded border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">
-                {endTime}
-              </div>
-            </div>
+              <select
+                value={effectiveEndTime}
+                onChange={(e) => setEndTime(e.target.value)}
+                className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+              >
+                {endTimeOptions.map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
+                ))}
+              </select>
+            </label>
           </div>
 
           <div className="flex items-center gap-2 rounded border border-slate-200 bg-slate-50 px-3 py-2">
@@ -836,6 +863,9 @@ function EditReservationModal({
   const [trainerId, setTrainerId] = useState(slot.trainerId ?? "");
   const [date, setDate] = useState(slot.slotDate);
   const [startTime, setStartTime] = useState(slot.startTime);
+  const [endTime, setEndTime] = useState(() =>
+    slot.endTime && slot.endTime.trim() ? slot.endTime : addMinutesToHHMM(slot.startTime, 60),
+  );
   const [notes, setNotes] = useState(slot.notes ?? "");
 
   const [trialType, setTrialType] = useState<"free" | "paid">(
@@ -869,9 +899,23 @@ function EditReservationModal({
   }, [members, branchId]);
 
   const startTimeOptions = useMemo(() => {
-    const base = TIME_SLOTS.slice(0, Math.max(0, TIME_SLOTS.length - 2));
+    const base = TIME_SLOTS.slice(0, Math.max(0, TIME_SLOTS.length - 1));
     return base.includes(startTime) ? base : [startTime, ...base];
   }, [startTime]);
+
+  const endTimeOptions = useMemo(() => {
+    const startIndex = TIME_SLOTS.indexOf(startTime);
+    const base = startIndex >= 0 ? TIME_SLOTS.slice(startIndex + 1) : [];
+    return base.includes(endTime) ? base : endTime ? [endTime, ...base] : base;
+  }, [endTime, startTime]);
+
+  const effectiveEndTime = useMemo(() => {
+    if (slot.recordType !== "member") return addMinutesToHHMM(startTime, 60);
+    if (endTimeOptions.includes(endTime)) return endTime;
+    const defaultEnd60 = addMinutesToHHMM(startTime, 60);
+    if (endTimeOptions.includes(defaultEnd60)) return defaultEnd60;
+    return endTimeOptions[0] ?? addMinutesToHHMM(startTime, 30);
+  }, [endTime, endTimeOptions, slot.recordType, startTime]);
 
   const branchSelectOptions = useMemo(() => {
     const preferredByCode = new Map<string, (typeof branches)[number]>();
@@ -938,6 +982,9 @@ function EditReservationModal({
         >
           <input type="hidden" name="branchId" value={branchId} />
           <input type="hidden" name="trainerId" value={trainerId} />
+          {slot.recordType === "member" ? (
+            <input type="hidden" name="endTime" value={effectiveEndTime} />
+          ) : null}
 
           <div className="grid grid-cols-3 gap-3">
             <label className="block">
@@ -969,6 +1016,27 @@ function EditReservationModal({
                 ))}
               </select>
             </label>
+
+            {slot.recordType === "member" ? (
+              <label className="block">
+                <div className="text-xs font-semibold text-slate-500 uppercase">
+                  End Time
+                </div>
+                <select
+                  value={effectiveEndTime}
+                  onChange={(e) => setEndTime(e.target.value)}
+                  className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+                >
+                  {endTimeOptions.map((t) => (
+                    <option key={t} value={t}>
+                      {t}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : (
+              <div />
+            )}
             <div>
               <div className="text-xs font-semibold text-slate-500 uppercase">
                 Type
@@ -1475,16 +1543,16 @@ export function ScheduleGridView({
         Click an empty cell to add.
       </div>
       <div className="overflow-x-auto rounded border border-slate-200 bg-white">
-        <table className="w-full border-collapse text-xs">
+        <table className="w-full table-fixed border-collapse text-[11px]">
           <thead>
             <tr className="bg-slate-100">
-              <th className="sticky left-0 z-10 min-w-[180px] border-r border-b border-slate-200 bg-slate-100 px-2 py-2 text-left font-semibold text-slate-600">
+              <th className="sticky left-0 z-10 w-[140px] min-w-[140px] border-r border-b border-slate-200 bg-slate-100 px-2 py-1.5 text-left font-semibold text-slate-600">
                 Trainer
               </th>
               {TIME_SLOTS.map((time) => (
                 <th
                   key={time}
-                  className="min-w-[80px] border-r border-b border-slate-200 px-1 py-2 text-center font-medium text-slate-500"
+                  className="w-[48px] min-w-[48px] border-r border-b border-slate-200 px-0.5 py-1.5 text-center font-medium text-slate-500"
                 >
                   {time}
                 </th>
@@ -1540,7 +1608,7 @@ export function ScheduleGridView({
                           rowIndex % 2 === 0 ? "bg-white" : "bg-slate-50/50"
                         }
                       >
-                        <td className="sticky left-0 z-10 border-r border-b border-slate-200 bg-inherit px-2 py-1.5">
+                        <td className="sticky left-0 z-10 border-r border-b border-slate-200 bg-inherit px-2 py-1">
                           <div className="flex items-center justify-between gap-2">
                             <span
                               className="truncate font-medium text-slate-700"

@@ -1,10 +1,12 @@
 import { PageTitle } from "@/components/PageTitle";
+import { BranchPill } from "@/components/BranchPill";
 import { prisma } from "@/lib/db";
 import { getRole } from "@/lib/auth";
 import { recomputeCustomerGlobalStatus } from "@/lib/customerStatus";
 import Link from "next/link";
 import { deleteCustomerAction } from "./actions";
 import { DeleteCustomerButton } from "./_components/DeleteCustomerButton";
+import { getLocale, t } from "@/lib/i18n";
 
 function fmtTime(d: Date | null | undefined): string {
   if (!d) return "—";
@@ -17,6 +19,7 @@ export default async function CustomerDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+  const locale = await getLocale();
 
   // Keep the stored globalStatus in sync with tickets/expiry.
   await recomputeCustomerGlobalStatus(prisma, id);
@@ -118,10 +121,10 @@ export default async function CustomerDetailPage({
             <table className="w-full border-separate border-spacing-0">
               <thead>
                 <tr className="soft-thead text-left text-xs font-semibold tracking-wide uppercase">
-                  <th className="soft-th">Package</th>
-                  <th className="soft-th">Remaining</th>
-                  <th className="soft-th">Expires</th>
-                  <th className="soft-th">Status</th>
+                  <th className="soft-th">{t(locale, "table.package")}</th>
+                  <th className="soft-th">{t(locale, "table.sessionsLeft")}</th>
+                  <th className="soft-th">{t(locale, "table.expires")}</th>
+                  <th className="soft-th">{t(locale, "common.status")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -214,14 +217,14 @@ export default async function CustomerDetailPage({
             <table className="w-full border-separate border-spacing-0">
               <thead>
                 <tr className="soft-thead text-left text-xs font-semibold tracking-wide uppercase">
-                  <th className="soft-th">Date (In)</th>
-                  <th className="soft-th">Trial Date</th>
-                  <th className="soft-th">Time</th>
-                  <th className="soft-th">Trainer</th>
-                  <th className="soft-th">Location</th>
-                  <th className="soft-th">Trial</th>
+                  <th className="soft-th">{t(locale, "table.date")}</th>
+                  <th className="soft-th">{t(locale, "table.trial")}</th>
+                  <th className="soft-th">{t(locale, "table.time")}</th>
+                  <th className="soft-th">{t(locale, "table.trainer")}</th>
+                  <th className="soft-th">{t(locale, "table.location")}</th>
+                  <th className="soft-th">{t(locale, "common.notes")}</th>
                   <th className="soft-th">F/P</th>
-                  <th className="soft-th">Status</th>
+                  <th className="soft-th">{t(locale, "common.status")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -236,7 +239,14 @@ export default async function CustomerDetailPage({
                     <td className="soft-td">{tr.trialAt ? fmtTime(tr.trialAt) : "—"}</td>
                     <td className="soft-td">{tr.trainer?.name ?? "—"}</td>
                     <td className="soft-td">
-                      {tr.branch ? (tr.branch.code ?? tr.branch.name) : "—"}
+                      {tr.branch ? (
+                        <BranchPill
+                          code={tr.branch.code ?? tr.branch.name}
+                          name={tr.branch.name}
+                        />
+                      ) : (
+                        "—"
+                      )}
                     </td>
                     <td className="soft-td">{tr.whyBooking ?? "—"}</td>
                     <td className="soft-td">{tr.trialType}</td>
@@ -261,13 +271,13 @@ export default async function CustomerDetailPage({
             <table className="w-full border-separate border-spacing-0">
               <thead>
                 <tr className="soft-thead text-left text-xs font-semibold tracking-wide uppercase">
-                  <th className="soft-th">Date</th>
-                  <th className="soft-th">Start</th>
-                  <th className="soft-th">End</th>
-                  <th className="soft-th">Trainer</th>
-                  <th className="soft-th">Location</th>
-                  <th className="soft-th">Status</th>
-                  <th className="soft-th">Notes</th>
+                  <th className="soft-th">{t(locale, "table.date")}</th>
+                  <th className="soft-th">{t(locale, "table.start")}</th>
+                  <th className="soft-th">{t(locale, "table.end")}</th>
+                  <th className="soft-th">{t(locale, "table.trainer")}</th>
+                  <th className="soft-th">{t(locale, "table.location")}</th>
+                  <th className="soft-th">{t(locale, "common.status")}</th>
+                  <th className="soft-th">{t(locale, "common.notes")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -280,7 +290,14 @@ export default async function CustomerDetailPage({
                     <td className="soft-td">{mr.endTime ? fmtTime(mr.endTime) : "—"}</td>
                     <td className="soft-td">{mr.trainer?.name ?? "—"}</td>
                     <td className="soft-td">
-                      {mr.branch ? (mr.branch.code ?? mr.branch.name) : "—"}
+                      {mr.branch ? (
+                        <BranchPill
+                          code={mr.branch.code ?? mr.branch.name}
+                          name={mr.branch.name}
+                        />
+                      ) : (
+                        "—"
+                      )}
                     </td>
                     <td className="soft-td">{mr.status}</td>
                     <td className="soft-td">{mr.notes ?? ""}</td>

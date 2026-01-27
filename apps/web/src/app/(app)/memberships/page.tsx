@@ -1,4 +1,5 @@
 import { PageTitle } from "@/components/PageTitle";
+import { BranchPill } from "@/components/BranchPill";
 import { prisma } from "@/lib/db";
 import Link from "next/link";
 import { createMembershipAction, updateMembershipAction } from "./actions";
@@ -125,12 +126,12 @@ export default async function MembershipsPage({
           <table className="w-full border-separate border-spacing-0">
             <thead>
               <tr className="soft-thead text-left text-xs font-semibold tracking-wide uppercase">
-                <th className="soft-th">Member</th>
-                <th className="soft-th">Branch</th>
-                <th className="soft-th">Started</th>
-                <th className="soft-th">Ended</th>
-                <th className="soft-th">Status</th>
-                <th className="soft-th">Actions</th>
+                <th className="soft-th">{t(locale, "table.member")}</th>
+                <th className="soft-th">{t(locale, "table.branch")}</th>
+                <th className="soft-th">{t(locale, "table.started")}</th>
+                <th className="soft-th">{t(locale, "table.ended")}</th>
+                <th className="soft-th">{t(locale, "common.status")}</th>
+                <th className="soft-th">{t(locale, "table.actions")}</th>
               </tr>
             </thead>
             <tbody>
@@ -155,7 +156,11 @@ export default async function MembershipsPage({
                       </Link>
                     </td>
                     <td className="soft-td text-slate-700">
-                      {m.branch?.name ?? "—"}
+                      {m.branch ? (
+                        <BranchPill code={m.branch.code} name={m.branch.name} />
+                      ) : (
+                        "—"
+                      )}
                     </td>
                     <td className="soft-td text-slate-700">
                       {new Date(m.startedAt).toLocaleDateString()}

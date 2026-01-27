@@ -1,4 +1,6 @@
 import { PageTitle } from "@/components/PageTitle";
+import { AutoRefreshQueryForm } from "@/components/AutoRefreshQueryForm";
+import { BranchPill } from "@/components/BranchPill";
 import { prisma } from "@/lib/db";
 import Link from "next/link";
 import {
@@ -185,10 +187,10 @@ export default async function TrialReservationsPage({
         </form>
 
         <div className="mt-5 flex items-center justify-between gap-3">
-          <form
+          <AutoRefreshQueryForm
             className="flex w-full gap-2"
             action="/trial-reservations"
-            method="get"
+            debounceMs={300}
           >
             <input
               name="q"
@@ -196,23 +198,20 @@ export default async function TrialReservationsPage({
               placeholder="Search name or WhatsApp"
               className="soft-input w-full"
             />
-            <button type="submit" className="soft-button px-4">
-              {t(locale, "common.search")}
-            </button>
-          </form>
+          </AutoRefreshQueryForm>
         </div>
 
         <div className="soft-table-wrap mt-4">
           <table className="w-full border-separate border-spacing-0">
             <thead className="soft-thead">
               <tr>
-                <th className="soft-th">Booking</th>
-                <th className="soft-th">Trial</th>
-                <th className="soft-th">Name</th>
-                <th className="soft-th">WA</th>
-                <th className="soft-th">Branch</th>
-                <th className="soft-th">Status</th>
-                <th className="soft-th">Actions</th>
+                <th className="soft-th">{t(locale, "table.booking")}</th>
+                <th className="soft-th">{t(locale, "table.trial")}</th>
+                <th className="soft-th">{t(locale, "common.name")}</th>
+                <th className="soft-th">{t(locale, "table.whatsapp")}</th>
+                <th className="soft-th">{t(locale, "table.branch")}</th>
+                <th className="soft-th">{t(locale, "common.status")}</th>
+                <th className="soft-th">{t(locale, "table.actions")}</th>
               </tr>
             </thead>
             <tbody>
@@ -235,7 +234,13 @@ export default async function TrialReservationsPage({
                       {tr.fullName}
                     </td>
                     <td className="soft-td">{tr.whatsapp ?? "—"}</td>
-                    <td className="soft-td">{tr.branch?.name ?? "—"}</td>
+                    <td className="soft-td">
+                      {tr.branch ? (
+                        <BranchPill code={tr.branch.code} name={tr.branch.name} />
+                      ) : (
+                        "—"
+                      )}
+                    </td>
                     <td className="soft-td">
                       <form
                         action={updateTrialStatusAction.bind(null, tr.id)}
@@ -248,7 +253,8 @@ export default async function TrialReservationsPage({
                         >
                           <option value="scheduled">Scheduled</option>
                           <option value="done">Done</option>
-                          <option value="noShow">No-show</option>
+                          <option value="noShow">No Show</option>
+                          <option value="rescheduled">Rescheduled</option>
                           <option value="canceled">Canceled</option>
                         </select>
                         <button type="submit" className="soft-button-compact">

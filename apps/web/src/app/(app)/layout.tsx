@@ -18,7 +18,7 @@ export default async function AppLayout({
     { href: "/sales", label: t(locale, "nav.sales") },
     { href: "/kpi", label: t(locale, "nav.kpi") },
     { href: "/reports", label: t(locale, "nav.reports") },
-    { href: "/members", label: t(locale, "nav.member") },
+    { href: "/customers", label: t(locale, "nav.customers") },
     { href: "/employees", label: t(locale, "nav.staff") },
     { href: "/settings", label: t(locale, "nav.settings") },
   ];
@@ -32,7 +32,7 @@ export default async function AppLayout({
   return (
     <div className="min-h-screen bg-transparent">
       <header className="border-b border-white/10 bg-gradient-to-r from-blue-950 via-slate-950 to-blue-950">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
+        <div className="mx-auto flex max-w-screen-2xl items-center justify-between px-6 py-4">
           <div className="flex items-center gap-4">
             <a href="/kpi" className="text-sm font-semibold tracking-wide text-white">
               BeMore
@@ -68,11 +68,9 @@ export default async function AppLayout({
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-6 py-8">{children}</main>
+      <main className="mx-auto max-w-screen-2xl px-6 py-8">{children}</main>
 
-      <footer className="mx-auto max-w-6xl px-6 pb-10 text-xs text-slate-600">
-        Internal app scaffold. Data and auth to be implemented.
-      </footer>
+      <footer className="mx-auto max-w-screen-2xl px-6 pb-10 text-xs text-slate-600" />
     </div>
   );
 }

@@ -24,7 +24,7 @@ export function LanguageSwitcher({
     <label className="flex items-center gap-2 text-sm text-slate-200">
       <span className="hidden sm:inline">{label}</span>
       <select
-        className="rounded-md border border-white/20 bg-white/10 px-2 py-1 text-white ring-1 ring-white/10 outline-none focus:ring-2 focus:ring-white/30 disabled:opacity-60"
+        className="rounded-md border border-white/20 bg-slate-900/40 px-2 py-1 text-white ring-1 ring-white/10 outline-none focus:ring-2 focus:ring-white/30 disabled:opacity-60"
         value={locale}
         disabled={isPending}
         onChange={(e) => {
@@ -33,10 +33,13 @@ export function LanguageSwitcher({
             await setLanguage(next);
           });
         }}
-        aria-label={label}
       >
         {options.map((opt) => (
-          <option key={opt.value} value={opt.value}>
+          <option
+            key={opt.value}
+            value={opt.value}
+            className="bg-white text-slate-900"
+          >
             {opt.label}
           </option>
         ))}

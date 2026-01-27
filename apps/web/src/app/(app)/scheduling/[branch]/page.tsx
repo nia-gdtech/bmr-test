@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { PageTitle } from "@/components/PageTitle";
+import { AutoRefreshQueryForm } from "@/components/AutoRefreshQueryForm";
 import { prisma } from "@/lib/db";
 import { getBranchId, getRole } from "@/lib/auth";
-import { getLocale, t } from "@/lib/i18n";
+import { getLocale, t, type Locale } from "@/lib/i18n";
 import { createSessionWithOptionalBookingAction } from "../actions";
 
 function toDateInput(d: Date): string {
@@ -388,9 +389,9 @@ export default async function BranchSchedulingPage({
       <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
         <div className="soft-panel">
           <div className="flex flex-wrap items-end justify-between gap-3">
-            <form action="/scheduling" className="flex items-end gap-2">
+            <AutoRefreshQueryForm action="/scheduling" className="flex items-end gap-2">
               <label className="block">
-                <span className="text-xs text-slate-600">Date</span>
+                <div className="text-xs text-slate-600">{t(locale, "table.date")}</div>
                 <input
                   name="date"
                   type="date"
@@ -398,19 +399,14 @@ export default async function BranchSchedulingPage({
                   className="soft-input mt-1"
                 />
               </label>
-              <Link
-                href={`/scheduling/${branchCode}?date=${encodeURIComponent(dateStr)}`}
-                className="soft-button"
-              >
-                Refresh
-              </Link>
-              <Link
-                href={`/reservations?view=calendar&date=${encodeURIComponent(dateStr)}&branchId=${encodeURIComponent(branch.id)}`}
-                className="soft-button"
-              >
-                Reservations
-              </Link>
-            </form>
+            </AutoRefreshQueryForm>
+
+            <Link
+              href={`/reservations?view=calendar&date=${encodeURIComponent(dateStr)}&branchId=${encodeURIComponent(branch.id)}`}
+              className="soft-button"
+            >
+              Reservations
+            </Link>
 
             <div className="flex items-center gap-3">
               <span className="text-xs text-slate-500">
@@ -571,7 +567,7 @@ export default async function BranchSchedulingPage({
                       <div
                         className="grid"
                         style={{
-                          gridTemplateColumns: `repeat(${columns.length}, minmax(220px, 1fr))`,
+                          gridTemplateColumns: `repeat(${columns.length}, minmax(160px, 1fr))`,
                         }}
                       >
                         {columns.map((c) => (
@@ -587,7 +583,7 @@ export default async function BranchSchedulingPage({
                       <div
                         className="relative grid"
                         style={{
-                          gridTemplateColumns: `repeat(${columns.length}, minmax(220px, 1fr))`,
+                          gridTemplateColumns: `repeat(${columns.length}, minmax(160px, 1fr))`,
                           height: timelineHeight,
                         }}
                       >
@@ -859,7 +855,7 @@ export default async function BranchSchedulingPage({
               Daily recap
             </div>
             <div className="mt-1 text-xs text-slate-500">{dateStr}</div>
-            <RecapTable recap={dayRecap} />
+            <RecapTable locale={locale} recap={dayRecap} />
           </div>
 
           <div className="soft-panel">
@@ -869,7 +865,7 @@ export default async function BranchSchedulingPage({
             <div className="mt-1 text-xs text-slate-500">
               {toDateInput(weekStart)} – {toDateInput(weekEnd)}
             </div>
-            <RecapTable recap={weekRecap} />
+            <RecapTable locale={locale} recap={weekRecap} />
           </div>
 
           <div className="soft-panel">
@@ -879,7 +875,7 @@ export default async function BranchSchedulingPage({
             <div className="mt-1 text-xs text-slate-500">
               {toDateInput(monthStart)} – {toDateInput(monthEnd)}
             </div>
-            <RecapTable recap={monthRecap} />
+            <RecapTable locale={locale} recap={monthRecap} />
           </div>
         </div>
       </div>
@@ -888,8 +884,10 @@ export default async function BranchSchedulingPage({
 }
 
 function RecapTable({
+  locale,
   recap,
 }: {
+  locale: Locale;
   recap: {
     ordered: Array<{
       key: string;
@@ -906,11 +904,11 @@ function RecapTable({
       <table className="w-full border-separate border-spacing-0">
         <thead className="soft-thead">
           <tr className="text-left text-xs text-slate-600">
-            <th className="soft-th">Trainer</th>
-            <th className="soft-th">Free Trial</th>
-            <th className="soft-th">Paid Trial</th>
-            <th className="soft-th">Paid Session</th>
-            <th className="soft-th">Group</th>
+            <th className="soft-th">{t(locale, "table.trainer")}</th>
+            <th className="soft-th">{t(locale, "table.freeTrial")}</th>
+            <th className="soft-th">{t(locale, "table.paidTrial")}</th>
+            <th className="soft-th">{t(locale, "table.paidSession")}</th>
+            <th className="soft-th">{t(locale, "table.group")}</th>
           </tr>
         </thead>
         <tbody>
@@ -925,7 +923,7 @@ function RecapTable({
           ))}
           <tr className="bg-slate-50 text-xs">
             <td className="soft-td border-t border-slate-200 font-semibold text-slate-900">
-              Total
+              {t(locale, "table.total")}
             </td>
             <td className="soft-td border-t border-slate-200 font-semibold text-slate-900">
               {fmt(recap.total.freeTrial)}

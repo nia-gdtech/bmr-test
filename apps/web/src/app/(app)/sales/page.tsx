@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { PageTitle } from "@/components/PageTitle";
+import { AutoRefreshQueryForm } from "@/components/AutoRefreshQueryForm";
+import { BranchPill } from "@/components/BranchPill";
 import { prisma } from "@/lib/db";
 import { createSaleAction } from "@/app/(app)/sales/actions";
 import { isoDateToInput } from "@/app/(app)/customers/_shared/counseling";
@@ -123,7 +125,7 @@ export default async function SalesPage({
         </div>
       ) : null}
 
-      <div className="soft-panel mb-4">
+      <div className="mb-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap gap-2">
             {add ? (
@@ -144,7 +146,7 @@ export default async function SalesPage({
           </div>
         </div>
 
-        <form className="mt-4 flex gap-2" action="/sales" method="get">
+        <AutoRefreshQueryForm action="/sales" className="mt-4 flex gap-2" debounceMs={250}>
           {add ? (
             <>
               <input type="hidden" name="add" value="1" />
@@ -157,10 +159,7 @@ export default async function SalesPage({
             placeholder={t(locale, "sales.searchPlaceholder")}
             className="soft-input w-full"
           />
-          <button type="submit" className="soft-button px-4">
-            {t(locale, "common.search")}
-          </button>
-        </form>
+        </AutoRefreshQueryForm>
       </div>
 
       {add ? (
@@ -429,12 +428,12 @@ export default async function SalesPage({
         </div>
       ) : null}
 
-      <div className="soft-panel">
+      <div>
         <div className="mt-1 text-sm font-medium text-slate-900">
           {t(locale, "sales.list")}
         </div>
 
-        <div className="soft-table-wrap mt-4">
+        <div className="mt-4">
           <table className="w-full border-separate border-spacing-0">
             <thead className="soft-thead">
               <tr>
@@ -466,7 +465,7 @@ export default async function SalesPage({
                     </td>
                     <td className="soft-td">{s.customer.fullName}</td>
                     <td className="soft-td">
-                      {s.branch.code ?? s.branch.name}
+                      <BranchPill code={s.branch.code} name={s.branch.name} />
                     </td>
                     <td className="soft-td">{s.package.name}</td>
                     <td className="soft-td">{s.finalPrice.toLocaleString()}</td>

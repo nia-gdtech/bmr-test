@@ -1,4 +1,6 @@
 import { PageTitle } from "@/components/PageTitle";
+import { AutoRefreshQueryForm } from "@/components/AutoRefreshQueryForm";
+import { BranchPill } from "@/components/BranchPill";
 import { prisma } from "@/lib/db";
 import { getRole } from "@/lib/auth";
 import Link from "next/link";
@@ -37,7 +39,7 @@ export default async function EmployeesPage({
       phone: true,
       email: true,
       createdAt: true,
-      branch: { select: { name: true } },
+      branch: { select: { name: true, code: true } },
     },
   });
 
@@ -48,7 +50,7 @@ export default async function EmployeesPage({
         description={t(locale, "page.staff.desc")}
       />
 
-      <div className="soft-panel">
+      <div>
         <div className="flex flex-wrap gap-3">
           {canCreate ? (
             <Link href="/employees/new" className="btn-primary-compact">
@@ -57,28 +59,29 @@ export default async function EmployeesPage({
           ) : null}
         </div>
 
-        <form className="mt-4 flex gap-2" action="/employees" method="get">
+        <AutoRefreshQueryForm
+          action="/employees"
+          className="mt-4 flex gap-2"
+          debounceMs={300}
+        >
           <input
             name="q"
             defaultValue={q}
             placeholder={t(locale, "staff.searchPlaceholder")}
             className="soft-input w-full"
           />
-          <button type="submit" className="soft-button px-4">
-            {t(locale, "common.search")}
-          </button>
-        </form>
+        </AutoRefreshQueryForm>
 
-        <div className="soft-table-wrap mt-4">
+        <div className="mt-4">
           <table className="w-full border-separate border-spacing-0">
             <thead className="soft-thead">
               <tr>
-                <th className="soft-th">Name</th>
-                <th className="soft-th">Role</th>
-                <th className="soft-th">Branch</th>
-                <th className="soft-th">Phone</th>
-                <th className="soft-th">Email</th>
-                <th className="soft-th">Status</th>
+                <th className="soft-th">{t(locale, "common.name")}</th>
+                <th className="soft-th">{t(locale, "table.role")}</th>
+                <th className="soft-th">{t(locale, "table.branch")}</th>
+                <th className="soft-th">{t(locale, "table.phone")}</th>
+                <th className="soft-th">{t(locale, "table.email")}</th>
+                <th className="soft-th">{t(locale, "common.status")}</th>
               </tr>
             </thead>
             <tbody>
@@ -100,7 +103,13 @@ export default async function EmployeesPage({
                       </div>
                     </td>
                     <td className="soft-td">{e.roleLabel}</td>
-                    <td className="soft-td">{e.branch?.name ?? "—"}</td>
+                    <td className="soft-td">
+                      {e.branch ? (
+                        <BranchPill code={e.branch.code} name={e.branch.name} />
+                      ) : (
+                        "—"
+                      )}
+                    </td>
                     <td className="soft-td">{e.phone ?? "—"}</td>
                     <td className="soft-td">{e.email ?? "—"}</td>
                     <td className="soft-td">{e.status}</td>

@@ -89,10 +89,10 @@ export default async function PackageSettingsPage({
           <table className="w-full border-separate border-spacing-0">
             <thead className="soft-thead">
               <tr>
-                <th className="soft-th">Name</th>
-                <th className="soft-th">Type</th>
-                <th className="soft-th">Base Price</th>
-                <th className="soft-th">Status</th>
+                <th className="soft-th">{t(locale, "common.name")}</th>
+                <th className="soft-th">{t(locale, "table.type")}</th>
+                <th className="soft-th">{t(locale, "table.basePrice")}</th>
+                <th className="soft-th">{t(locale, "common.status")}</th>
               </tr>
             </thead>
             <tbody>

@@ -1,4 +1,6 @@
 import { PageTitle } from "@/components/PageTitle";
+import { AutoRefreshQueryForm } from "@/components/AutoRefreshQueryForm";
+import { BranchPill } from "@/components/BranchPill";
 import { prisma } from "@/lib/db";
 import { getLocale, t } from "@/lib/i18n";
 import Link from "next/link";
@@ -141,9 +143,12 @@ export default async function SessionsReportPage({
         description="Class sessions and attendance (ClassSession / SessionBooking)."
       />
 
-      <form className="mb-6 grid grid-cols-1 gap-3 md:grid-cols-4">
+      <AutoRefreshQueryForm
+        action="/reports/sessions"
+        className="mb-6 grid grid-cols-1 gap-3 md:grid-cols-4"
+      >
         <label className="soft-panel">
-          <div className="text-xs text-slate-600">Start</div>
+          <div className="text-xs text-slate-600">{t(locale, "filters.start")}</div>
           <input
             className="mt-1 w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
             type="date"
@@ -153,7 +158,7 @@ export default async function SessionsReportPage({
         </label>
 
         <label className="soft-panel">
-          <div className="text-xs text-slate-600">End</div>
+          <div className="text-xs text-slate-600">{t(locale, "filters.end")}</div>
           <input
             className="mt-1 w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
             type="date"
@@ -163,13 +168,13 @@ export default async function SessionsReportPage({
         </label>
 
         <label className="soft-panel">
-          <div className="text-xs text-slate-600">Branch</div>
+          <div className="text-xs text-slate-600">{t(locale, "table.branch")}</div>
           <select
             className="mt-1 w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
             name="branchId"
             defaultValue={branchId}
           >
-            <option value="">All</option>
+            <option value="">{t(locale, "common.all")}</option>
             {branchOptions.map((b) => (
               <option key={b.id} value={b.id}>
                 {b.code}
@@ -177,16 +182,7 @@ export default async function SessionsReportPage({
             ))}
           </select>
         </label>
-
-        <div className="soft-panel flex items-end">
-          <button
-            type="submit"
-            className="w-full rounded-md bg-slate-900 px-3 py-2 text-sm font-semibold text-white hover:bg-slate-800"
-          >
-            {t(locale, "common.apply")}
-          </button>
-        </div>
-      </form>
+      </AutoRefreshQueryForm>
 
       {!hasSessions ? (
         <div className="rounded-md border border-slate-200 bg-white p-4 text-sm text-slate-700">
@@ -194,17 +190,17 @@ export default async function SessionsReportPage({
         </div>
       ) : (
         <div className="overflow-hidden rounded-md border border-slate-200 bg-white">
-          <table className="w-full table-fixed">
+          <table className="w-full table-auto">
             <thead className="bg-slate-50 text-left text-xs text-slate-600">
               <tr>
-                <th className="w-[110px] px-3 py-2">Date</th>
-                <th className="w-[90px] px-3 py-2">Time</th>
-                <th className="w-[70px] px-3 py-2">Branch</th>
-                <th className="w-[160px] px-3 py-2">Trainer</th>
-                <th className="px-3 py-2">Title</th>
-                <th className="w-[110px] px-3 py-2">Kind</th>
-                <th className="w-[110px] px-3 py-2">Status</th>
-                <th className="w-[130px] px-3 py-2">Attendance</th>
+                <th className="px-3 py-2">{t(locale, "table.date")}</th>
+                <th className="px-3 py-2">{t(locale, "table.time")}</th>
+                <th className="px-3 py-2">{t(locale, "table.branch")}</th>
+                <th className="px-3 py-2">{t(locale, "table.trainer")}</th>
+                <th className="px-3 py-2">{t(locale, "table.title")}</th>
+                <th className="px-3 py-2">{t(locale, "table.kind")}</th>
+                <th className="px-3 py-2">{t(locale, "common.status")}</th>
+                <th className="px-3 py-2">{t(locale, "table.attendance")}</th>
               </tr>
             </thead>
             <tbody className="text-sm">
@@ -219,7 +215,9 @@ export default async function SessionsReportPage({
                     <td className="px-3 py-2 text-slate-700">
                       {formatTimeHHMM(s.startTime)}–{formatTimeHHMM(s.endTime)}
                     </td>
-                    <td className="px-3 py-2 text-slate-700">{branchCode}</td>
+                    <td className="px-3 py-2 text-slate-700">
+                      <BranchPill code={branchCode} name={s.branch.name} />
+                    </td>
                     <td className="px-3 py-2 text-slate-700">
                       {s.trainer?.name ?? "Unassigned"}
                     </td>

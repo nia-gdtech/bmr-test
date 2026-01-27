@@ -201,6 +201,7 @@ export async function updateMemberFromGridAction(
 
   const dateStr = String(formData.get("date") ?? "").trim();
   const startTimeStr = String(formData.get("startTime") ?? "").trim();
+  const endTimeStr = String(formData.get("endTime") ?? "").trim();
   if (!dateStr) throw new Error("missing_date");
   if (!startTimeStr) throw new Error("missing_start_time");
 
@@ -208,13 +209,18 @@ export async function updateMemberFromGridAction(
   date.setHours(0, 0, 0, 0);
   const startTime = parseTimeOnly(startTimeStr);
 
-  let durationMinutes = 60;
-  if (existing.startTime && existing.endTime) {
+  let endTime = addMinutesToTimeOnly(startTime, 60);
+  if (endTimeStr) {
+    const parsedEnd = parseTimeOnly(endTimeStr);
+    if (parsedEnd <= startTime) throw new Error("endTime must be after startTime");
+    const diff = Math.round((parsedEnd.getTime() - startTime.getTime()) / (60 * 1000));
+    if (diff <= 0 || diff > 12 * 60) throw new Error("invalid_duration");
+    endTime = parsedEnd;
+  } else if (existing.startTime && existing.endTime) {
     const diffMs = existing.endTime.getTime() - existing.startTime.getTime();
     const diff = Math.round(diffMs / (60 * 1000));
-    if (diff > 0 && diff <= 12 * 60) durationMinutes = diff;
+    if (diff > 0 && diff <= 12 * 60) endTime = addMinutesToTimeOnly(startTime, diff);
   }
-  const endTime = addMinutesToTimeOnly(startTime, durationMinutes);
 
   const trainerId = String(formData.get("trainerId") ?? "").trim() || null;
   const notes = String(formData.get("notes") ?? "").trim() || null;
@@ -373,6 +379,7 @@ export async function createMemberFromGridAction(formData: FormData) {
 
   const dateStr = String(formData.get("date") ?? "").trim();
   const startTimeStr = String(formData.get("startTime") ?? "").trim();
+  const endTimeStr = String(formData.get("endTime") ?? "").trim();
   if (!dateStr) throw new Error("missing_date");
   if (!startTimeStr) throw new Error("missing_start_time");
 
@@ -380,9 +387,14 @@ export async function createMemberFromGridAction(formData: FormData) {
   date.setHours(0, 0, 0, 0);
 
   const startTime = parseTimeOnly(startTimeStr);
-  // Going forward, 1 session is fixed to 60 minutes.
-  // Legacy data from previous years may be 30 minutes; we keep displaying it as-is.
-  const endTime = addMinutesToTimeOnly(startTime, 60);
+  let endTime = addMinutesToTimeOnly(startTime, 60);
+  if (endTimeStr) {
+    const parsedEnd = parseTimeOnly(endTimeStr);
+    if (parsedEnd <= startTime) throw new Error("endTime must be after startTime");
+    const diff = Math.round((parsedEnd.getTime() - startTime.getTime()) / (60 * 1000));
+    if (diff <= 0 || diff > 12 * 60) throw new Error("invalid_duration");
+    endTime = parsedEnd;
+  }
 
   const trainerId = String(formData.get("trainerId") ?? "").trim() || null;
   const notes = String(formData.get("notes") ?? "").trim() || null;

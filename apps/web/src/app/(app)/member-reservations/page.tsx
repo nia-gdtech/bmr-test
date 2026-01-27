@@ -1,4 +1,6 @@
 import { PageTitle } from "@/components/PageTitle";
+import { AutoRefreshQueryForm } from "@/components/AutoRefreshQueryForm";
+import { BranchPill } from "@/components/BranchPill";
 import { prisma } from "@/lib/db";
 import Link from "next/link";
 import {
@@ -83,10 +85,10 @@ export default async function MemberReservationsPage({
 
       <div className="soft-panel">
         <div className="flex flex-wrap items-end justify-between gap-3">
-          <form
+          <AutoRefreshQueryForm
             className="flex w-full gap-2 md:max-w-md"
             action="/member-reservations"
-            method="get"
+            debounceMs={300}
           >
             <input
               name="q"
@@ -94,10 +96,7 @@ export default async function MemberReservationsPage({
               placeholder="Search customer name"
               className="soft-input w-full"
             />
-            <button type="submit" className="soft-button px-4">
-              {t(locale, "common.search")}
-            </button>
-          </form>
+          </AutoRefreshQueryForm>
 
           <Link href="/scheduling" className="soft-button">
             Go to Scheduling
@@ -213,13 +212,13 @@ export default async function MemberReservationsPage({
           <table className="w-full border-separate border-spacing-0">
             <thead className="soft-thead">
               <tr>
-                <th className="soft-th">Date</th>
-                <th className="soft-th">Time</th>
-                <th className="soft-th">Customer</th>
-                <th className="soft-th">Status</th>
-                <th className="soft-th">Branch</th>
-                <th className="soft-th">Notes</th>
-                <th className="soft-th">Status</th>
+                    <th className="soft-th">{t(locale, "table.date")}</th>
+                    <th className="soft-th">{t(locale, "table.time")}</th>
+                    <th className="soft-th">{t(locale, "table.customer")}</th>
+                    <th className="soft-th">{t(locale, "common.status")}</th>
+                    <th className="soft-th">{t(locale, "table.branch")}</th>
+                    <th className="soft-th">{t(locale, "common.notes")}</th>
+                    <th className="soft-th">{t(locale, "table.actions")}</th>
               </tr>
             </thead>
             <tbody>
@@ -253,7 +252,7 @@ export default async function MemberReservationsPage({
                           String(r.customer.globalStatus)}
                       </td>
                       <td className="soft-td">
-                        {r.branch.code ?? r.branch.name}
+                        <BranchPill code={r.branch.code} name={r.branch.name} />
                       </td>
                       <td className="soft-td">{r.notes ?? "—"}</td>
                       <td className="soft-td">

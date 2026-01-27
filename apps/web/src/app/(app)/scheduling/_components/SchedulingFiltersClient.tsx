@@ -14,6 +14,11 @@ export function SchedulingFiltersClient(props: {
   scopedBranchId?: string | null;
   branchOptions: BranchOption[];
   trainerOptions: TrainerOption[];
+  labels: {
+    branch: string;
+    trainer: string;
+    all: string;
+  };
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -70,7 +75,7 @@ export function SchedulingFiltersClient(props: {
       </label>
 
       <label className="block">
-        <span className="text-xs text-slate-600">Branch</span>
+        <div className="text-xs text-slate-600">{props.labels.branch}</div>
         <select
           value={branchId}
           onChange={(e) => {
@@ -81,7 +86,7 @@ export function SchedulingFiltersClient(props: {
           disabled={Boolean(props.scopedBranchId)}
           className="soft-select-compact mt-1"
         >
-          <option value="">All</option>
+          <option value="">{props.labels.all}</option>
           {props.branchOptions.map((b) => (
             <option key={b.id} value={b.id}>
               {b.code}
@@ -91,7 +96,7 @@ export function SchedulingFiltersClient(props: {
       </label>
 
       <label className="block">
-        <span className="text-xs text-slate-600">Trainer</span>
+        <div className="text-xs text-slate-600">{props.labels.trainer}</div>
         <select
           value={trainerId}
           onChange={(e) => {
@@ -101,7 +106,7 @@ export function SchedulingFiltersClient(props: {
           }}
           className="soft-select-compact mt-1"
         >
-          <option value="">All</option>
+          <option value="">{props.labels.all}</option>
           {props.trainerOptions.map((t) => (
             <option key={t.id} value={t.id}>
               {t.name}

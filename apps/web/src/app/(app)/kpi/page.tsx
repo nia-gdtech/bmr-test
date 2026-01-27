@@ -1,4 +1,5 @@
 import { PageTitle } from "@/components/PageTitle";
+import { AutoRefreshQueryForm } from "@/components/AutoRefreshQueryForm";
 import { prisma } from "@/lib/db";
 import { getBranchId, getRole } from "@/lib/auth";
 import { getLocale, t } from "@/lib/i18n";
@@ -626,17 +627,13 @@ export default async function KpiPage({
     <div>
       <PageTitle
         title={t(locale, "page.kpi.title")}
-        description={`${t(locale, "page.kpi.desc")} · ${isAllBranches ? "All Branches" : (selectedBranch?.code ?? selectedBranch?.name ?? "Store")} · ${rangeLabel}`}
+        description={`${t(locale, "page.kpi.desc")} · ${isAllBranches ? t(locale, "kpi.allBranches") : (selectedBranch?.code ?? selectedBranch?.name ?? "Store")} · ${rangeLabel}`}
       />
 
-      <div className="soft-panel">
-        <form
-          action="/kpi"
-          method="get"
-          className="flex flex-wrap items-end gap-3"
-        >
+      <div className="mb-4 rounded-lg bg-white/50 p-4 shadow-sm backdrop-blur">
+        <AutoRefreshQueryForm action="/kpi" className="flex flex-wrap items-end gap-3">
           <label className="block">
-            <span className="text-xs text-slate-600">KPI Period</span>
+            <div className="text-xs text-slate-600">{t(locale, "kpi.period")}</div>
             <select
               name="fy"
               defaultValue={String(fiscalYearEnd)}
@@ -651,7 +648,7 @@ export default async function KpiPage({
           </label>
 
           <label className="block">
-            <span className="text-xs text-slate-600">Branch</span>
+            <div className="text-xs text-slate-600">{t(locale, "table.branch")}</div>
             <select
               name="branchId"
               defaultValue={selectedBranchId ?? ""}
@@ -659,7 +656,7 @@ export default async function KpiPage({
               className="soft-select mt-1"
             >
               {!scopedBranchId && (
-                <option value={ALL_BRANCHES}>All Branches</option>
+                <option value={ALL_BRANCHES}>{t(locale, "kpi.allBranches")}</option>
               )}
               {branches.map((b) => (
                 <option key={b.id} value={b.id}>
@@ -668,11 +665,7 @@ export default async function KpiPage({
               ))}
             </select>
           </label>
-
-          <button type="submit" className="btn-primary">
-            Refresh
-          </button>
-        </form>
+        </AutoRefreshQueryForm>
 
         {showDebug && (
           <div className="mt-3 rounded-md border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">
@@ -701,7 +694,7 @@ export default async function KpiPage({
         )}
 
         {/* KPI Total */}
-        <div className="soft-table-wrap mt-4">
+        <div className="mt-4">
           <table className="w-full border-separate border-spacing-0 text-sm">
             <thead>
               <tr className="soft-thead text-left text-xs font-semibold tracking-wide uppercase">
@@ -710,76 +703,76 @@ export default async function KpiPage({
                   title="Score diambil dari hasil import Excel. Target diambil dari Business KPI Target. Gap = Score - Target."
                 >
                   {isAllBranches
-                    ? `Total (${rangeLabel})`
+                    ? `${t(locale, "kpi.total")} (${rangeLabel})`
                     : selectedBranch
-                      ? `${selectedBranch.code ?? selectedBranch.name} · Total (${rangeLabel})`
-                      : `Store · Total (${rangeLabel})`}
+                      ? `${selectedBranch.code ?? selectedBranch.name} · ${t(locale, "kpi.total")} (${rangeLabel})`
+                      : `Store · ${t(locale, "kpi.total")} (${rangeLabel})`}
                 </th>
                 <th
                   className="soft-th"
                   title="Trial reservation yang sudah dijalankan (Trial Done)"
                 >
-                  Trial Booking (Done)
+                  {t(locale, "kpi.trialBookingDone")}
                 </th>
                 <th
                   className="soft-th"
                   title="Total pembelian tiket setelah trial (New + Renewal)"
                 >
-                  Ticket Buyers (New+Renew)
+                  {t(locale, "kpi.ticketBuyersNewRenew")}
                 </th>
                 <th className="soft-th" title="Pembelian tiket renewal">
-                  Renewal
+                  {t(locale, "kpi.renewal")}
                 </th>
                 <th className="soft-th" title="Ticket Buyers ÷ Trial Done">
-                  Ticket Buy Rate
+                  {t(locale, "kpi.ticketBuyRate")}
                 </th>
                 <th className="soft-th" title="Renewal ÷ target renewal">
-                  Ticket Buy Rate – Renewal
+                  {t(locale, "kpi.ticketBuyRateRenewal")}
                 </th>
                 <th
                   className="soft-th"
                   title="Jumlah member aktif (bulan terakhir di rentang)"
                 >
-                  Membership (Active)
+                  {t(locale, "kpi.membershipActive")}
                 </th>
                 <th
                   className="soft-th"
                   title="Total sesi terlaksana (1 sesi = 1 jam)"
                 >
-                  Session / Conduct
+                  {t(locale, "kpi.sessionConduct")}
                 </th>
                 <th
                   className="soft-th"
                   title="Member yang tidak renewal (Not Renewed)"
                 >
-                  Withdrawals / Not Renewed
+                  {t(locale, "kpi.withdrawalsNotRenewed")}
                 </th>
                 <th
                   className="soft-th"
                   title="Conduct ÷ Active Member"
                 >
-                  Average visits / month
+                  {t(locale, "kpi.avgVisitsPerMonth")}
                 </th>
                 <th
                   className="soft-th"
                   title="Total sales ÷ Active Member"
                 >
-                  Customer unit price
+                  {t(locale, "kpi.customerUnitPrice")}
                 </th>
                 <th
                   className="soft-th"
                   title="Total sales ÷ Conduct"
                 >
-                  One-session unit price
+                  {t(locale, "kpi.oneSessionUnitPrice")}
                 </th>
                 <th className="soft-th" title="Total sales per cabang">
-                  Monthly Sales
+                  {t(locale, "kpi.monthlySales")}
                 </th>
               </tr>
             </thead>
             <tbody>
               <tr className="bg-white/60">
-                <td className="soft-td font-semibold text-slate-900">Score</td>
+                <td className="soft-td font-semibold text-slate-900">{t(locale, "kpi.score")}</td>
                 <td className="soft-td">
                   {hasAnyDataInYear
                     ? numberFormatInt.format(yearScore.trialDone)
@@ -843,7 +836,7 @@ export default async function KpiPage({
               </tr>
 
               <tr className="bg-white/60">
-                <td className="soft-td font-semibold text-slate-900">Target</td>
+                <td className="soft-td font-semibold text-slate-900">{t(locale, "kpi.target")}</td>
                 <td className="soft-td">
                   {hasAnyTargetInYear
                     ? numberFormatInt.format(yearTarget.trialDone)
@@ -895,7 +888,7 @@ export default async function KpiPage({
               </tr>
 
               <tr className="bg-white/60">
-                <td className="soft-td font-semibold text-slate-900">Gap</td>
+                <td className="soft-td font-semibold text-slate-900">{t(locale, "kpi.gap")}</td>
                 <td className="soft-td">
                   {!hasAnyDataInYear || !hasAnyTargetInYear
                     ? "—"
@@ -973,19 +966,18 @@ export default async function KpiPage({
         </div>
 
         {/* Monthly KPI table */}
-        <div className="soft-table-wrap mt-6">
+        <div className="mt-6">
           <table className="w-full border-separate border-spacing-0 text-sm">
             <thead>
               <tr className="soft-thead text-left text-xs font-semibold tracking-wide uppercase">
                 <th className="soft-th sticky left-0 z-10 min-w-[260px]">
-                  Monthly ({rangeLabel})
+                  {t(locale, "kpi.monthly")} ({rangeLabel})
                 </th>
                 {monthly.map((m) => (
                   <th key={m.period} className="soft-th text-right">
                     {m.label}
                   </th>
                 ))}
-                <th className="soft-th text-right">Total</th>
               </tr>
             </thead>
             <tbody>
@@ -995,17 +987,11 @@ export default async function KpiPage({
                     label: "Trial Booking (Done)",
                     fmt: (v: MonthlyKpi) =>
                       v.hasData ? numberFormatInt.format(v.trialDone) : "—",
-                    total: numberFormatInt.format(
-                      monthsWithData.reduce((a, v) => a + v.trialDone, 0),
-                    ),
                   },
                   {
                     label: "Ticket Buyers (New+Renew)",
                     fmt: (v: MonthlyKpi) =>
                       v.hasData ? numberFormatInt.format(v.ticketBuyers) : "—",
-                    total: numberFormatInt.format(
-                      monthsWithData.reduce((a, v) => a + v.ticketBuyers, 0),
-                    ),
                   },
                   {
                     label: "Ticket Buy Rate",
@@ -1013,20 +999,11 @@ export default async function KpiPage({
                       !v.hasData || v.ticketBuyRatePct == null
                         ? "—"
                         : `${numberFormatPct.format(v.ticketBuyRatePct)}%`,
-                    total: (() => {
-                      const p = averageNonNull(
-                        monthsWithData.map((m) => m.ticketBuyRatePct),
-                      );
-                      return p == null ? "—" : `${numberFormatPct.format(p)}%`;
-                    })(),
                   },
                   {
                     label: "Expired",
                     fmt: (v: MonthlyKpi) =>
                       v.hasData ? numberFormatInt.format(v.expired) : "—",
-                    total: numberFormatInt.format(
-                      monthsWithData.reduce((a, v) => a + v.expired, 0),
-                    ),
                   },
                   {
                     label: "Renewal",
@@ -1034,9 +1011,6 @@ export default async function KpiPage({
                       v.hasData
                         ? numberFormatInt.format(v.ticketBuyersRenewal)
                         : "—",
-                    total: numberFormatInt.format(
-                      monthsWithData.reduce((a, v) => a + v.ticketBuyersRenewal, 0),
-                    ),
                   },
                   {
                     label: "Non Renewal",
@@ -1044,9 +1018,6 @@ export default async function KpiPage({
                       v.hasData
                         ? numberFormatInt.format(v.withdrawalsNotRenewed)
                         : "—",
-                    total: numberFormatInt.format(
-                      monthsWithData.reduce((a, v) => a + v.withdrawalsNotRenewed, 0),
-                    ),
                   },
                 ] as const
               ).map((row) => (
@@ -1059,9 +1030,6 @@ export default async function KpiPage({
                       {row.fmt(m)}
                     </td>
                   ))}
-                  <td className="soft-td text-right font-semibold text-slate-900">
-                    {row.total}
-                  </td>
                 </tr>
               ))}
             </tbody>

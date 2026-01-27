@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { PageTitle } from "@/components/PageTitle";
+import { AutoRefreshQueryForm } from "@/components/AutoRefreshQueryForm";
+import { BranchPill } from "@/components/BranchPill";
 import { prisma } from "@/lib/db";
 import { getBranchId, getRole } from "@/lib/auth";
 import { getLocale, t } from "@/lib/i18n";
@@ -115,46 +117,47 @@ export default async function CustomersPage({
           </Link>
         </div>
 
-        <form className="flex flex-wrap items-end gap-2" action="/customers">
+        <AutoRefreshQueryForm
+          className="flex flex-wrap items-end gap-2"
+          action="/customers"
+          debounceMs={250}
+        >
           <label className="block">
-            <span className="text-xs text-slate-600">Type</span>
+            <div className="text-xs text-slate-600">Type</div>
             <select
               name="type"
               defaultValue={typeParam}
-              className="soft-select"
+              className="soft-select mt-1"
             >
-              <option value="all">All</option>
+              <option value="all">{t(locale, "common.all")}</option>
               <option value="trial">Trial</option>
               <option value="member">Member</option>
             </select>
           </label>
 
           <label className="block">
-            <span className="text-xs text-slate-600">Search</span>
+            <div className="text-xs text-slate-600">{t(locale, "common.search")}</div>
             <input
               name="q"
               defaultValue={q}
               placeholder="Name / phone / email"
-              className="soft-input w-64"
+              className="soft-input mt-1 w-64"
             />
           </label>
 
-          <button type="submit" className="soft-button">
-            {t(locale, "common.search")}
-          </button>
-        </form>
+        </AutoRefreshQueryForm>
       </div>
 
       <div className="soft-table-wrap">
         <table className="w-full border-separate border-spacing-0">
           <thead className="soft-thead">
             <tr>
-              <th className="soft-th">Customer</th>
-              <th className="soft-th">Branch</th>
-              <th className="soft-th">Status</th>
-              <th className="soft-th">Package</th>
-              <th className="soft-th">Sessions Left</th>
-              <th className="soft-th">Expires</th>
+              <th className="soft-th">{t(locale, "table.customer")}</th>
+              <th className="soft-th">{t(locale, "table.branch")}</th>
+              <th className="soft-th">{t(locale, "common.status")}</th>
+              <th className="soft-th">{t(locale, "table.package")}</th>
+              <th className="soft-th">{t(locale, "table.sessionsLeft")}</th>
+              <th className="soft-th">{t(locale, "table.expires")}</th>
             </tr>
           </thead>
           <tbody>
@@ -178,7 +181,11 @@ export default async function CustomersPage({
                     </div>
                   </td>
                   <td className="soft-td text-xs">
-                    {c.branch ? (c.branch.code ?? c.branch.name) : "—"}
+                    {c.branch ? (
+                      <BranchPill code={c.branch.code} name={c.branch.name} />
+                    ) : (
+                      "—"
+                    )}
                   </td>
                   <td className="soft-td text-xs">
                     <span className="soft-badge">

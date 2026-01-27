@@ -119,11 +119,11 @@ export default async function PromoSettingsPage({
           <table className="w-full border-separate border-spacing-0">
             <thead className="soft-thead">
               <tr>
-                <th className="soft-th">Name</th>
-                <th className="soft-th">Type</th>
-                <th className="soft-th">Value</th>
-                <th className="soft-th">Valid</th>
-                <th className="soft-th">Status</th>
+                <th className="soft-th">{t(locale, "common.name")}</th>
+                <th className="soft-th">{t(locale, "table.type")}</th>
+                <th className="soft-th">{t(locale, "table.value")}</th>
+                <th className="soft-th">{t(locale, "table.valid")}</th>
+                <th className="soft-th">{t(locale, "common.status")}</th>
               </tr>
             </thead>
             <tbody>
