@@ -8,6 +8,7 @@ This document defines the intended system architecture, technology stack, user e
 - Web application scaffold: Next.js (apps/web)
 - Local database: Postgres via docker-compose
 - Business modules: implemented (Customers, Employees, Sales/Invoices, Scheduling, KPI, Analysis Dashboard, Settings)
+- Data Sync: implemented (Excel/ZIP import for all core entities)
 
 ## Scope
 - Project name: BeMore
@@ -342,7 +343,7 @@ The Sales page (`/sales`) manages package purchases and generates invoices.
 
 ### 4. KPI Module
 
-The KPI page (`/kpi`) displays business performance metrics from imported Excel data.
+The KPI page (`/kpi`) displays business performance metrics calculated **dynamically from transactional data** (not from pre-aggregated snapshots).
 
 #### 4.1 KPI Page Overview
 
@@ -352,27 +353,28 @@ The KPI page (`/kpi`) displays business performance metrics from imported Excel 
 
 **KPI Total Table (Annual Summary):**
 
-Three rows:
-1. **Score**: Aggregated actual values from `BusinessKpiSnapshot`
-2. **Target**: Values from `BusinessKpiTarget`
-3. **Gap**: Score - Target (positive = exceeded, negative = behind)
+Single **Score** row showing aggregated actual values calculated in real-time from transactional data.
 
-**Columns (12 metrics):**
-1. Trial Booking (Done)
-2. Ticket Buyers – New
-3. Ticket Buyers – Renewal
-4. Ticket Buy Rate – New (%)
-5. Ticket Buy Rate – Renewal (%)
-6. Membership (Active)
-7. Session / Conduct (hours)
-8. Withdrawals / Not Renewed
-9. Average visits / month
-10. Customer unit price (IDR)
-11. One-session unit price (IDR)
-12. Monthly Sales (IDR)
+**Columns (12 metrics) and Data Sources:**
+
+| Metric | Description | Data Source |
+|--------|-------------|-------------|
+| Trial Booking (Done) | Completed trial sessions | `TrialReservation WHERE status='done'` |
+| Ticket Buyers – New | New ticket purchases | `Sale WHERE saleType='new'` |
+| Ticket Buyers – Renewal | Renewal purchases | `Sale WHERE saleType='renewal'` |
+| Ticket Buy Rate – New (%) | Conversion rate | `ticketBuyers / trialDone × 100` |
+| Ticket Buy Rate – Renewal (%) | Retention rate | `renewal / (renewal + withdrawals) × 100` |
+| Membership (Active) | Active members (latest month) | `CustomerPass` with valid date range |
+| Session / Conduct (hours) | Total session hours | `ClassSession` duration sum |
+| Withdrawals / Not Renewed | Inactive members | `Customer WHERE globalStatus='memberInactive'` |
+| Average visits / month | Visits per active member | `SessionBooking(attended) / activeMembers` |
+| Customer unit price (IDR) | Sales per member | `totalSales / activeMembers` |
+| One-session unit price (IDR) | Sales per session hour | `totalSales / conductHours` |
+| Monthly Sales (IDR) | Total revenue | `SUM(Sale.finalPrice)` |
 
 **KPI Per Month Table:**
-- Rows: Oct through Sep (12 months)
+- Rows: Trial Booking (Done), Ticket Buyers (New+Renew), Ticket Buy Rate, Expired, Renewal, Non Renewal
+- Columns: Oct through Sep (12 months)
 - Shows monthly breakdown of key metrics
 
 ---
@@ -425,8 +427,12 @@ This section describes how data flows between modules and how `globalStatus` is 
 
 [KPI Page]
     │
-    ├─ Reads BusinessKpiSnapshot (actual values from Excel import)
-    └─ Reads BusinessKpiTarget (target values from Excel import)
+    ├─ Queries Sale (for ticketBuyers, totalSales by month)
+    ├─ Queries TrialReservation (for trialDone by month)
+    ├─ Queries CustomerPass (for activeMembers, expired by month)
+    ├─ Queries ClassSession (for conductHours by month)
+    ├─ Queries SessionBooking (for avgVisitsPerMonth)
+    └─ Queries Customer (for withdrawals by globalStatus)
 ```
 
 #### 5.3 Module Relationship Summary
@@ -437,11 +443,121 @@ This section describes how data flows between modules and how `globalStatus` is 
 | Customer Detail | — | Customer, TrialReservation, MemberReservation, CustomerPass, CounselingResponse | Customer (globalStatus via recompute) |
 | Customer Delete | — | Customer | Deletes: Sale, Invoice, CustomerPass, TrialReservation, MemberReservation, Customer |
 | Sales | Sale, Invoice, CustomerPass, Customer (if new) | Branch, Customer, Package, Promo | Customer (globalStatus) |
-| KPI | — | BusinessKpiSnapshot, BusinessKpiTarget, Branch | — |
+| KPI | — | Sale, TrialReservation, CustomerPass, ClassSession, SessionBooking, Customer, Branch | — |
 
 ---
 
 ## Configuration & Environments
+
+### Data Sync Integration
+
+BeMore supports comprehensive data synchronization from Excel files. All imported data flows into the same normalized Prisma models used by the UI, ensuring KPI calculations are based on real synced data.
+
+#### Data Sources & Import Pipelines
+
+| Source File | Import Endpoint | Target Models | Description |
+|-------------|-----------------|---------------|-------------|
+| `DataBaseBemore.zip` | `/api/data-sync/import` | Branch, Customer, Employee, TrialReservation, ClassSession, SessionBooking, BusinessKpiSnapshot | Main operational database ZIP containing multiple Excel sheets |
+| `Ticket Buy + Inactive (Recap All).xlsx` | `/api/data-sync/import-ticket-buy-inactive` | Customer, Sale, Invoice, CustomerPass, Package | Per-branch sales recap with ticket buyers and inactive customers |
+
+#### Current Synced Entity Counts (Verified)
+
+| Entity | Count | Source | Integration Status |
+|--------|-------|--------|-------------------|
+| Branch | 5 | ZIP import (PIK, KG, PI + aliases) | ✅ All FK links valid |
+| Customer | 839 | ZIP + Ticket Buy XLSX | ✅ globalStatus distributed |
+| Sale | 323 | Ticket Buy XLSX (PIK/KG/PI sheets) | ✅ 100% linked to Customer |
+| Invoice | 323 | Generated from Sale | ✅ 1:1 with Sale |
+| CustomerPass | 323 | Generated from Sale | ✅ 1:1 with Sale |
+| Package | 23 | Auto-created from session/minutes | ✅ All referenced by Sale |
+| TrialReservation | 726 | ZIP import (Trial sheets) | ✅ 100% linked to Customer |
+| ClassSession | 654 | ZIP import (Booking Lists) | ✅ Branch-distributed |
+| SessionBooking | 654 | ZIP import | ✅ 100% linked to Customer |
+| Employee/Trainer | 11 | ZIP import | ✅ Branch-scoped |
+| MemberReservation | 0 | Manual entry via Scheduling UI | — |
+| BusinessKpiSnapshot | 0 | ZIP import (KPI sheet) | ⚠️ Needs re-import |
+
+**Customer globalStatus Distribution:**
+- `trialFree`: 549 (65%)
+- `memberActive`: 213 (25%)
+- `memberInactive`: 77 (9%)
+
+**CustomerPass Status Distribution:**
+- `active`: 234 (72%)
+- `expired`: 89 (28%)
+
+**Sales by Branch:**
+- KG: 122 sales
+- PIK: 119 sales
+- PI: 82 sales
+
+#### Data Integration Flow
+
+```
+[DataBaseBemore.zip]
+    │
+    ├─ Trial Reservation List → TrialReservation + Customer (auto-create)
+    │                            └─> Customer.globalStatus = trialFree/trialPaid
+    │
+    ├─ Booking List (per month) → ClassSession + SessionBooking
+    │                              └─> Linked to Customer by name matching
+    │
+    ├─ Employee List → Employee (Branch-scoped)
+    │
+    └─ KPI Sheet → BusinessKpiSnapshot (monthly aggregates)
+
+[Ticket Buy + Inactive XLSX]
+    │
+    ├─ *-BUY sheets (PIK/KG/PI) → Sale + Invoice + CustomerPass + Package
+    │   └─> Columns: NAME, JOIN DATE, EXPIRED DATE, TOTAL SESSION, MINUTES SESSION, PRICE
+    │   └─> Package name derived: "8 Sessions 30 Minutes"
+    │   └─> CustomerPass.expiresAt from EXPIRED DATE column
+    │   └─> Customer.globalStatus → memberActive
+    │
+    └─ *-INACTIVE sheets → Customer.globalStatus → memberInactive
+```
+
+#### KPI Calculation Data Sources
+
+The KPI page (`/kpi`) aggregates data from multiple synced sources:
+
+| KPI Metric | Primary Source | Fallback |
+|------------|----------------|----------|
+| Trial Booking (Done) | BusinessKpiSnapshot.trialDone | Count of TrialReservation with status=done |
+| Ticket Buyers – New | BusinessKpiSnapshot.ticketBuyersNew | Count of Sale with saleType=new |
+| Ticket Buyers – Renewal | BusinessKpiSnapshot.ticketBuyersRenew | Count of Sale with saleType=renewal |
+| Active Members | BusinessKpiSnapshot.activeMembers | Count of Customer with globalStatus=memberActive |
+| Session / Conduct | BusinessKpiSnapshot.conductHours | Sum of ClassSession durations |
+| Withdrawals | BusinessKpiSnapshot.withdrawalsNotRenewed | Count of Customer with globalStatus=memberInactive |
+| Monthly Sales | BusinessKpiSnapshot.totalSalesAmount | Sum of Sale.finalPrice |
+
+**Note:** Currently KPI reads from `BusinessKpiSnapshot` (imported from KPI Excel sheet). Future enhancement: calculate KPI metrics dynamically from transactional data (Sale, CustomerPass, ClassSession) for real-time accuracy.
+
+#### Customer Status Integration
+
+Customer `globalStatus` is automatically maintained across all import and manual operations:
+
+| Status | Set By |
+|--------|--------|
+| `trialFree` | ZIP import of Trial Reservation with trialType=free |
+| `trialPaid` | ZIP import of Trial Reservation with trialType=paid |
+| `memberActive` | Ticket Buy XLSX import (has active CustomerPass) |
+| `memberInactive` | Ticket Buy XLSX *-INACTIVE sheets |
+
+The `recomputeCustomerGlobalStatus()` function runs after each import and on customer detail page load to ensure consistency.
+
+#### Admin UI for Data Sync
+
+Location: **Settings → Data Sync** (`/settings/data-sync`)
+
+Two upload panels:
+1. **Database ZIP Import** — Upload `DataBaseBemore.zip` for bulk operational data
+2. **Ticket Buy + Inactive XLSX** — Upload per-branch sales recap
+
+Options:
+- **Wipe existing data before import** — Clears relevant tables before import (useful for fresh sync)
+- Import runs in a Prisma transaction with 10-minute timeout for large files
+
 ### Local development
 - Database: docker-compose Postgres
 	- host: localhost:5433

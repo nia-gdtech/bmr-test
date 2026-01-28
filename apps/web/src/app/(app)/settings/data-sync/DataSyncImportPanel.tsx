@@ -8,6 +8,10 @@ type ImportResponse =
   | { ok: true; stats: DataSyncImportStats | PrismaTsvImportStats }
   | { ok: false; error: string };
 
+type TicketBuyImportResponse =
+  | { ok: true; stats: unknown }
+  | { ok: false; error: string };
+
 export function DataSyncImportPanel() {
   const [file, setFile] = useState<File | null>(null);
   const [wipeExisting, setWipeExisting] = useState(true);
@@ -15,7 +19,15 @@ export function DataSyncImportPanel() {
   const [result, setResult] = useState<ImportResponse | null>(null);
   const [wipeResult, setWipeResult] = useState<string | null>(null);
 
+  const [ticketBuyFile, setTicketBuyFile] = useState<File | null>(null);
+  const [wipeExistingSales, setWipeExistingSales] = useState(false);
+  const [ticketBuyResult, setTicketBuyResult] = useState<TicketBuyImportResponse | null>(null);
+
   const canSubmit = useMemo(() => Boolean(file) && !isRunning, [file, isRunning]);
+  const canSubmitTicketBuy = useMemo(
+    () => Boolean(ticketBuyFile) && !isRunning,
+    [ticketBuyFile, isRunning],
+  );
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -43,6 +55,35 @@ export function DataSyncImportPanel() {
     }
   }
 
+  async function onSubmitTicketBuy(e: React.FormEvent) {
+    e.preventDefault();
+    if (!ticketBuyFile) return;
+
+    setIsRunning(true);
+    setTicketBuyResult(null);
+
+    try {
+      const form = new FormData();
+      form.set("file", ticketBuyFile);
+      form.set("wipeExistingSales", String(wipeExistingSales));
+
+      const res = await fetch("/api/data-sync/import-ticket-buy-inactive", {
+        method: "POST",
+        body: form,
+      });
+
+      const data = (await res.json()) as TicketBuyImportResponse;
+      setTicketBuyResult(data);
+    } catch (err) {
+      setTicketBuyResult({
+        ok: false,
+        error: err instanceof Error ? err.message : "Unknown error",
+      });
+    } finally {
+      setIsRunning(false);
+    }
+  }
+
   async function onWipeDemo() {
     setWipeResult(null);
     try {
@@ -55,8 +96,9 @@ export function DataSyncImportPanel() {
   }
 
   return (
-    <div className="soft-panel">
-      <form className="grid gap-4" onSubmit={onSubmit}>
+    <div className="grid gap-4">
+      <div className="soft-panel">
+        <form className="grid gap-4" onSubmit={onSubmit}>
         <div>
           <div className="text-sm font-medium">Upload DataBaseBemore.zip</div>
           <div className="mt-1 text-xs text-slate-600">
@@ -110,7 +152,63 @@ export function DataSyncImportPanel() {
             )}
           </div>
         ) : null}
-      </form>
+        </form>
+      </div>
+
+      <div className="soft-panel">
+        <form className="grid gap-4" onSubmit={onSubmitTicketBuy}>
+          <div>
+            <div className="text-sm font-medium">
+              Upload Ticket Buy + Inactive (Recap All).xlsx
+            </div>
+            <div className="mt-1 text-xs text-slate-600">
+              Imports Customers + Sales (Sale/Invoice/CustomerPass) and optionally marks customers as inactive (memberInactive) if an inactive sheet is detected.
+            </div>
+            <input
+              className="mt-3 block w-full text-sm"
+              type="file"
+              accept=".xlsx"
+              onChange={(e) => setTicketBuyFile(e.target.files?.[0] ?? null)}
+            />
+          </div>
+
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={wipeExistingSales}
+              onChange={(e) => setWipeExistingSales(e.target.checked)}
+            />
+            Wipe existing sales/invoices/passes before import
+          </label>
+
+          <div className="flex items-center gap-3">
+            <button className="soft-button" type="submit" disabled={!canSubmitTicketBuy}>
+              {isRunning ? "Importing…" : "Run Ticket Buy Import"}
+            </button>
+            {!ticketBuyFile ? (
+              <div className="text-xs text-slate-600">Select a .xlsx file first.</div>
+            ) : null}
+          </div>
+
+          {ticketBuyResult ? (
+            <div className="rounded-md border border-slate-200 bg-white p-3">
+              {ticketBuyResult.ok ? (
+                <div className="grid gap-2 text-sm">
+                  <div className="font-medium text-emerald-700">Import completed</div>
+                  <pre className="overflow-auto rounded bg-slate-50 p-2 text-xs">
+                    {JSON.stringify(ticketBuyResult.stats, null, 2)}
+                  </pre>
+                </div>
+              ) : (
+                <div className="grid gap-2 text-sm">
+                  <div className="font-medium text-red-700">Import failed</div>
+                  <div className="text-xs text-slate-700">{ticketBuyResult.error}</div>
+                </div>
+              )}
+            </div>
+          ) : null}
+        </form>
+      </div>
     </div>
   );
 }
