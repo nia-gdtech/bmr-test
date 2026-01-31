@@ -16,13 +16,13 @@ export function LanguageSwitcher({
   label,
 }: {
   locale: Locale;
-  label: string;
+  label?: string;
 }) {
   const [isPending, startTransition] = useTransition();
 
   return (
     <label className="flex items-center gap-2 text-sm text-slate-200">
-      <span className="hidden sm:inline">{label}</span>
+      {label ? <span className="hidden sm:inline">{label}</span> : null}
       <select
         className="rounded-md border border-white/20 bg-slate-900/40 px-2 py-1 text-white ring-1 ring-white/10 outline-none focus:ring-2 focus:ring-white/30 disabled:opacity-60"
         value={locale}
