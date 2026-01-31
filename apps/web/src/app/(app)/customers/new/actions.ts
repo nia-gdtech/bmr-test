@@ -20,6 +20,10 @@ function parseOptionalNumber(value: FormDataEntryValue | null): number | null {
   return Number.isNaN(n) ? null : n;
 }
 
+function parseCheckboxArray(formData: FormData, name: string): string[] {
+  return formData.getAll(name).map((v) => String(v).trim()).filter(Boolean);
+}
+
 export async function createCustomerCounselingAction(formData: FormData) {
   const role = await requireRole();
   const scopedBranchId = role === "cs" ? await requireBranchId() : null;
@@ -59,8 +63,6 @@ export async function createCustomerCounselingAction(formData: FormData) {
         String(formData.get("emergencyRelationship") ?? "").trim() || null,
     },
     lifestyle: {
-      dailyHabitDescription:
-        String(formData.get("dailyHabitDescription") ?? "").trim() || null,
       heightCm: parseOptionalNumber(formData.get("heightCm")),
       weightKg: parseOptionalNumber(formData.get("weightKg")),
       smokingHabit: String(formData.get("smokingHabit") ?? "").trim() || null,
@@ -69,8 +71,38 @@ export async function createCustomerCounselingAction(formData: FormData) {
       job: String(formData.get("job") ?? "").trim() || null,
       sportsExperience:
         String(formData.get("sportsExperience") ?? "").trim() || null,
-      personalTrainingExperience:
-        String(formData.get("personalTrainingExperience") ?? "").trim() || null,
+      sportsExperienceYears:
+        parseOptionalNumber(formData.get("sportsExperienceYears")),
+      hadPersonalTraining:
+        String(formData.get("hadPersonalTraining") ?? "").trim() || null,
+      personalTrainingYears:
+        parseOptionalNumber(formData.get("personalTrainingYears")),
+    },
+    medicalHistory: {
+      conditions: parseCheckboxArray(formData, "medicalHistory"),
+      other: String(formData.get("medicalHistoryOther") ?? "").trim() || null,
+    },
+    injuryHistory: {
+      conditions: parseCheckboxArray(formData, "injuryHistory"),
+      other: String(formData.get("injuryHistoryOther") ?? "").trim() || null,
+    },
+    programGoals: {
+      goals: parseCheckboxArray(formData, "programGoals"),
+      other: String(formData.get("programGoalsOther") ?? "").trim() || null,
+    },
+    infoSource: {
+      sources: parseCheckboxArray(formData, "infoSource"),
+      other: String(formData.get("infoSourceOther") ?? "").trim() || null,
+    },
+    attractions: {
+      items: parseCheckboxArray(formData, "attractions"),
+      other: String(formData.get("attractionsOther") ?? "").trim() || null,
+    },
+    documentationConsent:
+      String(formData.get("documentationConsent") ?? "").trim() || null,
+    session: {
+      trainerId: String(formData.get("trainerId") ?? "").trim() || null,
+      customerType: String(formData.get("customerType") ?? "").trim() || null,
     },
   };
 
@@ -132,8 +164,6 @@ export async function updateCustomerCounselingAction(
         String(formData.get("emergencyRelationship") ?? "").trim() || null,
     },
     lifestyle: {
-      dailyHabitDescription:
-        String(formData.get("dailyHabitDescription") ?? "").trim() || null,
       heightCm: parseOptionalNumber(formData.get("heightCm")),
       weightKg: parseOptionalNumber(formData.get("weightKg")),
       smokingHabit: String(formData.get("smokingHabit") ?? "").trim() || null,
@@ -142,8 +172,38 @@ export async function updateCustomerCounselingAction(
       job: String(formData.get("job") ?? "").trim() || null,
       sportsExperience:
         String(formData.get("sportsExperience") ?? "").trim() || null,
-      personalTrainingExperience:
-        String(formData.get("personalTrainingExperience") ?? "").trim() || null,
+      sportsExperienceYears:
+        parseOptionalNumber(formData.get("sportsExperienceYears")),
+      hadPersonalTraining:
+        String(formData.get("hadPersonalTraining") ?? "").trim() || null,
+      personalTrainingYears:
+        parseOptionalNumber(formData.get("personalTrainingYears")),
+    },
+    medicalHistory: {
+      conditions: parseCheckboxArray(formData, "medicalHistory"),
+      other: String(formData.get("medicalHistoryOther") ?? "").trim() || null,
+    },
+    injuryHistory: {
+      conditions: parseCheckboxArray(formData, "injuryHistory"),
+      other: String(formData.get("injuryHistoryOther") ?? "").trim() || null,
+    },
+    programGoals: {
+      goals: parseCheckboxArray(formData, "programGoals"),
+      other: String(formData.get("programGoalsOther") ?? "").trim() || null,
+    },
+    infoSource: {
+      sources: parseCheckboxArray(formData, "infoSource"),
+      other: String(formData.get("infoSourceOther") ?? "").trim() || null,
+    },
+    attractions: {
+      items: parseCheckboxArray(formData, "attractions"),
+      other: String(formData.get("attractionsOther") ?? "").trim() || null,
+    },
+    documentationConsent:
+      String(formData.get("documentationConsent") ?? "").trim() || null,
+    session: {
+      trainerId: String(formData.get("trainerId") ?? "").trim() || null,
+      customerType: String(formData.get("customerType") ?? "").trim() || null,
     },
   };
 

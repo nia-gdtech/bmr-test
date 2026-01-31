@@ -1,0 +1,115 @@
+================================================================================
+LEMBAR KONSELING (PELATIHAN) - Be more Indonesia
+================================================================================
+Sumber: Lembar Konseling Be more (Revisi Januari 2026 - ii).pdf
+Tanggal Ekstraksi: 31 Januari 2026
+================================================================================
+
+HEADER / IDENTITAS SESI
+------------------------
+- Branch            : [dropdown cabang]
+- Personal Trainer  : [dropdown trainer / teks bebas]
+- Member / Trial    : [pilihan: Member / Trial]
+- Tanggal Pelaksanaan : [date picker]
+
+DATA PRIBADI
+------------
+- Nama Lengkap      : [teks, wajib]
+- Tanggal Lahir     : [date picker] → otomatis hitung usia
+- Jenis Kelamin     : [pilihan: Pria / Wanita]
+- Alamat Saat Ini   : [textarea]
+- Nomor Telepon     : [teks]
+- Email             : [teks, format email]
+
+KONTAK DARURAT
+--------------
+- Nama Lengkap      : [teks]
+- Hubungan          : [pilihan: Orang Tua / Suami-Istri / Saudara / Kenalan / Lainnya]
+- Nomor Telepon     : [teks]
+
+================================================================================
+BAGIAN 1: KEHIDUPAN SEHARI-HARI
+================================================================================
+- Tinggi Badan (cm) : [number]
+- Berat Badan (kg)  : [number]
+- Rokok             : [pilihan: Setiap hari / Kadang-kadang / Tidak ada]
+- Alkohol           : [pilihan: Setiap hari / 3-6 kali seminggu / 1-2 kali seminggu / Tidak ada]
+- Riwayat Pekerjaan : [teks]
+- Pengalaman Olahraga : [teks] + [tahun, opsional]
+- Pelatihan Pribadi (Personal Training sebelumnya) : [pilihan: Ya / Tidak] + [tahun, opsional]
+
+================================================================================
+BAGIAN 2: RIWAYAT PENYAKIT (multi-checkbox)
+================================================================================
+☐ Penyakit jantung
+☐ Diabetes
+☐ Anemia
+☐ Vertigo
+☐ Tekanan darah tinggi
+☐ Tekanan darah rendah
+☐ Asma
+☐ Penyakit liver
+☐ Penyakit sistem pencernaan
+☐ Penyakit sistem saluran kemih
+☐ Lainnya: [teks]
+
+================================================================================
+BAGIAN 3: RIWAYAT CEDERA (multi-checkbox)
+================================================================================
+☐ Keseleo
+☐ Patah tulang
+☐ Dislokasi
+☐ Nyeri punggung bawah
+☐ Nyeri leher
+☐ Nyeri lutut
+☐ Lainnya: [teks]
+
+================================================================================
+BAGIAN 4: TUJUAN PROGRAM (multi-checkbox)
+================================================================================
+☐ Fat loss
+☐ Program pemulihan cidera olahraga
+☐ Perbaikan postur tubuh
+☐ Body shape / toning
+☐ Strength training
+☐ Maintenance program
+☐ Health & Fit
+☐ Lainnya: [teks]
+
+================================================================================
+BAGIAN 5: SUMBER INFORMASI (multi-checkbox)
+================================================================================
+☐ Sosial Media (Instagram/Facebook/TikTok)
+☐ Brosur Cetak
+☐ Google
+☐ Datang langsung (Walk In)
+☐ Referal (Anak/Orang Tua/Kerabat/Teman)
+☐ Lainnya: [teks]
+
+================================================================================
+BAGIAN 6: HAL MENARIK DARI BE MORE GYM (multi-checkbox)
+================================================================================
+☐ 1 on 1 / Personal Gym
+☐ Personal Trainer
+☐ Physiotherapy
+☐ From Japan (Japanese Method)
+☐ Junior/Teenager Program
+☐ Family/Couple/Group
+☐ Location
+☐ Promo
+☐ Lainnya: [teks]
+
+================================================================================
+BAGIAN 7: PERSETUJUAN DOKUMENTASI
+================================================================================
+Apakah Anda bersedia dilakukan dokumentasi (foto/video) selama sesi latihan
+dan diunggah ke sosial media Be more Indonesia?
+☐ Ya
+☐ Tidak
+
+================================================================================
+TANDA TANGAN
+================================================================================
+- Customer Sign Agreement : [signature / checkbox konfirmasi]
+
+================================================================================
