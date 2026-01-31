@@ -24,6 +24,32 @@ export type TicketBuyInactiveImportStats = {
   warnings: string[];
 };
 
+function normalizeCustomerFullName(raw: string): string {
+  const trimmed = raw.trim().replace(/\s+/g, " ");
+  // Treat "Name (2)" / "Name (3)" as the same person.
+  return trimmed.replace(/\s*\(\d+\)\s*$/i, "").trim();
+}
+
+function isSuffixVariantOfCanonical(args: {
+  canonicalName: string;
+  candidateName: string;
+}): boolean {
+  const canonical = args.canonicalName.trim().toLowerCase();
+  const candidate = args.candidateName.trim().toLowerCase();
+  if (candidate === canonical) return true;
+  return (
+    candidate.startsWith(`${canonical} (`) && /\(\d+\)\s*$/.test(candidate)
+  );
+}
+
+function colOfPreferred(
+  lookup: Map<string, number[]>,
+  preferred: readonly string[],
+  fallback: readonly string[],
+): number | undefined {
+  return colOfAny(lookup, preferred) ?? colOfAny(lookup, fallback);
+}
+
 function normalizeString(value: unknown): string | null {
   if (value == null) return null;
   if (typeof value === "string") return value.trim() || null;
@@ -142,7 +168,13 @@ const SALES_HEADER_SYNONYMS = {
     "nett",
     "net",
   ],
-  totalSession: ["total session", "total sessions", "session", "sessions", "jumlah sesi"],
+  totalSession: [
+    "total session",
+    "total sessions",
+    "session",
+    "sessions",
+    "jumlah sesi",
+  ],
   minutesSession: [
     "minutes session",
     "minute session",
@@ -163,7 +195,10 @@ const SALES_HEADER_SYNONYMS = {
   notes: ["notes", "remark", "remarks", "catatan", "keterangan"],
 } as const;
 
-function hasAnyHeader(lookup: Map<string, number[]>, synonyms: readonly string[]): boolean {
+function hasAnyHeader(
+  lookup: Map<string, number[]>,
+  synonyms: readonly string[],
+): boolean {
   return synonyms.some((s) => lookup.has(normalizeHeaderText(s)));
 }
 
@@ -196,12 +231,21 @@ function findSalesHeaderRow(
 
     const hasName = hasAnyHeader(lookup, SALES_HEADER_SYNONYMS.name);
     const hasPackage = hasAnyHeader(lookup, SALES_HEADER_SYNONYMS.package);
-    const hasFinalPrice = hasAnyHeader(lookup, SALES_HEADER_SYNONYMS.finalPrice);
+    const hasFinalPrice = hasAnyHeader(
+      lookup,
+      SALES_HEADER_SYNONYMS.finalPrice,
+    );
     const hasDate = hasAnyHeader(lookup, SALES_HEADER_SYNONYMS.date);
-    const hasTotalSession = hasAnyHeader(lookup, SALES_HEADER_SYNONYMS.totalSession);
+    const hasTotalSession = hasAnyHeader(
+      lookup,
+      SALES_HEADER_SYNONYMS.totalSession,
+    );
 
     // Require name + at least one sales-like column.
-    if (hasName && (hasPackage || hasFinalPrice || hasDate || hasTotalSession)) {
+    if (
+      hasName &&
+      (hasPackage || hasFinalPrice || hasDate || hasTotalSession)
+    ) {
       return { rowNumber: r, lookup };
     }
   }
@@ -210,7 +254,8 @@ function findSalesHeaderRow(
 
 function parseFirstInt(value: unknown): number | null {
   if (value == null) return null;
-  if (typeof value === "number" && Number.isFinite(value)) return Math.trunc(value);
+  if (typeof value === "number" && Number.isFinite(value))
+    return Math.trunc(value);
 
   const s = normalizeString(value);
   if (!s) return null;
@@ -253,6 +298,13 @@ function parseDate(value: unknown): Date | null {
   if (!value) return null;
   if (value instanceof Date && !Number.isNaN(value.getTime())) return value;
 
+  // ExcelJS may provide formula objects like { formula, result }.
+  if (typeof value === "object") {
+    const v = value as Record<string, unknown>;
+    if (v.result != null) return parseDate(v.result);
+    if (v.text != null) return parseDate(v.text);
+  }
+
   // ExcelJS sometimes gives { result: number } or plain number serial.
   if (typeof value === "number" && Number.isFinite(value)) {
     // Excel serial date: days since 1900-01-00 (with leap year bug). Rough conversion.
@@ -264,6 +316,37 @@ function parseDate(value: unknown): Date | null {
 
   const s = normalizeString(value);
   if (!s) return null;
+
+  // Handle common Indonesian formats like 31/01/2026, 31-01-26, 31.01.2026
+  // (JS Date parsing is locale-dependent and often fails for dd/mm/yyyy).
+  const m = s
+    .trim()
+    .match(
+      /^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/,
+    );
+  if (m) {
+    const a = Number(m[1]);
+    const b = Number(m[2]);
+    let y = Number(m[3]);
+    const hh = m[4] != null ? Number(m[4]) : 0;
+    const mm = m[5] != null ? Number(m[5]) : 0;
+    const ss = m[6] != null ? Number(m[6]) : 0;
+
+    if (y < 100) y += 2000;
+
+    // Default dd/mm (Indonesia). If impossible, fall back to mm/dd.
+    let day = a;
+    let month = b;
+    if (a <= 12 && b > 12) {
+      // Likely mm/dd
+      day = b;
+      month = a;
+    }
+
+    const d = new Date(y, month - 1, day, hh, mm, ss);
+    if (!Number.isNaN(d.getTime())) return d;
+  }
+
   const d = new Date(s);
   return Number.isNaN(d.getTime()) ? null : d;
 }
@@ -274,7 +357,11 @@ function addMonths(date: Date, months: number): Date {
   return d;
 }
 
-type PassInfo = { totalSessions: number; expiresAt: Date | null; isTrial: boolean };
+type PassInfo = {
+  totalSessions: number;
+  expiresAt: Date | null;
+  isTrial: boolean;
+};
 
 function parsePassInfoFromPackageName(name: string, saleDate: Date): PassInfo {
   const normalized = name.toLowerCase();
@@ -296,7 +383,11 @@ function periodYYMM(d: Date): string {
   return `${yy}${mm}`;
 }
 
-function formatInvoiceNumber(branchCode: string, yymm: string, seq: number): string {
+function formatInvoiceNumber(
+  branchCode: string,
+  yymm: string,
+  seq: number,
+): string {
   return `BM${branchCode}-${yymm}/${String(seq).padStart(4, "0")}`;
 }
 
@@ -336,8 +427,10 @@ export async function importTicketBuyInactiveXlsx(args: {
   const sheets = workbook.worksheets.map((s) => s.name);
   const warnings: string[] = [];
 
-  const salesSheet = workbook.worksheets.find((s) => /ticket|buy|sales/i.test(s.name)) ?? null;
-  const inactiveSheet = workbook.worksheets.find((s) => /inactive/i.test(s.name)) ?? null;
+  const salesSheet =
+    workbook.worksheets.find((s) => /ticket|buy|sales/i.test(s.name)) ?? null;
+  const inactiveSheet =
+    workbook.worksheets.find((s) => /inactive/i.test(s.name)) ?? null;
 
   let sheetUsedForSales: string | null = salesSheet?.name ?? null;
   let sheetUsedForInactive: string | null = inactiveSheet?.name ?? null;
@@ -345,7 +438,9 @@ export async function importTicketBuyInactiveXlsx(args: {
   // Fallback detection based on headers.
   const detectSalesSheet = (): ExcelJS.Worksheet | null => {
     for (const sheet of workbook.worksheets) {
-      const header = findSalesHeaderRow(sheet, 40) ?? findHeaderRowWithMarkers(sheet, ["NAME"], 40);
+      const header =
+        findSalesHeaderRow(sheet, 40) ??
+        findHeaderRowWithMarkers(sheet, ["NAME"], 40);
       if (!header) continue;
       const normalizedHeaders = new Set(Array.from(header.lookup.keys()));
       const looksLikeSale =
@@ -365,7 +460,8 @@ export async function importTicketBuyInactiveXlsx(args: {
       const header = findHeaderRowWithMarkers(sheet, ["NAME"], 40);
       if (!header) continue;
       const normalizedHeaders = new Set(Array.from(header.lookup.keys()));
-      const looksInactive = normalizedHeaders.has("inactive") || /inactive/i.test(sheet.name);
+      const looksInactive =
+        normalizedHeaders.has("inactive") || /inactive/i.test(sheet.name);
       if (looksInactive) return sheet;
     }
     return null;
@@ -380,443 +476,673 @@ export async function importTicketBuyInactiveXlsx(args: {
   // which is too low for this import. Increase it to avoid "expired transaction".
   return prisma.$transaction(
     async (tx) => {
-    let branchesUpserted = 0;
-    let customersUpserted = 0;
-    let packagesUpserted = 0;
-    let salesCreated = 0;
-    let invoicesCreated = 0;
-    let passesCreated = 0;
-    let customersMarkedInactive = 0;
-    let rowsSkipped = 0;
+      let branchesUpserted = 0;
+      let customersUpserted = 0;
+      let packagesUpserted = 0;
+      let salesCreated = 0;
+      let invoicesCreated = 0;
+      let passesCreated = 0;
+      let customersMarkedInactive = 0;
+      let rowsSkipped = 0;
 
-    const branchIdByCode = new Map<string, string>();
-    const branchCodeById = new Map<string, string>();
-    const packageIdByName = new Map<string, string>();
-    const customerIdByKey = new Map<string, string>();
+      const branchIdByCode = new Map<string, string>();
+      const branchCodeById = new Map<string, string>();
+      const packageIdByName = new Map<string, string>();
+      const customerIdByKey = new Map<string, string>();
 
-    if (wipeExistingSales) {
-      // Only wipe sales-related tables; keep customers.
-      const existingSales = await tx.sale.findMany({ select: { id: true }, take: 50000 });
-      const saleIds = existingSales.map((s) => s.id);
-      if (saleIds.length) {
-        await tx.invoice.deleteMany({ where: { saleId: { in: saleIds } } });
-        await tx.customerPass.deleteMany({ where: { saleId: { in: saleIds } } });
-        await tx.sale.deleteMany({ where: { id: { in: saleIds } } });
-      }
-    }
+      const mergeCustomerInto = async (args: {
+        intoCustomerId: string;
+        fromCustomerId: string;
+      }) => {
+        const { intoCustomerId, fromCustomerId } = args;
+        if (intoCustomerId === fromCustomerId) return;
 
-    const ensureBranch = async (raw: unknown): Promise<string | null> => {
-      const normalized = tryNormalizeBranchCode(normalizeString(raw) ?? null);
-      if (!normalized) return null;
+        await tx.sale.updateMany({
+          where: { customerId: fromCustomerId },
+          data: { customerId: intoCustomerId },
+        });
+        await tx.customerPass.updateMany({
+          where: { customerId: fromCustomerId },
+          data: { customerId: intoCustomerId },
+        });
+        await tx.membership.updateMany({
+          where: { customerId: fromCustomerId },
+          data: { customerId: intoCustomerId },
+        });
+        await tx.sessionBooking.updateMany({
+          where: { customerId: fromCustomerId },
+          data: { customerId: intoCustomerId },
+        });
+        await tx.trialReservation.updateMany({
+          where: { customerId: fromCustomerId },
+          data: { customerId: intoCustomerId },
+        });
+        await tx.memberReservation.updateMany({
+          where: { customerId: fromCustomerId },
+          data: { customerId: intoCustomerId },
+        });
+        await tx.assessment.updateMany({
+          where: { customerId: fromCustomerId },
+          data: { customerId: intoCustomerId },
+        });
 
-      const cached = branchIdByCode.get(normalized);
-      if (cached) return cached;
-
-      const existing = await tx.branch.findFirst({
-        where: {
-          OR: [
-            { code: { equals: normalized, mode: "insensitive" } },
-            { name: { equals: normalized, mode: "insensitive" } },
-          ],
-        },
-        select: { id: true, code: true, name: true },
-      });
-      if (existing) {
-        branchIdByCode.set(normalized, existing.id);
-        branchCodeById.set(existing.id, (existing.code || normalized).toUpperCase());
-        return existing.id;
-      }
-
-      try {
-        const created = await tx.branch.create({
-          data: { name: normalized, code: normalized, status: "active" },
+        const counselingTarget = await tx.counselingResponse.findUnique({
+          where: { customerId: intoCustomerId },
           select: { id: true },
         });
-        branchesUpserted += 1;
-        branchIdByCode.set(normalized, created.id);
-        branchCodeById.set(created.id, normalized.toUpperCase());
-        return created.id;
-      } catch {
-        const fallback = await tx.branch.findFirst({
+        if (!counselingTarget) {
+          await tx.counselingResponse.updateMany({
+            where: { customerId: fromCustomerId },
+            data: { customerId: intoCustomerId },
+          });
+        } else {
+          await tx.counselingResponse.deleteMany({
+            where: { customerId: fromCustomerId },
+          });
+        }
+
+        // Hide the duplicate from lists.
+        await tx.customer.update({
+          where: { id: fromCustomerId },
+          data: { status: "inactive" },
+          select: { id: true },
+        });
+      };
+
+      if (wipeExistingSales) {
+        // Only wipe sales-related tables; keep customers.
+        const existingSales = await tx.sale.findMany({
+          select: { id: true },
+          take: 50000,
+        });
+        const saleIds = existingSales.map((s) => s.id);
+        if (saleIds.length) {
+          await tx.invoice.deleteMany({ where: { saleId: { in: saleIds } } });
+          await tx.customerPass.deleteMany({
+            where: { saleId: { in: saleIds } },
+          });
+          await tx.sale.deleteMany({ where: { id: { in: saleIds } } });
+        }
+      }
+
+      const ensureBranch = async (raw: unknown): Promise<string | null> => {
+        const normalized = tryNormalizeBranchCode(normalizeString(raw) ?? null);
+        if (!normalized) return null;
+
+        const cached = branchIdByCode.get(normalized);
+        if (cached) return cached;
+
+        const existing = await tx.branch.findFirst({
           where: {
             OR: [
               { code: { equals: normalized, mode: "insensitive" } },
               { name: { equals: normalized, mode: "insensitive" } },
             ],
           },
-          select: { id: true, code: true },
+          select: { id: true, code: true, name: true },
         });
-        if (!fallback?.id) return null;
-        branchIdByCode.set(normalized, fallback.id);
-        branchCodeById.set(fallback.id, (fallback.code || normalized).toUpperCase());
-        return fallback.id;
-      }
-    };
-
-    const ensureCustomer = async (args: {
-      fullName: string;
-      phone?: string | null;
-      email?: string | null;
-      branchId?: string | null;
-    }): Promise<string> => {
-      const { fullName, phone, email, branchId } = args;
-
-      const key = `${fullName.trim().toLowerCase()}|${(phone ?? "").trim()}`;
-      const cached = customerIdByKey.get(key);
-      if (cached) return cached;
-
-      const existing = await tx.customer.findFirst({
-        where: {
-          fullName: { equals: fullName, mode: "insensitive" },
-          ...(phone ? { phone: { equals: phone } } : {}),
-        },
-        select: { id: true },
-      });
-      if (existing) {
-        customerIdByKey.set(key, existing.id);
-        return existing.id;
-      }
-
-      const created = await tx.customer.create({
-        data: {
-          fullName,
-          phone: phone || null,
-          email: email || null,
-          branchId: branchId || null,
-          status: "active",
-          globalStatus: "trialFree",
-        },
-        select: { id: true },
-      });
-      customersUpserted += 1;
-      customerIdByKey.set(key, created.id);
-      return created.id;
-    };
-
-    const ensurePackage = async (args: {
-      name: string;
-      basePrice: number;
-    }): Promise<string> => {
-      const { name, basePrice } = args;
-
-      const cached = packageIdByName.get(name);
-      if (cached) return cached;
-
-      const existing = await tx.package.findUnique({
-        where: { name },
-        select: { id: true },
-      });
-      if (existing) {
-        packageIdByName.set(name, existing.id);
-        return existing.id;
-      }
-
-      const created = await tx.package.create({
-        data: {
-          name,
-          type: guessPackageType(name),
-          basePrice: Math.max(0, basePrice),
-          status: "active",
-        },
-        select: { id: true },
-      });
-      packagesUpserted += 1;
-      packageIdByName.set(name, created.id);
-      return created.id;
-    };
-
-    const importSales = async (sheet: ExcelJS.Worksheet) => {
-      // Try tolerant header detection first, then fall back to strict marker sets.
-      const headerInfo =
-        findSalesHeaderRow(sheet, 40) ??
-        findHeaderRowWithMarkers(sheet, ["STORE", "NAME"], 40) ??
-        findHeaderRowWithMarkers(sheet, ["BRANCH", "NAME"], 40) ??
-        findHeaderRowWithMarkers(sheet, ["NAME", "PACKAGE"], 40) ??
-        findHeaderRowWithMarkers(sheet, ["NAME", "TICKET"], 40) ??
-        findHeaderRowWithMarkers(sheet, ["NAMA", "PAKET"], 40);
-
-      if (!headerInfo) {
-        warnings.push(`Could not find a header row in sheet "${sheet.name}" for sales import.`);
-        return;
-      }
-
-      const { rowNumber: headerRowNumber, lookup } = headerInfo;
-
-      const branchCol = colOfAny(lookup, SALES_HEADER_SYNONYMS.branch);
-      const nameCol = colOfAny(lookup, SALES_HEADER_SYNONYMS.name) ?? 1;
-      const phoneCol = colOfAny(lookup, SALES_HEADER_SYNONYMS.phone);
-      const emailCol = colOfAny(lookup, SALES_HEADER_SYNONYMS.email);
-      const joinDateCol = colOfAny(lookup, ["join date"], SALES_HEADER_SYNONYMS.date);
-      const expiredDateCol = colOfAny(lookup, ["expired date"], SALES_HEADER_SYNONYMS.date);
-      const packageCol = colOfAny(lookup, SALES_HEADER_SYNONYMS.package);
-      const basePriceCol = colOfAny(lookup, SALES_HEADER_SYNONYMS.basePrice);
-      const discountCol = colOfAny(lookup, SALES_HEADER_SYNONYMS.discount);
-      const finalPriceCol = colOfAny(lookup, SALES_HEADER_SYNONYMS.finalPrice);
-      const totalSessionCol = colOfAny(lookup, SALES_HEADER_SYNONYMS.totalSession);
-      const minutesSessionCol = colOfAny(lookup, SALES_HEADER_SYNONYMS.minutesSession);
-      const paymentMethodCol = colOfAny(lookup, SALES_HEADER_SYNONYMS.paymentMethod);
-      const saleTypeCol = colOfAny(lookup, SALES_HEADER_SYNONYMS.saleType);
-      const notesCol = colOfAny(lookup, SALES_HEADER_SYNONYMS.notes);
-
-      // This recap file often has no PACKAGE column; derive it from TOTAL SESSION + MINUTES SESSION.
-      if (!packageCol && !totalSessionCol) {
-        warnings.push(
-          `Sheet "${sheet.name}" looks like sales but is missing a PACKAGE/TICKET or TOTAL SESSION column; skipping sales import from this sheet.`,
-        );
-        return;
-      }
-
-      for (let r = headerRowNumber + 1; r <= sheet.rowCount; r += 1) {
-        const row = sheet.getRow(r);
-
-        const fullName = normalizeString(row.getCell(nameCol).value);
-        if (!fullName) continue;
-
-        // Some recap files are split per-branch (e.g. "PIK - BUY") and don't have a branch column.
-        const branchRaw = branchCol ? row.getCell(branchCol).value : sheet.name;
-        const branchId = await ensureBranch(branchRaw);
-        if (!branchId) {
-          rowsSkipped += 1;
-          continue;
+        if (existing) {
+          branchIdByCode.set(normalized, existing.id);
+          branchCodeById.set(
+            existing.id,
+            (existing.code || normalized).toUpperCase(),
+          );
+          return existing.id;
         }
 
-        const branchCode = branchCodeById.get(branchId) ?? "XXX";
-
-        const phone = phoneCol ? normalizeString(row.getCell(phoneCol).value) : null;
-        const email = emailCol ? normalizeString(row.getCell(emailCol).value) : null;
-
-        const date = joinDateCol ? parseDate(row.getCell(joinDateCol).value) : null;
-        const saleDate = date ?? new Date();
-
-        const expiresAt = expiredDateCol ? parseDate(row.getCell(expiredDateCol).value) : null;
-
-        const totalSessions = totalSessionCol
-          ? parseFirstInt(row.getCell(totalSessionCol).value)
-          : null;
-        const minutesPerSession = minutesSessionCol
-          ? parseFirstInt(row.getCell(minutesSessionCol).value)
-          : null;
-
-        const packageName = packageCol
-          ? normalizeString(row.getCell(packageCol).value)
-          : buildPackageNameFromRecap({ totalSessions, minutesPerSession });
-        if (!packageName) {
-          rowsSkipped += 1;
-          continue;
+        try {
+          const created = await tx.branch.create({
+            data: { name: normalized, code: normalized, status: "active" },
+            select: { id: true },
+          });
+          branchesUpserted += 1;
+          branchIdByCode.set(normalized, created.id);
+          branchCodeById.set(created.id, normalized.toUpperCase());
+          return created.id;
+        } catch {
+          const fallback = await tx.branch.findFirst({
+            where: {
+              OR: [
+                { code: { equals: normalized, mode: "insensitive" } },
+                { name: { equals: normalized, mode: "insensitive" } },
+              ],
+            },
+            select: { id: true, code: true },
+          });
+          if (!fallback?.id) return null;
+          branchIdByCode.set(normalized, fallback.id);
+          branchCodeById.set(
+            fallback.id,
+            (fallback.code || normalized).toUpperCase(),
+          );
+          return fallback.id;
         }
+      };
 
-        const basePrice = basePriceCol ? toMoneyInt(row.getCell(basePriceCol).value) : null;
-        const discount = discountCol ? toMoneyInt(row.getCell(discountCol).value) : null;
-        const finalPrice = finalPriceCol ? toMoneyInt(row.getCell(finalPriceCol).value) : null;
+      const ensureCustomer = async (args: {
+        fullName: string;
+        phone?: string | null;
+        email?: string | null;
+        branchId?: string | null;
+      }): Promise<string> => {
+        const { fullName, phone, email, branchId } = args;
+        const canonicalName = normalizeCustomerFullName(fullName);
 
-        const inferredBase = basePrice ?? finalPrice ?? 0;
-        const pkgId = await ensurePackage({ name: packageName, basePrice: inferredBase });
+        const key = `${branchId ?? ""}::${canonicalName.trim().toLowerCase()}`;
+        const cached = customerIdByKey.get(key);
+        if (cached) return cached;
 
-        const customerId = await ensureCustomer({ fullName, phone, email, branchId });
-
-        const paymentMethod = paymentMethodCol
-          ? normalizeString(row.getCell(paymentMethodCol).value)
-          : null;
-
-        const notes = notesCol ? normalizeString(row.getCell(notesCol).value) : null;
-
-        const saleTypeRaw = saleTypeCol ? normalizeString(row.getCell(saleTypeCol).value) : null;
-        const saleType = saleTypeRaw?.toLowerCase().includes("renew") ? "renewal" : "new";
-
-        const basePriceInt = Math.max(0, inferredBase);
-        const discountInt = discount != null && discount > 0 ? discount : 0;
-        const finalPriceInt = Math.max(0, finalPrice ?? basePriceInt - discountInt);
-
-        const issuedAt = new Date();
-        const fallbackPass = parsePassInfoFromPackageName(packageName, saleDate);
-        const passInfo = {
-          totalSessions: Math.max(1, totalSessions ?? fallbackPass.totalSessions),
-          expiresAt: expiresAt ?? fallbackPass.expiresAt,
-          isTrial: false,
-        };
-
-        // Retry invoice number allocation on unique conflicts.
-        for (let attempt = 0; attempt < 3; attempt += 1) {
-          try {
-            const number = await allocateInvoiceNumber(tx as unknown as PrismaClientLike, {
-              branchId,
-              issuedAt,
-              branchCode,
-            });
-
-            const sale = await tx.sale.create({
-              data: {
-                date: saleDate,
-                branchId,
-                customerId,
-                packageId: pkgId,
-                saleType: saleType as never,
-                basePrice: basePriceInt,
-                discount: discountInt || null,
-                promoId: null,
-                finalPrice: finalPriceInt,
-                paymentStatus: "paid",
-                paymentMethod: paymentMethod || null,
-                notes: notes || null,
-                invoice: {
-                  create: {
-                    number,
-                    issuedAt,
-                  },
+        const candidates = await tx.customer.findMany({
+          where: {
+            branchId: branchId ?? null,
+            OR: [
+              { fullName: { equals: canonicalName, mode: "insensitive" } },
+              {
+                fullName: {
+                  startsWith: `${canonicalName} (`,
+                  mode: "insensitive",
                 },
               },
-              select: { id: true },
+            ],
+          },
+          select: {
+            id: true,
+            fullName: true,
+            createdAt: true,
+            phone: true,
+            email: true,
+          },
+          take: 20,
+        });
+
+        const matching = candidates.filter((c) =>
+          isSuffixVariantOfCanonical({
+            canonicalName,
+            candidateName: c.fullName,
+          }),
+        );
+
+        if (matching.length) {
+          const exact = matching.find(
+            (c) =>
+              c.fullName.trim().toLowerCase() ===
+              canonicalName.trim().toLowerCase(),
+          );
+          const canonical =
+            exact ??
+            [...matching].sort(
+              (a, b) => a.createdAt.getTime() - b.createdAt.getTime(),
+            )[0];
+
+          const duplicateIds = matching
+            .map((c) => c.id)
+            .filter((cid) => cid !== canonical.id);
+          for (const dupId of duplicateIds) {
+            await mergeCustomerInto({
+              intoCustomerId: canonical.id,
+              fromCustomerId: dupId,
             });
+          }
 
-            salesCreated += 1;
-            invoicesCreated += 1;
+          // Ensure stored name is canonical (no suffix) and fill missing contact info.
+          await tx.customer.update({
+            where: { id: canonical.id },
+            data: {
+              fullName: canonicalName,
+              phone: canonical.phone || phone || null,
+              email: canonical.email || email || null,
+              branchId: branchId || null,
+              status: "active",
+            },
+            select: { id: true },
+          });
 
-            await tx.customerPass.create({
-              data: {
-                customerId,
-                saleId: sale.id,
-                totalSessions: passInfo.totalSessions,
-                remainingSessions: passInfo.totalSessions,
-                expiresAt: passInfo.expiresAt,
-                status:
-                  passInfo.expiresAt && passInfo.expiresAt.getTime() < Date.now()
-                    ? "expired"
-                    : "active",
-              },
-              select: { id: true },
-            });
-            passesCreated += 1;
+          customerIdByKey.set(key, canonical.id);
+          return canonical.id;
+        }
 
-            await tx.customer.update({
-              where: { id: customerId },
-              data: {
-                branchId,
-                globalStatus: passInfo.isTrial ? "trialPaid" : "memberActive",
-              },
-              select: { id: true },
-            });
+        const created = await tx.customer.create({
+          data: {
+            fullName: canonicalName,
+            phone: phone || null,
+            email: email || null,
+            branchId: branchId || null,
+            status: "active",
+            globalStatus: "trialFree",
+          },
+          select: { id: true },
+        });
+        customersUpserted += 1;
+        customerIdByKey.set(key, created.id);
+        return created.id;
+      };
 
-            await recomputeCustomerGlobalStatus(tx as unknown as PrismaClientLike, customerId);
+      const ensurePackage = async (args: {
+        name: string;
+        basePrice: number;
+      }): Promise<string> => {
+        const { name, basePrice } = args;
 
-            break;
-          } catch (err) {
-            if (attempt === 2) {
-              warnings.push(
-                `Failed to create sale for "${fullName}" (${packageName}) in sheet "${sheet.name}" row ${r}: ${
-                  err instanceof Error ? err.message : "Unknown error"
-                }`,
+        const cached = packageIdByName.get(name);
+        if (cached) return cached;
+
+        const existing = await tx.package.findUnique({
+          where: { name },
+          select: { id: true },
+        });
+        if (existing) {
+          packageIdByName.set(name, existing.id);
+          return existing.id;
+        }
+
+        const created = await tx.package.create({
+          data: {
+            name,
+            type: guessPackageType(name),
+            basePrice: Math.max(0, basePrice),
+            status: "active",
+          },
+          select: { id: true },
+        });
+        packagesUpserted += 1;
+        packageIdByName.set(name, created.id);
+        return created.id;
+      };
+
+      const importSales = async (sheet: ExcelJS.Worksheet) => {
+        // Try tolerant header detection first, then fall back to strict marker sets.
+        const headerInfo =
+          findSalesHeaderRow(sheet, 40) ??
+          findHeaderRowWithMarkers(sheet, ["STORE", "NAME"], 40) ??
+          findHeaderRowWithMarkers(sheet, ["BRANCH", "NAME"], 40) ??
+          findHeaderRowWithMarkers(sheet, ["NAME", "PACKAGE"], 40) ??
+          findHeaderRowWithMarkers(sheet, ["NAME", "TICKET"], 40) ??
+          findHeaderRowWithMarkers(sheet, ["NAMA", "PAKET"], 40);
+
+        if (!headerInfo) {
+          warnings.push(
+            `Could not find a header row in sheet "${sheet.name}" for sales import.`,
+          );
+          return;
+        }
+
+        const { rowNumber: headerRowNumber, lookup } = headerInfo;
+
+        const branchCol = colOfAny(lookup, SALES_HEADER_SYNONYMS.branch);
+        const nameCol = colOfAny(lookup, SALES_HEADER_SYNONYMS.name) ?? 1;
+        const phoneCol = colOfAny(lookup, SALES_HEADER_SYNONYMS.phone);
+        const emailCol = colOfAny(lookup, SALES_HEADER_SYNONYMS.email);
+        const purchaseDateCol = colOfPreferred(
+          lookup,
+          [
+            "buy date",
+            "purchase date",
+            "paid date",
+            "transaction date",
+            "trx date",
+            "tanggal beli",
+            "tgl beli",
+            "join date",
+          ],
+          ["date", "tanggal", "tgl"],
+        );
+
+        const expiredDateCol = colOfPreferred(
+          lookup,
+          ["expired date", "expiry date", "expire date", "expires"],
+          [],
+        );
+        const packageCol = colOfAny(lookup, SALES_HEADER_SYNONYMS.package);
+        const basePriceCol = colOfAny(lookup, SALES_HEADER_SYNONYMS.basePrice);
+        const discountCol = colOfAny(lookup, SALES_HEADER_SYNONYMS.discount);
+        const finalPriceCol = colOfAny(
+          lookup,
+          SALES_HEADER_SYNONYMS.finalPrice,
+        );
+        const totalSessionCol = colOfAny(
+          lookup,
+          SALES_HEADER_SYNONYMS.totalSession,
+        );
+        const minutesSessionCol = colOfAny(
+          lookup,
+          SALES_HEADER_SYNONYMS.minutesSession,
+        );
+        const paymentMethodCol = colOfAny(
+          lookup,
+          SALES_HEADER_SYNONYMS.paymentMethod,
+        );
+        const saleTypeCol = colOfAny(lookup, SALES_HEADER_SYNONYMS.saleType);
+        const notesCol = colOfAny(lookup, SALES_HEADER_SYNONYMS.notes);
+
+        // This recap file often has no PACKAGE column; derive it from TOTAL SESSION + MINUTES SESSION.
+        if (!packageCol && !totalSessionCol) {
+          warnings.push(
+            `Sheet "${sheet.name}" looks like sales but is missing a PACKAGE/TICKET or TOTAL SESSION column; skipping sales import from this sheet.`,
+          );
+          return;
+        }
+
+        for (let r = headerRowNumber + 1; r <= sheet.rowCount; r += 1) {
+          const row = sheet.getRow(r);
+
+          const rawName = normalizeString(row.getCell(nameCol).value);
+          if (!rawName) continue;
+          const fullName = normalizeCustomerFullName(rawName);
+          if (!fullName) continue;
+
+          // Some recap files are split per-branch (e.g. "PIK - BUY") and don't have a branch column.
+          const branchRaw = branchCol
+            ? row.getCell(branchCol).value
+            : sheet.name;
+          const branchId = await ensureBranch(branchRaw);
+          if (!branchId) {
+            rowsSkipped += 1;
+            continue;
+          }
+
+          const branchCode = branchCodeById.get(branchId) ?? "XXX";
+
+          const phone = phoneCol
+            ? normalizeString(row.getCell(phoneCol).value)
+            : null;
+          const email = emailCol
+            ? normalizeString(row.getCell(emailCol).value)
+            : null;
+
+          const parsedPurchaseDate = purchaseDateCol
+            ? parseDate(row.getCell(purchaseDateCol).value)
+            : null;
+          const saleDate = parsedPurchaseDate ?? new Date();
+
+          const expiresAt = expiredDateCol
+            ? parseDate(row.getCell(expiredDateCol).value)
+            : null;
+
+          const totalSessions = totalSessionCol
+            ? parseFirstInt(row.getCell(totalSessionCol).value)
+            : null;
+          const minutesPerSession = minutesSessionCol
+            ? parseFirstInt(row.getCell(minutesSessionCol).value)
+            : null;
+
+          const packageName = packageCol
+            ? normalizeString(row.getCell(packageCol).value)
+            : buildPackageNameFromRecap({ totalSessions, minutesPerSession });
+          if (!packageName) {
+            rowsSkipped += 1;
+            continue;
+          }
+
+          if (!parsedPurchaseDate) {
+            warnings.push(
+              `Missing purchase date for "${rawName}" (${packageName}) in sheet "${sheet.name}" row ${r}; defaulting to import time.`,
+            );
+          }
+
+          const basePrice = basePriceCol
+            ? toMoneyInt(row.getCell(basePriceCol).value)
+            : null;
+          const discount = discountCol
+            ? toMoneyInt(row.getCell(discountCol).value)
+            : null;
+          const finalPrice = finalPriceCol
+            ? toMoneyInt(row.getCell(finalPriceCol).value)
+            : null;
+
+          const inferredBase = basePrice ?? finalPrice ?? 0;
+          const pkgId = await ensurePackage({
+            name: packageName,
+            basePrice: inferredBase,
+          });
+
+          const customerId = await ensureCustomer({
+            fullName,
+            phone,
+            email,
+            branchId,
+          });
+
+          const paymentMethod = paymentMethodCol
+            ? normalizeString(row.getCell(paymentMethodCol).value)
+            : null;
+
+          const notes = notesCol
+            ? normalizeString(row.getCell(notesCol).value)
+            : null;
+
+          const saleTypeRaw = saleTypeCol
+            ? normalizeString(row.getCell(saleTypeCol).value)
+            : null;
+          const saleType = saleTypeRaw?.toLowerCase().includes("renew")
+            ? "renewal"
+            : "new";
+
+          const basePriceInt = Math.max(0, inferredBase);
+          const discountInt = discount != null && discount > 0 ? discount : 0;
+          const finalPriceInt = Math.max(
+            0,
+            finalPrice ?? basePriceInt - discountInt,
+          );
+
+          const issuedAt = saleDate;
+          const fallbackPass = parsePassInfoFromPackageName(
+            packageName,
+            saleDate,
+          );
+          const passInfo = {
+            totalSessions: Math.max(
+              1,
+              totalSessions ?? fallbackPass.totalSessions,
+            ),
+            expiresAt: expiresAt ?? fallbackPass.expiresAt,
+            isTrial: false,
+          };
+
+          // Retry invoice number allocation on unique conflicts.
+          for (let attempt = 0; attempt < 3; attempt += 1) {
+            try {
+              const number = await allocateInvoiceNumber(
+                tx as unknown as PrismaClientLike,
+                {
+                  branchId,
+                  issuedAt,
+                  branchCode,
+                },
               );
-              rowsSkipped += 1;
+
+              const sale = await tx.sale.create({
+                data: {
+                  date: saleDate,
+                  branchId,
+                  customerId,
+                  packageId: pkgId,
+                  saleType: saleType as never,
+                  basePrice: basePriceInt,
+                  discount: discountInt || null,
+                  promoId: null,
+                  finalPrice: finalPriceInt,
+                  paymentStatus: "paid",
+                  paymentMethod: paymentMethod || null,
+                  notes: notes || null,
+                  invoice: {
+                    create: {
+                      number,
+                      issuedAt,
+                    },
+                  },
+                },
+                select: { id: true },
+              });
+
+              salesCreated += 1;
+              invoicesCreated += 1;
+
+              await tx.customerPass.create({
+                data: {
+                  customerId,
+                  saleId: sale.id,
+                  totalSessions: passInfo.totalSessions,
+                  remainingSessions: passInfo.totalSessions,
+                  startedAt: saleDate,
+                  expiresAt: passInfo.expiresAt,
+                  status:
+                    passInfo.expiresAt &&
+                    passInfo.expiresAt.getTime() < Date.now()
+                      ? "expired"
+                      : "active",
+                },
+                select: { id: true },
+              });
+              passesCreated += 1;
+
+              await tx.customer.update({
+                where: { id: customerId },
+                data: {
+                  branchId,
+                  globalStatus: passInfo.isTrial ? "trialPaid" : "memberActive",
+                },
+                select: { id: true },
+              });
+
+              await recomputeCustomerGlobalStatus(
+                tx as unknown as PrismaClientLike,
+                customerId,
+              );
+
+              break;
+            } catch (err) {
+              if (attempt === 2) {
+                warnings.push(
+                  `Failed to create sale for "${fullName}" (${packageName}) in sheet "${sheet.name}" row ${r}: ${
+                    err instanceof Error ? err.message : "Unknown error"
+                  }`,
+                );
+                rowsSkipped += 1;
+              }
             }
           }
         }
-      }
-    };
-
-    const importInactive = async (sheet: ExcelJS.Worksheet) => {
-      const headerInfo =
-        findHeaderRowWithMarkers(sheet, ["NAME"], 40) ??
-        findHeaderRowWithMarkers(sheet, ["CUSTOMER"], 40);
-
-      if (!headerInfo) {
-        warnings.push(`Could not find a header row in sheet "${sheet.name}" for inactive import.`);
-        return;
-      }
-
-      const { rowNumber: headerRowNumber, lookup } = headerInfo;
-      const colOf = (...headers: string[]) => {
-        for (const h of headers) {
-          const idx = lookup.get(normalizeHeaderText(h))?.[0];
-          if (idx) return idx;
-        }
-        return undefined;
       };
 
-      const nameCol = colOf("NAME", "CUSTOMER", "FULL NAME") ?? 1;
-      const phoneCol = colOf("PHONE", "WHATSAPP", "MOBILE") ?? undefined;
-      const branchCol = colOf("STORE", "BRANCH", "CABANG") ?? undefined;
+      const importInactive = async (sheet: ExcelJS.Worksheet) => {
+        const headerInfo =
+          findHeaderRowWithMarkers(sheet, ["NAME"], 40) ??
+          findHeaderRowWithMarkers(sheet, ["CUSTOMER"], 40);
 
-      for (let r = headerRowNumber + 1; r <= sheet.rowCount; r += 1) {
-        const row = sheet.getRow(r);
-        const fullName = normalizeString(row.getCell(nameCol).value);
-        if (!fullName) continue;
-        const phone = phoneCol ? normalizeString(row.getCell(phoneCol).value) : null;
-        const branchId = branchCol ? await ensureBranch(row.getCell(branchCol).value) : null;
+        if (!headerInfo) {
+          warnings.push(
+            `Could not find a header row in sheet "${sheet.name}" for inactive import.`,
+          );
+          return;
+        }
 
-        // Find best candidate.
-        const existing = await tx.customer.findFirst({
-          where: {
-            fullName: { equals: fullName, mode: "insensitive" },
-            ...(phone ? { phone: { equals: phone } } : {}),
-          },
-          select: { id: true },
-        });
+        const { rowNumber: headerRowNumber, lookup } = headerInfo;
+        const colOf = (...headers: string[]) => {
+          for (const h of headers) {
+            const idx = lookup.get(normalizeHeaderText(h))?.[0];
+            if (idx) return idx;
+          }
+          return undefined;
+        };
 
-        const customerId = existing
-          ? existing.id
-          : await ensureCustomer({ fullName, phone, branchId: branchId ?? undefined });
+        const nameCol = colOf("NAME", "CUSTOMER", "FULL NAME") ?? 1;
+        const phoneCol = colOf("PHONE", "WHATSAPP", "MOBILE") ?? undefined;
+        const branchCol = colOf("STORE", "BRANCH", "CABANG") ?? undefined;
 
-        await tx.customer.update({
-          where: { id: customerId },
-          data: {
-            ...(branchId ? { branchId } : {}),
-            globalStatus: "memberInactive",
-          },
-          select: { id: true },
-        });
+        for (let r = headerRowNumber + 1; r <= sheet.rowCount; r += 1) {
+          const row = sheet.getRow(r);
+          const fullName = normalizeString(row.getCell(nameCol).value);
+          if (!fullName) continue;
+          const phone = phoneCol
+            ? normalizeString(row.getCell(phoneCol).value)
+            : null;
+          const branchId = branchCol
+            ? await ensureBranch(row.getCell(branchCol).value)
+            : null;
 
-        await recomputeCustomerGlobalStatus(tx as unknown as PrismaClientLike, customerId);
+          // Find best candidate.
+          const existing = await tx.customer.findFirst({
+            where: {
+              fullName: { equals: fullName, mode: "insensitive" },
+              ...(phone ? { phone: { equals: phone } } : {}),
+            },
+            select: { id: true },
+          });
 
-        customersMarkedInactive += 1;
-      }
-    };
+          const customerId = existing
+            ? existing.id
+            : await ensureCustomer({
+                fullName,
+                phone,
+                branchId: branchId ?? undefined,
+              });
 
-    if (resolvedSalesSheet) {
-      // This recap file contains multiple branch sheets; import all BUY sheets.
-      const buySheets = workbook.worksheets.filter(
-        (s) => /\bbuy\b/i.test(s.name) && !/inactive/i.test(s.name),
-      );
+          await tx.customer.update({
+            where: { id: customerId },
+            data: {
+              ...(branchId ? { branchId } : {}),
+              globalStatus: "memberInactive",
+            },
+            select: { id: true },
+          });
 
-      if (buySheets.length) {
-        sheetUsedForSales = buySheets.map((s) => s.name).join(", ");
-        for (const sheet of buySheets) {
-          await importSales(sheet);
+          await recomputeCustomerGlobalStatus(
+            tx as unknown as PrismaClientLike,
+            customerId,
+          );
+
+          customersMarkedInactive += 1;
+        }
+      };
+
+      if (resolvedSalesSheet) {
+        // This recap file contains multiple branch sheets; import all BUY sheets.
+        const buySheets = workbook.worksheets.filter(
+          (s) => /\bbuy\b/i.test(s.name) && !/inactive/i.test(s.name),
+        );
+
+        if (buySheets.length) {
+          sheetUsedForSales = buySheets.map((s) => s.name).join(", ");
+          for (const sheet of buySheets) {
+            await importSales(sheet);
+          }
+        } else {
+          await importSales(resolvedSalesSheet);
         }
       } else {
-        await importSales(resolvedSalesSheet);
+        warnings.push("No sales sheet detected (by name or headers).");
       }
-    } else {
-      warnings.push("No sales sheet detected (by name or headers).");
-    }
 
-    if (resolvedInactiveSheet) {
-      const inactiveSheets = workbook.worksheets.filter((s) => /inactive/i.test(s.name));
-      if (inactiveSheets.length) {
-        sheetUsedForInactive = inactiveSheets.map((s) => s.name).join(", ");
-        for (const sheet of inactiveSheets) {
-          await importInactive(sheet);
+      if (resolvedInactiveSheet) {
+        const inactiveSheets = workbook.worksheets.filter((s) =>
+          /inactive/i.test(s.name),
+        );
+        if (inactiveSheets.length) {
+          sheetUsedForInactive = inactiveSheets.map((s) => s.name).join(", ");
+          for (const sheet of inactiveSheets) {
+            await importInactive(sheet);
+          }
+        } else {
+          await importInactive(resolvedInactiveSheet);
         }
       } else {
-        await importInactive(resolvedInactiveSheet);
+        warnings.push("No inactive sheet detected (by name or headers).");
       }
-    } else {
-      warnings.push("No inactive sheet detected (by name or headers).");
-    }
 
-    return {
-      sheets,
-      sheetUsedForSales,
-      sheetUsedForInactive,
-      branchesUpserted,
-      customersUpserted,
-      packagesUpserted,
-      salesCreated,
-      invoicesCreated,
-      passesCreated,
-      customersMarkedInactive,
-      rowsSkipped,
-      warnings,
-    };
+      return {
+        sheets,
+        sheetUsedForSales,
+        sheetUsedForInactive,
+        branchesUpserted,
+        customersUpserted,
+        packagesUpserted,
+        salesCreated,
+        invoicesCreated,
+        passesCreated,
+        customersMarkedInactive,
+        rowsSkipped,
+        warnings,
+      };
     },
     { timeout: 10 * 60 * 1000, maxWait: 60 * 1000 },
   );

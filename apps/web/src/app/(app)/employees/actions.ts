@@ -1,7 +1,9 @@
 "use server";
 
 import { prisma } from "@/lib/db";
+import { requireRole } from "@/lib/auth";
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 
 function parseOptionalDate(value: FormDataEntryValue | null): Date | null {
   if (!value) return null;
@@ -84,4 +86,59 @@ export async function updateEmployeeAction(
   });
 
   redirect(`/employees/${employeeId}`);
+}
+
+export async function deleteEmployeeAction(employeeId: string) {
+  const role = await requireRole();
+  if (role !== "admin") {
+    redirect(`/employees/${employeeId}?error=forbidden`);
+  }
+
+  try {
+    await prisma.$transaction(async (tx) => {
+      await tx.classSession.updateMany({
+        where: { trainerId: employeeId },
+        data: { trainerId: null },
+      });
+      await tx.trialReservation.updateMany({
+        where: { trainerId: employeeId },
+        data: { trainerId: null },
+      });
+      await tx.memberReservation.updateMany({
+        where: { trainerId: employeeId },
+        data: { trainerId: null },
+      });
+      await tx.assessmentImage.updateMany({
+        where: { uploadedByEmployeeId: employeeId },
+        data: { uploadedByEmployeeId: null },
+      });
+
+      await tx.employee.delete({ where: { id: employeeId } });
+    });
+  } catch {
+    redirect(`/employees/${employeeId}?error=delete_failed`);
+  }
+
+  redirect("/employees");
+}
+
+export async function updateSessionBookingNotesAction(
+  bookingId: string,
+  employeeId: string,
+  formData: FormData,
+) {
+  const role = await requireRole();
+  const canWrite = role === "admin" || role === "cs" || role === "trainer";
+  if (!canWrite) {
+    redirect(`/employees/${employeeId}?error=forbidden`);
+  }
+
+  const notes = String(formData.get("notes") ?? "").trim() || null;
+  await prisma.sessionBooking.update({
+    where: { id: bookingId },
+    data: { notes },
+  });
+
+  revalidatePath(`/employees/${employeeId}`);
+  redirect(`/employees/${employeeId}#conduct-history`);
 }

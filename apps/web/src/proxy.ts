@@ -43,6 +43,12 @@ export function middleware(req: NextRequest) {
   return NextResponse.next();
 }
 
+export function proxy(req: NextRequest) {
+  return middleware(req);
+}
+
+export default proxy;
+
 export const config = {
   matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
 };

@@ -43,7 +43,9 @@ function redactDatabaseUrl(url: string) {
 async function main() {
   loadDotEnvIfNeeded();
 
-  const zipPath = process.argv[2] ?? path.resolve(__dirname, "..", "..", "DataBaseBemore.zip");
+  const zipPath =
+    process.argv[2] ??
+    path.resolve(__dirname, "..", "..", "DataBaseBemore.zip");
   const wipeExisting = (process.argv[3] ?? "true") !== "false";
 
   if (!process.env.DATABASE_URL) {

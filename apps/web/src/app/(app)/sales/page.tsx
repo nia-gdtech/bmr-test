@@ -27,12 +27,53 @@ export default async function SalesPage({
     typeof sp.mode === "string" && sp.mode === "renewal" ? "renewal" : "new";
   const error = typeof sp.error === "string" ? sp.error : null;
   const q = typeof sp.q === "string" ? sp.q.trim() : "";
+
+  const saleTypeParam =
+    typeof sp.saleType === "string" &&
+    (sp.saleType === "new" || sp.saleType === "renewal")
+      ? sp.saleType
+      : "all";
+  const packageIdParam = typeof sp.packageId === "string" ? sp.packageId : "";
+  const branchIdParam = typeof sp.branchId === "string" ? sp.branchId : "";
+  const from = typeof sp.from === "string" ? sp.from : "";
+  const to = typeof sp.to === "string" ? sp.to : "";
   const preselectCustomerId =
     typeof sp.customerId === "string" ? sp.customerId.trim() : "";
 
+  const branchesForFilter = await prisma.branch.findMany({
+    where: {
+      status: "active",
+      ...(scopedBranchId ? { id: scopedBranchId } : {}),
+    },
+    orderBy: { name: "asc" },
+    select: { id: true, name: true, code: true },
+    take: 200,
+  });
+
+  const packagesForFilter = await prisma.package.findMany({
+    where: { status: "active" },
+    orderBy: { createdAt: "desc" },
+    select: { id: true, name: true, type: true, basePrice: true },
+    take: 200,
+  });
+
+  const selectedBranchIdForList = scopedBranchId
+    ? scopedBranchId
+    : branchIdParam && branchesForFilter.some((b) => b.id === branchIdParam)
+      ? branchIdParam
+      : "";
+
   const sales = await prisma.sale.findMany({
     where: {
-      ...(scopedBranchId ? { branchId: scopedBranchId } : {}),
+      ...(selectedBranchIdForList ? { branchId: selectedBranchIdForList } : {}),
+      ...(saleTypeParam !== "all" ? { saleType: saleTypeParam } : {}),
+      ...(packageIdParam ? { packageId: packageIdParam } : {}),
+      ...((from || to) && {
+        date: {
+          ...(from ? { gte: new Date(`${from}T00:00:00`) } : {}),
+          ...(to ? { lte: new Date(`${to}T23:59:59.999`) } : {}),
+        },
+      }),
       ...(q
         ? {
             OR: [
@@ -52,7 +93,7 @@ export default async function SalesPage({
           }
         : {}),
     },
-    orderBy: { createdAt: "desc" },
+    orderBy: { date: "desc" },
     take: 100,
     include: {
       customer: { select: { fullName: true } },
@@ -64,21 +105,8 @@ export default async function SalesPage({
 
   const [branches, packages, customers, promos, trialCustomers] = add
     ? await Promise.all([
-        prisma.branch.findMany({
-          where: {
-            status: "active",
-            ...(scopedBranchId ? { id: scopedBranchId } : {}),
-          },
-          orderBy: { name: "asc" },
-          select: { id: true, name: true, code: true },
-          take: 200,
-        }),
-        prisma.package.findMany({
-          where: { status: "active" },
-          orderBy: { createdAt: "desc" },
-          select: { id: true, name: true, type: true, basePrice: true },
-          take: 200,
-        }),
+        Promise.resolve(branchesForFilter),
+        Promise.resolve(packagesForFilter),
         prisma.customer.findMany({
           where: {
             status: "active",
@@ -110,7 +138,17 @@ export default async function SalesPage({
 
   const today = isoDateToInput(new Date());
   const canCreate = role === "admin" || role === "cs";
-  const qParam = q ? `&q=${encodeURIComponent(q)}` : "";
+
+  const listQuery = new URLSearchParams();
+  if (q) listQuery.set("q", q);
+  if (saleTypeParam !== "all") listQuery.set("saleType", saleTypeParam);
+  if (packageIdParam) listQuery.set("packageId", packageIdParam);
+  if (selectedBranchIdForList)
+    listQuery.set("branchId", selectedBranchIdForList);
+  if (from) listQuery.set("from", from);
+  if (to) listQuery.set("to", to);
+  const listQueryString = listQuery.toString();
+  const listQuerySuffix = listQueryString ? `?${listQueryString}` : "";
 
   return (
     <div>
@@ -129,15 +167,12 @@ export default async function SalesPage({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap gap-2">
             {add ? (
-              <Link
-                href={`/sales${q ? `?q=${encodeURIComponent(q)}` : ""}`}
-                className="soft-button"
-              >
+              <Link href={`/sales${listQuerySuffix}`} className="soft-button">
                 {t(locale, "common.cancel")}
               </Link>
             ) : (
               <Link
-                href={`/sales?add=1&mode=new${qParam}`}
+                href={`/sales?add=1&mode=new${listQueryString ? `&${listQueryString}` : ""}`}
                 className="btn-primary-compact"
               >
                 {t(locale, "sales.new")}
@@ -146,13 +181,85 @@ export default async function SalesPage({
           </div>
         </div>
 
-        <AutoRefreshQueryForm action="/sales" className="mt-4 flex gap-2" debounceMs={250}>
+        <AutoRefreshQueryForm
+          action="/sales"
+          className="mt-4 flex flex-wrap items-end gap-2"
+          debounceMs={600}
+        >
           {add ? (
             <>
               <input type="hidden" name="add" value="1" />
               <input type="hidden" name="mode" value={mode} />
             </>
           ) : null}
+
+          {!scopedBranchId ? (
+            <label className="block">
+              <div className="text-xs text-slate-600">Branch</div>
+              <select
+                name="branchId"
+                defaultValue={selectedBranchIdForList}
+                className="soft-select mt-1"
+              >
+                <option value="">All</option>
+                {branchesForFilter.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.code ?? b.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
+
+          <label className="block">
+            <div className="text-xs text-slate-600">Type</div>
+            <select
+              name="saleType"
+              defaultValue={saleTypeParam}
+              className="soft-select mt-1"
+            >
+              <option value="all">All</option>
+              <option value="new">New</option>
+              <option value="renewal">Renewal</option>
+            </select>
+          </label>
+
+          <label className="block">
+            <div className="text-xs text-slate-600">Package</div>
+            <select
+              name="packageId"
+              defaultValue={packageIdParam}
+              className="soft-select mt-1"
+            >
+              <option value="">All</option>
+              {packagesForFilter.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="block">
+            <div className="text-xs text-slate-600">From</div>
+            <input
+              type="date"
+              name="from"
+              defaultValue={from}
+              className="soft-input mt-1"
+            />
+          </label>
+
+          <label className="block">
+            <div className="text-xs text-slate-600">To</div>
+            <input
+              type="date"
+              name="to"
+              defaultValue={to}
+              className="soft-input mt-1"
+            />
+          </label>
+
           <input
             name="q"
             defaultValue={q}
@@ -171,7 +278,7 @@ export default async function SalesPage({
 
             <div className="flex gap-2">
               <Link
-                href={`/sales?add=1&mode=new${qParam}`}
+                href={`/sales?add=1&mode=new${listQueryString ? `&${listQueryString}` : ""}`}
                 className={`soft-button ${
                   mode === "new"
                     ? "border-blue-950 bg-blue-950 text-white hover:bg-blue-900"
@@ -181,7 +288,7 @@ export default async function SalesPage({
                 New
               </Link>
               <Link
-                href={`/sales?add=1&mode=renewal${qParam}`}
+                href={`/sales?add=1&mode=renewal${listQueryString ? `&${listQueryString}` : ""}`}
                 className={`soft-button ${
                   mode === "renewal"
                     ? "border-blue-950 bg-blue-950 text-white hover:bg-blue-900"

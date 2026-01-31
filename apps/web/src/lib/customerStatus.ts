@@ -1,6 +1,9 @@
 import type { PrismaClient } from "@prisma/client";
 
-type Tx = Pick<PrismaClient, "customerPass" | "customer" | "sale" | "membership">;
+type Tx = Pick<
+  PrismaClient,
+  "customerPass" | "customer" | "sale" | "membership"
+>;
 
 export async function recomputeCustomerGlobalStatus(
   tx: Tx,

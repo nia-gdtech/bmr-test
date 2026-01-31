@@ -27,7 +27,11 @@ async function stripCommentArtifacts(payload: WorkbookSource): Promise<Buffer> {
     .forEach((name) => zip.remove(name));
 
   Object.keys(zip.files)
-    .filter((name) => name.startsWith(DRAWING_PREFIX) && !name.startsWith(DRAWING_RELS_PREFIX))
+    .filter(
+      (name) =>
+        name.startsWith(DRAWING_PREFIX) &&
+        !name.startsWith(DRAWING_RELS_PREFIX),
+    )
     .forEach((name) => zip.remove(name));
 
   Object.keys(zip.files)
@@ -35,7 +39,10 @@ async function stripCommentArtifacts(payload: WorkbookSource): Promise<Buffer> {
     .forEach((name) => zip.remove(name));
 
   Object.keys(zip.files)
-    .filter((name) => name.startsWith(TABLE_PREFIX) && !name.startsWith(TABLE_RELS_PREFIX))
+    .filter(
+      (name) =>
+        name.startsWith(TABLE_PREFIX) && !name.startsWith(TABLE_RELS_PREFIX),
+    )
     .forEach((name) => zip.remove(name));
 
   Object.keys(zip.files)
@@ -64,7 +71,9 @@ async function stripCommentArtifacts(payload: WorkbookSource): Promise<Buffer> {
     const sheetFile = zip.file(sheetName);
     if (!sheetFile) continue;
     const xml = await sheetFile.async("string");
-    const updated = xml.replace(DRAWING_TAG_REGEX, "").replace(TABLE_PART_TAG_REGEX, "");
+    const updated = xml
+      .replace(DRAWING_TAG_REGEX, "")
+      .replace(TABLE_PART_TAG_REGEX, "");
     if (updated !== xml) {
       zip.file(sheetName, updated);
     }
@@ -73,7 +82,9 @@ async function stripCommentArtifacts(payload: WorkbookSource): Promise<Buffer> {
   return zip.generateAsync({ type: "nodebuffer" });
 }
 
-async function loadWorkbookFromBinary(payload: WorkbookSource): Promise<ExcelJS.Workbook> {
+async function loadWorkbookFromBinary(
+  payload: WorkbookSource,
+): Promise<ExcelJS.Workbook> {
   const workbook = new ExcelJS.Workbook();
 
   try {

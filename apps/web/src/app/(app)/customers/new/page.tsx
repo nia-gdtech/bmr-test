@@ -72,7 +72,7 @@ export default async function NewCustomerPage({
               name="fullName"
               required
               className="soft-input mt-2 w-full"
-              placeholder="Member name"
+              placeholder="Full name"
             />
           </label>
 

@@ -5,6 +5,8 @@ import { logoutAction } from "@/app/(auth)/login/actions";
 import { isAllowed } from "@/lib/routeAccess";
 import { getLocale, t } from "@/lib/i18n";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import Image from "next/image";
+import Link from "next/link";
 
 export default async function AppLayout({
   children,
@@ -14,11 +16,11 @@ export default async function AppLayout({
   const locale = await getLocale();
 
   const navItems: Array<{ href: string; label: string }> = [
+    { href: "/customers", label: t(locale, "nav.customers") },
     { href: "/scheduling", label: t(locale, "nav.scheduling") },
     { href: "/sales", label: t(locale, "nav.sales") },
     { href: "/kpi", label: t(locale, "nav.kpi") },
     { href: "/reports", label: t(locale, "nav.reports") },
-    { href: "/customers", label: t(locale, "nav.customers") },
     { href: "/employees", label: t(locale, "nav.staff") },
     { href: "/settings", label: t(locale, "nav.settings") },
   ];
@@ -34,9 +36,21 @@ export default async function AppLayout({
       <header className="border-b border-white/10 bg-gradient-to-r from-blue-950 via-slate-950 to-blue-950">
         <div className="mx-auto flex max-w-screen-2xl items-center justify-between px-6 py-4">
           <div className="flex items-center gap-4">
-            <a href="/kpi" className="text-sm font-semibold tracking-wide text-white">
-              BeMore
-            </a>
+            <Link
+              href="/customers"
+              className="flex items-center gap-2 text-sm font-semibold tracking-wide text-white"
+            >
+              <Image
+                src="/bemore_logo.jpg"
+                alt="BeMore"
+                width={32}
+                height={32}
+                priority
+                unoptimized
+                className="h-8 w-8 rounded-full object-cover"
+              />
+              Be more
+            </Link>
             <nav className="hidden items-center gap-1 md:flex">
               {primaryNavItems.map((item) => (
                 <NavLink key={item.href} href={item.href}>
@@ -47,11 +61,14 @@ export default async function AppLayout({
           </div>
 
           <div className="flex items-center gap-3">
-            <LanguageSwitcher locale={locale} label={t(locale, "ui.language")} />
+            <LanguageSwitcher
+              locale={locale}
+              label={t(locale, "ui.language")}
+            />
             <span className="text-xs text-slate-200">
               {t(locale, "ui.role")}: {role ? roleLabels[role] : "(none)"}
             </span>
-            {role === "cs" ? (
+            {role === "cs" || role === "trainer" ? (
               <span className="text-xs text-slate-200">
                 Branch: {branchId ? branchId.slice(0, 8) : "(not set)"}
               </span>

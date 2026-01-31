@@ -17,12 +17,16 @@ export type PrismaTsvImportStats = {
 type TsvTable = { headers: string[]; rows: string[][] };
 
 type TransactionalPrisma = {
-  $transaction: <T>(fn: (tx: Prisma.TransactionClient) => Promise<T>) => Promise<T>;
+  $transaction: <T>(
+    fn: (tx: Prisma.TransactionClient) => Promise<T>,
+  ) => Promise<T>;
 };
 
 type TxClient = Prisma.TransactionClient;
 
-function collectZipTextFiles(zip: JSZip): Array<{ path: string; baseNameLower: string }> {
+function collectZipTextFiles(
+  zip: JSZip,
+): Array<{ path: string; baseNameLower: string }> {
   const out: Array<{ path: string; baseNameLower: string }> = [];
   zip.forEach((relativePath, file) => {
     if (file.dir) return;
@@ -56,7 +60,13 @@ function coerceValue(raw: string, header: string): unknown {
   if (trimmed === "false") return false;
 
   // Dates/timestamps: allow ISO strings
-  if (/At$/.test(header) || /Date$/.test(header) || header === "date" || header === "startTime" || header === "endTime") {
+  if (
+    /At$/.test(header) ||
+    /Date$/.test(header) ||
+    header === "date" ||
+    header === "startTime" ||
+    header === "endTime"
+  ) {
     const d = new Date(trimmed);
     if (!Number.isNaN(d.getTime())) return d;
     return trimmed;
@@ -71,7 +81,10 @@ function coerceValue(raw: string, header: string): unknown {
   return trimmed;
 }
 
-function toCreateManyInput(table: TsvTable, opts: { addId?: boolean } = {}): Array<Record<string, unknown>> {
+function toCreateManyInput(
+  table: TsvTable,
+  opts: { addId?: boolean } = {},
+): Array<Record<string, unknown>> {
   const headers = table.headers;
   if (headers.length === 0) return [];
 
@@ -83,7 +96,10 @@ function toCreateManyInput(table: TsvTable, opts: { addId?: boolean } = {}): Arr
       record[h] = coerceValue(row[idx] ?? "", h);
     });
 
-    if (addId && (record.id === null || record.id === undefined || record.id === "")) {
+    if (
+      addId &&
+      (record.id === null || record.id === undefined || record.id === "")
+    ) {
       record.id = randomUUID();
     }
 
@@ -91,14 +107,20 @@ function toCreateManyInput(table: TsvTable, opts: { addId?: boolean } = {}): Arr
   });
 }
 
-async function upsertBranches(tx: TxClient, rows: Array<Record<string, unknown>>): Promise<number> {
+async function upsertBranches(
+  tx: TxClient,
+  rows: Array<Record<string, unknown>>,
+): Promise<number> {
   let count = 0;
 
   for (const r of rows) {
     const name = typeof r.name === "string" ? r.name.trim() : "";
     if (!name) continue;
 
-    const existing = await tx.branch.findUnique({ where: { name }, select: { id: true } });
+    const existing = await tx.branch.findUnique({
+      where: { name },
+      select: { id: true },
+    });
 
     const status =
       r.status === "active" || r.status === "inactive"
@@ -107,7 +129,11 @@ async function upsertBranches(tx: TxClient, rows: Array<Record<string, unknown>>
 
     await tx.branch.upsert({
       where: { name },
-      create: { name, code: typeof r.code === "string" ? r.code : null, status },
+      create: {
+        name,
+        code: typeof r.code === "string" ? r.code : null,
+        status,
+      },
       update: {
         code: typeof r.code === "string" ? r.code : undefined,
         status,
@@ -132,7 +158,9 @@ export async function importPrismaTsvZip(params: {
   const filesProcessed = tsvFiles.map((f) => f.path);
 
   // Recognized files (by basename, case-insensitive)
-  const byName = new Map(tsvFiles.map((f) => [f.baseNameLower, f.path] as const));
+  const byName = new Map(
+    tsvFiles.map((f) => [f.baseNameLower, f.path] as const),
+  );
 
   const get = (name: string) => {
     const path = byName.get(name.toLowerCase());
@@ -176,12 +204,16 @@ export async function importPrismaTsvZip(params: {
       await tx.promo.deleteMany({ where: { name: { startsWith: "Demo " } } });
     }
 
-    const branchesUpserted = branchTable ? await upsertBranches(tx, toCreateManyInput(branchTable)) : 0;
+    const branchesUpserted = branchTable
+      ? await upsertBranches(tx, toCreateManyInput(branchTable))
+      : 0;
 
     const customersInserted = customerTable
       ? (
           await tx.customer.createMany({
-            data: toCreateManyInput(customerTable, { addId: true }) as unknown as Prisma.CustomerCreateManyInput[],
+            data: toCreateManyInput(customerTable, {
+              addId: true,
+            }) as unknown as Prisma.CustomerCreateManyInput[],
             skipDuplicates: true,
           })
         ).count
@@ -190,7 +222,9 @@ export async function importPrismaTsvZip(params: {
     const trialReservationsInserted = trialTable
       ? (
           await tx.trialReservation.createMany({
-            data: toCreateManyInput(trialTable, { addId: true }) as unknown as Prisma.TrialReservationCreateManyInput[],
+            data: toCreateManyInput(trialTable, {
+              addId: true,
+            }) as unknown as Prisma.TrialReservationCreateManyInput[],
             skipDuplicates: true,
           })
         ).count
@@ -199,7 +233,9 @@ export async function importPrismaTsvZip(params: {
     const membershipsInserted = membershipTable
       ? (
           await tx.membership.createMany({
-            data: toCreateManyInput(membershipTable, { addId: true }) as unknown as Prisma.MembershipCreateManyInput[],
+            data: toCreateManyInput(membershipTable, {
+              addId: true,
+            }) as unknown as Prisma.MembershipCreateManyInput[],
             skipDuplicates: true,
           })
         ).count
@@ -208,7 +244,9 @@ export async function importPrismaTsvZip(params: {
     const classSessionsInserted = sessionTable
       ? (
           await tx.classSession.createMany({
-            data: toCreateManyInput(sessionTable, { addId: true }) as unknown as Prisma.ClassSessionCreateManyInput[],
+            data: toCreateManyInput(sessionTable, {
+              addId: true,
+            }) as unknown as Prisma.ClassSessionCreateManyInput[],
             skipDuplicates: true,
           })
         ).count
@@ -217,7 +255,9 @@ export async function importPrismaTsvZip(params: {
     const sessionBookingsInserted = bookingTable
       ? (
           await tx.sessionBooking.createMany({
-            data: toCreateManyInput(bookingTable, { addId: true }) as unknown as Prisma.SessionBookingCreateManyInput[],
+            data: toCreateManyInput(bookingTable, {
+              addId: true,
+            }) as unknown as Prisma.SessionBookingCreateManyInput[],
             skipDuplicates: true,
           })
         ).count
@@ -226,7 +266,9 @@ export async function importPrismaTsvZip(params: {
     const businessKpiSnapshotsInserted = businessKpiTable
       ? (
           await tx.businessKpiSnapshot.createMany({
-            data: toCreateManyInput(businessKpiTable, { addId: true }) as unknown as Prisma.BusinessKpiSnapshotCreateManyInput[],
+            data: toCreateManyInput(businessKpiTable, {
+              addId: true,
+            }) as unknown as Prisma.BusinessKpiSnapshotCreateManyInput[],
             skipDuplicates: true,
           })
         ).count

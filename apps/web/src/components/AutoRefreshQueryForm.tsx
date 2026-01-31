@@ -7,9 +7,31 @@ type Props = {
   action: string;
   className?: string;
   debounceMs?: number;
+  /**
+   * If false (default), text inputs/textarea won't auto-navigate while typing.
+   * Users can still submit via Enter (form submit).
+   */
+  autoSubmitTextInputs?: boolean;
   scroll?: boolean;
   children: React.ReactNode;
 };
+
+function isTextLikeControl(el: HTMLElement): boolean {
+  if (el instanceof HTMLTextAreaElement) return true;
+  if (!(el instanceof HTMLInputElement)) return false;
+
+  const type = (el.getAttribute("type") ?? "text").toLowerCase();
+  return (
+    type === "" ||
+    type === "text" ||
+    type === "search" ||
+    type === "email" ||
+    type === "tel" ||
+    type === "url" ||
+    type === "password" ||
+    type === "number"
+  );
+}
 
 function buildParamsFromForm(form: HTMLFormElement): {
   fieldNames: Set<string>;
@@ -34,6 +56,7 @@ export function AutoRefreshQueryForm({
   action,
   className,
   debounceMs = 0,
+  autoSubmitTextInputs = false,
   scroll = false,
   children,
 }: Props) {
@@ -65,12 +88,16 @@ export function AutoRefreshQueryForm({
     [action, baseParams, router, scroll, startTransition],
   );
 
-  useEffect(() => {
-    if (!debounceMs) return;
-    return () => {};
-  }, [debounceMs]);
-
   const debounceTimer = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (debounceTimer.current) {
+        window.clearTimeout(debounceTimer.current);
+        debounceTimer.current = null;
+      }
+    };
+  }, []);
 
   const scheduleNavigate = (form: HTMLFormElement) => {
     if (!debounceMs) {
@@ -103,6 +130,7 @@ export function AutoRefreshQueryForm({
         const form = e.currentTarget;
         if (!(e.target instanceof HTMLElement)) return;
         if (e.target.getAttribute("name") == null) return;
+        if (!autoSubmitTextInputs && isTextLikeControl(e.target)) return;
         scheduleNavigate(form);
       }}
     >

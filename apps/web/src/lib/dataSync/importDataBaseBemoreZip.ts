@@ -26,7 +26,11 @@ export type DataSyncImportStats = {
   warnings: string[];
 };
 
-type ZipEntry = { originalPath: string; baseName: string; baseNameLower: string };
+type ZipEntry = {
+  originalPath: string;
+  baseName: string;
+  baseNameLower: string;
+};
 
 type WorkbookMatchSpec = { names?: string[]; keywords?: string[] };
 
@@ -35,19 +39,27 @@ function collectZipEntries(zip: JSZip): ZipEntry[] {
   zip.forEach((relativePath, file) => {
     if (file.dir) return;
     const baseName = relativePath.split("/").pop() ?? relativePath;
-    entries.push({ originalPath: relativePath, baseName, baseNameLower: baseName.toLowerCase() });
+    entries.push({
+      originalPath: relativePath,
+      baseName,
+      baseNameLower: baseName.toLowerCase(),
+    });
   });
   return entries;
 }
 
-function findMatchingEntries(entries: ZipEntry[], spec: WorkbookMatchSpec): ZipEntry[] {
+function findMatchingEntries(
+  entries: ZipEntry[],
+  spec: WorkbookMatchSpec,
+): ZipEntry[] {
   const candidateNames = (spec.names ?? []).map((n) => n.toLowerCase());
   const keywords = (spec.keywords ?? []).map((k) => k.toLowerCase());
 
   return entries.filter((e) => {
     const name = e.baseNameLower;
     if (candidateNames.some((c) => name === c)) return true;
-    if (keywords.length > 0 && keywords.every((k) => name.includes(k))) return true;
+    if (keywords.length > 0 && keywords.every((k) => name.includes(k)))
+      return true;
     return false;
   });
 }
@@ -99,7 +111,8 @@ async function loadWorkbooksFromArchive(
 
 function normalizeHeaderText(value: unknown): string {
   if (value === null || value === undefined) return "";
-  if (typeof value === "string") return value.replace(/\s+/g, " ").trim().toUpperCase();
+  if (typeof value === "string")
+    return value.replace(/\s+/g, " ").trim().toUpperCase();
   if (typeof value === "number") return String(value);
   if (value instanceof Date) return value.toISOString();
 
@@ -338,7 +351,12 @@ function coerceSessionStatus(raw: string | null): SessionStatus {
   return "scheduled";
 }
 
-function parseBookingCellBlocks(text: string): Array<{ kind: SessionKind; status: SessionStatus; members: string[]; notes: string[] }> {
+function parseBookingCellBlocks(text: string): Array<{
+  kind: SessionKind;
+  status: SessionStatus;
+  members: string[];
+  notes: string[];
+}> {
   const cleaned = text.replace(/\r\n/g, "\n").trim();
   if (!cleaned) return [];
 
@@ -377,7 +395,9 @@ function parseBookingCellBlocks(text: string): Array<{ kind: SessionKind; status
       }
     }
 
-    const uniqueMembers = Array.from(new Set(members.map((m) => m.trim()).filter(Boolean)));
+    const uniqueMembers = Array.from(
+      new Set(members.map((m) => m.trim()).filter(Boolean)),
+    );
     return { kind, status, members: uniqueMembers, notes };
   });
 }
@@ -424,7 +444,13 @@ export async function importDataBaseBemoreZip(params: {
   }> = [];
   const customerKeyToId = new Map<string, string>();
 
-  const ensureCustomer = (seed: { fullName: string; branchName: string | null; phone?: string | null; gender?: string | null; age?: number | null }) => {
+  const ensureCustomer = (seed: {
+    fullName: string;
+    branchName: string | null;
+    phone?: string | null;
+    gender?: string | null;
+    age?: number | null;
+  }) => {
     const fullName = seed.fullName.trim();
     const branchName = seed.branchName;
     const key = `${(branchName ?? "").toLowerCase()}::${fullName.toLowerCase()}`;
@@ -452,7 +478,10 @@ export async function importDataBaseBemoreZip(params: {
   }> = [];
 
   const trainerSeeds = new Map<string, Set<string>>();
-  const noteTrainer = (branchName: string | null, trainerName: string | null) => {
+  const noteTrainer = (
+    branchName: string | null,
+    trainerName: string | null,
+  ) => {
     const b = branchName?.trim();
     const n = trainerName?.trim();
     if (!b || !n) return;
@@ -464,7 +493,11 @@ export async function importDataBaseBemoreZip(params: {
   trialWorkbook.worksheets.forEach((sheet) => {
     if (sheet.rowCount === 0) return;
 
-    const headerInfo = findHeaderRowWithMarkers(sheet, ["TRAINER", "DATE (IN)", "NAME"]);
+    const headerInfo = findHeaderRowWithMarkers(sheet, [
+      "TRAINER",
+      "DATE (IN)",
+      "NAME",
+    ]);
     if (!headerInfo) return;
 
     const { rowNumber: headerRowNumber, lookup } = headerInfo;
@@ -484,43 +517,76 @@ export async function importDataBaseBemoreZip(params: {
     const trainerCol = colOf("TRAINER");
 
     const branchGuess = (() => {
-      const parts = sheet.name.split("-").map((p) => p.trim()).filter(Boolean);
+      const parts = sheet.name
+        .split("-")
+        .map((p) => p.trim())
+        .filter(Boolean);
       const maybe = parts[parts.length - 1] ?? "";
-      return canonicalBranchName(maybe) ?? canonicalBranchName(sheet.name) ?? null;
+      return (
+        canonicalBranchName(maybe) ?? canonicalBranchName(sheet.name) ?? null
+      );
     })();
 
-    for (let rowNumber = headerRowNumber + 1; rowNumber <= sheet.rowCount; rowNumber += 1) {
+    for (
+      let rowNumber = headerRowNumber + 1;
+      rowNumber <= sheet.rowCount;
+      rowNumber += 1
+    ) {
       const row = sheet.getRow(rowNumber);
       const intakeDate = normalizeDateOnly(row.getCell(intakeCol).value);
       const fullName = normalizeString(row.getCell(nameCol).value);
       if (!intakeDate || !fullName) continue;
 
-      const whatsapp = normalizeString(row.getCell(colOf("WHATSAPP", "WHATSAPP NUMBER") ?? 0).value) ?? null;
+      const whatsapp =
+        normalizeString(
+          row.getCell(colOf("WHATSAPP", "WHATSAPP NUMBER") ?? 0).value,
+        ) ?? null;
       const ageValue = row.getCell(colOf("AGE") ?? 0).value;
-      const ageRaw = typeof ageValue === "number" ? ageValue : Number(normalizeString(ageValue) ?? "");
-      const age = Number.isFinite(ageRaw) ? Math.max(0, Math.round(ageRaw)) : null;
-      const gender = normalizeString(row.getCell(colOf("GENDER") ?? 0).value) ?? null;
-      const statusText = normalizeString(row.getCell(colOf("STATUS") ?? 0).value) ?? null;
-      const trialTypeText = normalizeString(row.getCell(colOf("TRIAL") ?? 0).value) ?? null;
+      const ageRaw =
+        typeof ageValue === "number"
+          ? ageValue
+          : Number(normalizeString(ageValue) ?? "");
+      const age = Number.isFinite(ageRaw)
+        ? Math.max(0, Math.round(ageRaw))
+        : null;
+      const gender =
+        normalizeString(row.getCell(colOf("GENDER") ?? 0).value) ?? null;
+      const statusText =
+        normalizeString(row.getCell(colOf("STATUS") ?? 0).value) ?? null;
+      const trialTypeText =
+        normalizeString(row.getCell(colOf("TRIAL") ?? 0).value) ?? null;
 
       const trainerName = trainerCol
         ? (normalizeString(row.getCell(trainerCol).value) ?? null)
         : null;
 
-      const trialDate = normalizeDateOnly(row.getCell(colOf("DATE") ?? 0).value);
-      const trialTime = parseTimeOnlyHHMM(row.getCell(colOf("TIME") ?? 0).value);
+      const trialDate = normalizeDateOnly(
+        row.getCell(colOf("DATE") ?? 0).value,
+      );
+      const trialTime = parseTimeOnlyHHMM(
+        row.getCell(colOf("TIME") ?? 0).value,
+      );
       const trialAt = (() => {
         if (!trialDate) return null;
         const [y, m, d] = trialDate.split("-").map((p) => Number(p));
-        if (!Number.isFinite(y) || !Number.isFinite(m) || !Number.isFinite(d)) return null;
-        const [hh, mm] = trialTime ? trialTime.split(":").map((p) => Number(p)) : [0, 0];
+        if (!Number.isFinite(y) || !Number.isFinite(m) || !Number.isFinite(d))
+          return null;
+        const [hh, mm] = trialTime
+          ? trialTime.split(":").map((p) => Number(p))
+          : [0, 0];
         const dt = new Date(y, (m ?? 1) - 1, d ?? 1, hh || 0, mm || 0, 0, 0);
         if (Number.isNaN(dt.getTime())) return null;
         return dt;
       })();
 
       const branchName = branchGuess;
-      const customerId = ensureCustomer({ fullName, branchName, phone: whatsapp, gender, age });
+      const customerId = ensureCustomer({
+        fullName,
+        branchName,
+        phone: whatsapp,
+        gender,
+        age,
+      });
 
       noteTrainer(branchName, trainerName);
 
@@ -538,7 +604,9 @@ export async function importDataBaseBemoreZip(params: {
           trialAt,
           trialType: coerceTrialType(trialTypeText) satisfies TrialType,
           whyBooking: null,
-          status: coerceTrialStatus(statusText) satisfies TrialReservationStatus,
+          status: coerceTrialStatus(
+            statusText,
+          ) satisfies TrialReservationStatus,
           notes: null,
           trainerId: null, // resolved in txn
           customerId,
@@ -551,14 +619,19 @@ export async function importDataBaseBemoreZip(params: {
     }
   });
 
-  const memberships: Array<{ branchName: string | null; create: Prisma.MembershipCreateManyInput }> = [];
+  const memberships: Array<{
+    branchName: string | null;
+    create: Prisma.MembershipCreateManyInput;
+  }> = [];
 
   membershipWorkbook.worksheets.forEach((sheet) => {
     if (sheet.rowCount < 2) return;
 
     const branchName = (() => {
       const prefix = sheet.name.split("-")[0]?.trim() ?? sheet.name;
-      return canonicalBranchName(prefix) ?? canonicalBranchName(sheet.name) ?? null;
+      return (
+        canonicalBranchName(prefix) ?? canonicalBranchName(sheet.name) ?? null
+      );
     })();
 
     const isInactiveSheet = sheet.name.toUpperCase().includes("INACTIVE");
@@ -580,9 +653,14 @@ export async function importDataBaseBemoreZip(params: {
     const joinCol = colOf("JOIN DATE") ?? (isInactiveSheet ? 3 : 4);
     const endCol = colOf("EXPIRED DATE") ?? (isInactiveSheet ? 4 : 5);
     const statusCol = colOf("STATUS") ?? (isInactiveSheet ? 11 : 14);
-    const notesCol = colOf("NOTES", "NOTES/REASON") ?? (isInactiveSheet ? 12 : 15);
+    const notesCol =
+      colOf("NOTES", "NOTES/REASON") ?? (isInactiveSheet ? 12 : 15);
 
-    for (let rowNumber = headerRow + 1; rowNumber <= sheet.rowCount; rowNumber += 1) {
+    for (
+      let rowNumber = headerRow + 1;
+      rowNumber <= sheet.rowCount;
+      rowNumber += 1
+    ) {
       const row = sheet.getRow(rowNumber);
       const fullName = normalizeString(row.getCell(nameCol).value);
       if (!fullName) continue;
@@ -597,7 +675,8 @@ export async function importDataBaseBemoreZip(params: {
       const status = (() => {
         const s = (statusText ?? "").toLowerCase();
         if (isInactiveSheet) return "inactive";
-        if (s.includes("withdraw") || s.includes("non renew")) return "withdrawn";
+        if (s.includes("withdraw") || s.includes("non renew"))
+          return "withdrawn";
         if (s.includes("not renew")) return "notRenewed";
         if (s.includes("inactive")) return "inactive";
         return "active";
@@ -622,7 +701,11 @@ export async function importDataBaseBemoreZip(params: {
     }
   });
 
-  const classSessions: Array<{ branchName: string | null; trainerName: string | null; create: Prisma.ClassSessionCreateManyInput }> = [];
+  const classSessions: Array<{
+    branchName: string | null;
+    trainerName: string | null;
+    create: Prisma.ClassSessionCreateManyInput;
+  }> = [];
   const sessionBookings: Prisma.SessionBookingCreateManyInput[] = [];
   const sessionBookingKeys = new Set<string>();
 
@@ -670,7 +753,7 @@ export async function importDataBaseBemoreZip(params: {
         if (!trainerName) continue;
         if (!currentDate) continue;
 
-          noteTrainer(branchName, trainerName);
+        noteTrainer(branchName, trainerName);
 
         for (const { col, hhmm } of timeColumns) {
           const cellText = normalizeString(row.getCell(col).value);
@@ -710,7 +793,10 @@ export async function importDataBaseBemoreZip(params: {
             });
 
             for (const memberName of block.members) {
-              const customerId = ensureCustomer({ fullName: memberName, branchName });
+              const customerId = ensureCustomer({
+                fullName: memberName,
+                branchName,
+              });
               const bookingKey = `${sessionId}::${customerId}`;
               if (sessionBookingKeys.has(bookingKey)) continue;
               sessionBookingKeys.add(bookingKey);
@@ -719,11 +805,12 @@ export async function importDataBaseBemoreZip(params: {
                 id: randomUUID(),
                 sessionId,
                 customerId,
-                status: (block.status === "done"
-                  ? ("attended" satisfies AttendanceStatus)
-                  : block.status === "canceled"
-                    ? ("canceled" satisfies AttendanceStatus)
-                    : ("registered" satisfies AttendanceStatus)),
+                status:
+                  block.status === "done"
+                    ? ("attended" satisfies AttendanceStatus)
+                    : block.status === "canceled"
+                      ? ("canceled" satisfies AttendanceStatus)
+                      : ("registered" satisfies AttendanceStatus),
                 checkedInAt: null,
                 notes: null,
                 createdAt: new Date(),
@@ -744,13 +831,17 @@ export async function importDataBaseBemoreZip(params: {
     const mapTrialToSessionKind = (trialType: TrialType): SessionKind =>
       trialType === "paid" ? "paidTrial" : "freeTrial";
 
-    const mapTrialToSessionStatus = (status: TrialReservationStatus): SessionStatus => {
+    const mapTrialToSessionStatus = (
+      status: TrialReservationStatus,
+    ): SessionStatus => {
       if (status === "done") return "done";
       if (status === "canceled" || status === "noShow") return "canceled";
       return "scheduled";
     };
 
-    const mapTrialToAttendanceStatus = (status: TrialReservationStatus): AttendanceStatus => {
+    const mapTrialToAttendanceStatus = (
+      status: TrialReservationStatus,
+    ): AttendanceStatus => {
       if (status === "done") return "attended";
       if (status === "noShow") return "noShow";
       if (status === "canceled") return "canceled";
@@ -763,14 +854,28 @@ export async function importDataBaseBemoreZip(params: {
       if (!trialAtValue || !customerId) continue;
 
       const trialAt =
-        typeof trialAtValue === "string" ? new Date(trialAtValue) : trialAtValue;
+        typeof trialAtValue === "string"
+          ? new Date(trialAtValue)
+          : trialAtValue;
       if (Number.isNaN(trialAt.getTime())) continue;
 
       const sessionId = randomUUID();
-      const date = new Date(trialAt.getFullYear(), trialAt.getMonth(), trialAt.getDate());
+      const date = new Date(
+        trialAt.getFullYear(),
+        trialAt.getMonth(),
+        trialAt.getDate(),
+      );
       date.setHours(0, 0, 0, 0);
 
-      const startTime = new Date(1970, 0, 1, trialAt.getHours(), trialAt.getMinutes(), 0, 0);
+      const startTime = new Date(
+        1970,
+        0,
+        1,
+        trialAt.getHours(),
+        trialAt.getMinutes(),
+        0,
+        0,
+      );
       const endTime = addMinutesToTimeOnly(startTime, 60);
 
       classSessions.push({
@@ -813,251 +918,287 @@ export async function importDataBaseBemoreZip(params: {
     }
   }
 
-  const businessKpis: Array<{ branchName: string; create: Prisma.BusinessKpiSnapshotCreateManyInput }> = [];
+  const businessKpis: Array<{
+    branchName: string;
+    create: Prisma.BusinessKpiSnapshotCreateManyInput;
+  }> = [];
 
   managementWorkbook.worksheets.forEach((sheet) => {
     const headerInfo = findHeaderRowWithMarkers(sheet, ["STORE", "PERIOD"]);
     if (!headerInfo) return;
 
-      const { rowNumber: headerRowNumber, lookup } = headerInfo;
-      const colOf = (...headers: string[]) => {
-        for (const h of headers) {
-          const idx = lookup.get(normalizeHeaderText(h))?.[0];
-          if (idx) return idx;
-        }
-        return undefined;
+    const { rowNumber: headerRowNumber, lookup } = headerInfo;
+    const colOf = (...headers: string[]) => {
+      for (const h of headers) {
+        const idx = lookup.get(normalizeHeaderText(h))?.[0];
+        if (idx) return idx;
+      }
+      return undefined;
+    };
+
+    const storeCol = colOf("STORE") ?? 1;
+    const periodCol = colOf("PERIOD") ?? 2;
+    const trialCol = colOf("TRIAL BOOKING") ?? 4;
+    const ticketBuyersCol = colOf("TICKET BUYERS") ?? 5;
+    const ticketBuyRateCol = colOf("TICKET BUY RATE") ?? 6;
+    const membershipCol = colOf("MEMBERSHIP") ?? 7;
+    const sessionsCol = colOf("SESSION") ?? 8;
+    const withdrawalsCol = colOf("WITHDRAWALS") ?? 9;
+    const avgVisitsCol = colOf("AVERAGE VISITS/MONTH") ?? 10;
+    const customerUnitCol = colOf("CUSTOMER UNIT PRICE") ?? 11;
+    const oneSessionCol = colOf("ONE-SESSION UNIT PRICE") ?? 12;
+
+    for (
+      let rowNumber = headerRowNumber + 1;
+      rowNumber <= sheet.rowCount;
+      rowNumber += 1
+    ) {
+      const row = sheet.getRow(rowNumber);
+      const storeRaw = normalizeString(row.getCell(storeCol).value);
+      const branchName =
+        canonicalBranchName(storeRaw) ??
+        canonicalBranchName(sheet.name) ??
+        null;
+      const periodDate = normalizeDateOnly(row.getCell(periodCol).value);
+      if (!branchName || !periodDate) continue;
+
+      const period = periodDate.slice(0, 7); // YYYY-MM
+      branchNameSet.add(branchName);
+
+      const toInt = (v: unknown) => {
+        const n = typeof v === "number" ? v : Number(normalizeString(v) ?? "");
+        return Number.isFinite(n) ? Math.max(0, Math.round(n)) : 0;
+      };
+      const toFloat = (v: unknown) => {
+        const n = typeof v === "number" ? v : Number(normalizeString(v) ?? "");
+        return Number.isFinite(n) ? Number(n) : null;
       };
 
-      const storeCol = colOf("STORE") ?? 1;
-      const periodCol = colOf("PERIOD") ?? 2;
-      const trialCol = colOf("TRIAL BOOKING") ?? 4;
-      const ticketBuyersCol = colOf("TICKET BUYERS") ?? 5;
-      const ticketBuyRateCol = colOf("TICKET BUY RATE") ?? 6;
-      const membershipCol = colOf("MEMBERSHIP") ?? 7;
-      const sessionsCol = colOf("SESSION") ?? 8;
-      const withdrawalsCol = colOf("WITHDRAWALS") ?? 9;
-      const avgVisitsCol = colOf("AVERAGE VISITS/MONTH") ?? 10;
-      const customerUnitCol = colOf("CUSTOMER UNIT PRICE") ?? 11;
-      const oneSessionCol = colOf("ONE-SESSION UNIT PRICE") ?? 12;
+      const trialDone = toInt(row.getCell(trialCol).value);
+      const ticketBuyersNew = toInt(row.getCell(ticketBuyersCol).value);
+      const activeMembers = toInt(row.getCell(membershipCol).value);
+      const conductHours = toInt(row.getCell(sessionsCol).value);
+      const withdrawalsNotRenewed = toInt(row.getCell(withdrawalsCol).value);
 
-      for (let rowNumber = headerRowNumber + 1; rowNumber <= sheet.rowCount; rowNumber += 1) {
-        const row = sheet.getRow(rowNumber);
-        const storeRaw = normalizeString(row.getCell(storeCol).value);
-        const branchName = canonicalBranchName(storeRaw) ?? canonicalBranchName(sheet.name) ?? null;
-        const periodDate = normalizeDateOnly(row.getCell(periodCol).value);
-        if (!branchName || !periodDate) continue;
-
-        const period = periodDate.slice(0, 7); // YYYY-MM
-        branchNameSet.add(branchName);
-
-        const toInt = (v: unknown) => {
-          const n = typeof v === "number" ? v : Number(normalizeString(v) ?? "");
-          return Number.isFinite(n) ? Math.max(0, Math.round(n)) : 0;
-        };
-        const toFloat = (v: unknown) => {
-          const n = typeof v === "number" ? v : Number(normalizeString(v) ?? "");
-          return Number.isFinite(n) ? Number(n) : null;
-        };
-
-        const trialDone = toInt(row.getCell(trialCol).value);
-        const ticketBuyersNew = toInt(row.getCell(ticketBuyersCol).value);
-        const activeMembers = toInt(row.getCell(membershipCol).value);
-        const conductHours = toInt(row.getCell(sessionsCol).value);
-        const withdrawalsNotRenewed = toInt(row.getCell(withdrawalsCol).value);
-
-        businessKpis.push({
-          branchName,
-          create: {
-            id: randomUUID(),
-            branchId: null, // resolved in txn
-            period,
-            trialDone,
-            ticketBuyersNew,
-            ticketBuyersRenew: 0,
-            activeMembers,
-            conductHours,
-            withdrawalsNotRenewed,
-            totalSalesAmount: 0,
-            ticketBuyRateNew: toFloat(row.getCell(ticketBuyRateCol).value),
-            averageVisitsPerMonth: toFloat(row.getCell(avgVisitsCol).value),
-            customerUnitPrice: toFloat(row.getCell(customerUnitCol).value),
-            oneSessionUnitPrice: toFloat(row.getCell(oneSessionCol).value),
-            createdAt: new Date(),
-            updatedAt: new Date(),
-          },
-        });
-      }
+      businessKpis.push({
+        branchName,
+        create: {
+          id: randomUUID(),
+          branchId: null, // resolved in txn
+          period,
+          trialDone,
+          ticketBuyersNew,
+          ticketBuyersRenew: 0,
+          activeMembers,
+          conductHours,
+          withdrawalsNotRenewed,
+          totalSalesAmount: 0,
+          ticketBuyRateNew: toFloat(row.getCell(ticketBuyRateCol).value),
+          averageVisitsPerMonth: toFloat(row.getCell(avgVisitsCol).value),
+          customerUnitPrice: toFloat(row.getCell(customerUnitCol).value),
+          oneSessionUnitPrice: toFloat(row.getCell(oneSessionCol).value),
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        },
+      });
+    }
   });
 
   // ── Write to DB ───────────────────────────────────────────────────────────
 
-  const stats = await params.prisma.$transaction(async (tx: Prisma.TransactionClient) => {
-    if (wipeExisting) {
-      // Order matters due to FK constraints.
-      await tx.sessionBooking.deleteMany();
-      await tx.classSession.deleteMany();
-      await tx.trainerAvailability.deleteMany();
+  const stats = await params.prisma.$transaction(
+    async (tx: Prisma.TransactionClient) => {
+      if (wipeExisting) {
+        // Order matters due to FK constraints.
+        await tx.sessionBooking.deleteMany();
+        await tx.classSession.deleteMany();
+        await tx.trainerAvailability.deleteMany();
 
-      await tx.trialReservation.deleteMany();
-      await tx.memberReservation.deleteMany();
-      await tx.membership.deleteMany();
+        await tx.trialReservation.deleteMany();
+        await tx.memberReservation.deleteMany();
+        await tx.membership.deleteMany();
 
-      await tx.customerPass.deleteMany();
-      await tx.invoice.deleteMany();
-      await tx.sale.deleteMany();
+        await tx.customerPass.deleteMany();
+        await tx.invoice.deleteMany();
+        await tx.sale.deleteMany();
 
-      await tx.counselingResponse.deleteMany();
-      await tx.assessmentItem.deleteMany();
-      await tx.assessment.deleteMany();
+        await tx.counselingResponse.deleteMany();
+        await tx.assessmentItem.deleteMany();
+        await tx.assessment.deleteMany();
 
-      await tx.businessKpiTarget.deleteMany();
-      await tx.businessKpiSnapshot.deleteMany();
-      await tx.kpiSnapshot.deleteMany();
+        await tx.businessKpiTarget.deleteMany();
+        await tx.businessKpiSnapshot.deleteMany();
+        await tx.kpiSnapshot.deleteMany();
 
-      await tx.customer.deleteMany();
-    }
+        await tx.customer.deleteMany();
+      }
 
-    const branchNameToId = new Map<string, string>();
-    let branchesEnsured = 0;
+      const branchNameToId = new Map<string, string>();
+      let branchesEnsured = 0;
 
-    for (const branchName of Array.from(branchNameSet.values())) {
-      const existing = await tx.branch.findUnique({ where: { name: branchName }, select: { id: true } });
-      const row = await tx.branch.upsert({
-        where: { name: branchName },
-        create: { name: branchName, status: "active" },
-        update: { status: "active" },
-        select: { id: true },
-      });
-      branchNameToId.set(branchName, row.id);
-      if (!existing) branchesEnsured += 1;
-    }
-
-    // Map branch placeholders
-    const resolveBranchId = (branchName: string | null): string | null => {
-      if (!branchName) return null;
-      return branchNameToId.get(branchName) ?? null;
-    };
-
-    const trainerKeyToId = new Map<string, string>();
-    const resolveTrainerId = (branchName: string | null, trainerName: string | null): string | null => {
-      if (!trainerName) return null;
-      const branchId = resolveBranchId(branchName);
-      if (!branchId) return null;
-      const key = `${branchId}::${trainerName.toLowerCase()}`;
-      return trainerKeyToId.get(key) ?? null;
-    };
-
-    // Ensure trainer employees exist for any trainer names encountered.
-    for (const [branchKey, names] of Array.from(trainerSeeds.entries())) {
-      const branchName = Array.from(branchNameToId.keys()).find((b) => b.toLowerCase() === branchKey) ?? null;
-      const branchId = resolveBranchId(branchName);
-      if (!branchId) continue;
-
-      for (const name of Array.from(names.values())) {
-        const key = `${branchId}::${name.toLowerCase()}`;
-        if (trainerKeyToId.has(key)) continue;
-
-        const existing = await tx.employee.findFirst({
-          where: { branchId, name, roleLabel: "Trainer", status: "active" },
+      for (const branchName of Array.from(branchNameSet.values())) {
+        const existing = await tx.branch.findUnique({
+          where: { name: branchName },
           select: { id: true },
         });
-
-        const row =
-          existing ??
-          (await tx.employee.create({
-            data: {
-              name,
-              branchId,
-              roleLabel: "Trainer",
-              status: "active",
-              address: null,
-              phone: null,
-              email: null,
-              ktp: null,
-              npwp: null,
-              birthDate: null,
-              emergencyName: null,
-              emergencyPhone: null,
-              bankAccountNumber: null,
-              bankName: null,
-            },
-            select: { id: true },
-          }));
-
-        trainerKeyToId.set(key, row.id);
+        const row = await tx.branch.upsert({
+          where: { name: branchName },
+          create: { name: branchName, status: "active" },
+          update: { status: "active" },
+          select: { id: true },
+        });
+        branchNameToId.set(branchName, row.id);
+        if (!existing) branchesEnsured += 1;
       }
-    }
 
-    const customerRows: Prisma.CustomerCreateManyInput[] = customers.map((c) => ({
-      id: c.id,
-      fullName: c.fullName,
-      phone: c.phone,
-      email: null,
-      dateOfBirth: c.age ? new Date(new Date().getFullYear() - c.age, 0, 1) : null,
-      gender: c.gender,
-      address: null,
-      branchId: resolveBranchId(c.branchName),
-      status: "active" satisfies RecordStatus,
-      globalStatus: "trialFree" satisfies CustomerGlobalStatus,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    }));
+      // Map branch placeholders
+      const resolveBranchId = (branchName: string | null): string | null => {
+        if (!branchName) return null;
+        return branchNameToId.get(branchName) ?? null;
+      };
 
-    await tx.customer.createMany({ data: customerRows });
-
-    const resolvedTrials: Prisma.TrialReservationCreateManyInput[] = trialReservations.map((t) => ({
-      ...t.create,
-      branchId: resolveBranchId(t.branchName),
-      trainerId: resolveTrainerId(t.branchName, t.trainerName),
-    }));
-
-    const resolvedMemberships: Prisma.MembershipCreateManyInput[] = memberships.map((m) => ({
-      ...m.create,
-      branchId: resolveBranchId(m.branchName),
-    }));
-
-    const defaultBranchId =
-      resolveBranchId("PIK") ??
-      resolveBranchId("Kelapa Gading") ??
-      resolveBranchId("Pondok Indah") ??
-      branchNameToId.values().next().value ??
-      null;
-
-    const resolvedSessions: Prisma.ClassSessionCreateManyInput[] = classSessions
-      .map<Prisma.ClassSessionCreateManyInput | null>((s) => {
-        const branchId = resolveBranchId(s.branchName) ?? defaultBranchId;
+      const trainerKeyToId = new Map<string, string>();
+      const resolveTrainerId = (
+        branchName: string | null,
+        trainerName: string | null,
+      ): string | null => {
+        if (!trainerName) return null;
+        const branchId = resolveBranchId(branchName);
         if (!branchId) return null;
-        const trainerId = resolveTrainerId(s.branchName, s.trainerName) ?? null;
-        return {
-          ...s.create,
-          branchId,
-          trainerId,
-        };
-      })
-      .filter((s): s is Prisma.ClassSessionCreateManyInput => s !== null);
+        const key = `${branchId}::${trainerName.toLowerCase()}`;
+        return trainerKeyToId.get(key) ?? null;
+      };
 
-    const resolvedBusinessKpis: Prisma.BusinessKpiSnapshotCreateManyInput[] = businessKpis.map((k) => ({
-      ...k.create,
-      branchId: resolveBranchId(k.branchName),
-    }));
+      // Ensure trainer employees exist for any trainer names encountered.
+      for (const [branchKey, names] of Array.from(trainerSeeds.entries())) {
+        const branchName =
+          Array.from(branchNameToId.keys()).find(
+            (b) => b.toLowerCase() === branchKey,
+          ) ?? null;
+        const branchId = resolveBranchId(branchName);
+        if (!branchId) continue;
 
-    await tx.trialReservation.createMany({ data: resolvedTrials });
-    await tx.membership.createMany({ data: resolvedMemberships });
-    await tx.classSession.createMany({ data: resolvedSessions });
-    await tx.sessionBooking.createMany({ data: sessionBookings, skipDuplicates: true });
-    await tx.businessKpiSnapshot.createMany({ data: resolvedBusinessKpis, skipDuplicates: true });
+        for (const name of Array.from(names.values())) {
+          const key = `${branchId}::${name.toLowerCase()}`;
+          if (trainerKeyToId.has(key)) continue;
 
-    return {
-      branchesEnsured,
-      customersCreated: customerRows.length,
-      trialReservationsCreated: resolvedTrials.length,
-      membershipsCreated: resolvedMemberships.length,
-      classSessionsCreated: resolvedSessions.length,
-      sessionBookingsCreated: sessionBookings.length,
-      businessKpiSnapshotsCreated: resolvedBusinessKpis.length,
-      warnings,
-    } satisfies DataSyncImportStats;
-  });
+          const existing = await tx.employee.findFirst({
+            where: { branchId, name, roleLabel: "Trainer", status: "active" },
+            select: { id: true },
+          });
+
+          const row =
+            existing ??
+            (await tx.employee.create({
+              data: {
+                name,
+                branchId,
+                roleLabel: "Trainer",
+                status: "active",
+                address: null,
+                phone: null,
+                email: null,
+                ktp: null,
+                npwp: null,
+                birthDate: null,
+                emergencyName: null,
+                emergencyPhone: null,
+                bankAccountNumber: null,
+                bankName: null,
+              },
+              select: { id: true },
+            }));
+
+          trainerKeyToId.set(key, row.id);
+        }
+      }
+
+      const customerRows: Prisma.CustomerCreateManyInput[] = customers.map(
+        (c) => ({
+          id: c.id,
+          fullName: c.fullName,
+          phone: c.phone,
+          email: null,
+          dateOfBirth: c.age
+            ? new Date(new Date().getFullYear() - c.age, 0, 1)
+            : null,
+          gender: c.gender,
+          address: null,
+          branchId: resolveBranchId(c.branchName),
+          status: "active" satisfies RecordStatus,
+          globalStatus: "trialFree" satisfies CustomerGlobalStatus,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        }),
+      );
+
+      await tx.customer.createMany({ data: customerRows });
+
+      const resolvedTrials: Prisma.TrialReservationCreateManyInput[] =
+        trialReservations.map((t) => ({
+          ...t.create,
+          branchId: resolveBranchId(t.branchName),
+          trainerId: resolveTrainerId(t.branchName, t.trainerName),
+        }));
+
+      const resolvedMemberships: Prisma.MembershipCreateManyInput[] =
+        memberships.map((m) => ({
+          ...m.create,
+          branchId: resolveBranchId(m.branchName),
+        }));
+
+      const defaultBranchId =
+        resolveBranchId("PIK") ??
+        resolveBranchId("Kelapa Gading") ??
+        resolveBranchId("Pondok Indah") ??
+        branchNameToId.values().next().value ??
+        null;
+
+      const resolvedSessions: Prisma.ClassSessionCreateManyInput[] =
+        classSessions
+          .map<Prisma.ClassSessionCreateManyInput | null>((s) => {
+            const branchId = resolveBranchId(s.branchName) ?? defaultBranchId;
+            if (!branchId) return null;
+            const trainerId =
+              resolveTrainerId(s.branchName, s.trainerName) ?? null;
+            return {
+              ...s.create,
+              branchId,
+              trainerId,
+            };
+          })
+          .filter((s): s is Prisma.ClassSessionCreateManyInput => s !== null);
+
+      const resolvedBusinessKpis: Prisma.BusinessKpiSnapshotCreateManyInput[] =
+        businessKpis.map((k) => ({
+          ...k.create,
+          branchId: resolveBranchId(k.branchName),
+        }));
+
+      await tx.trialReservation.createMany({ data: resolvedTrials });
+      await tx.membership.createMany({ data: resolvedMemberships });
+      await tx.classSession.createMany({ data: resolvedSessions });
+      await tx.sessionBooking.createMany({
+        data: sessionBookings,
+        skipDuplicates: true,
+      });
+      await tx.businessKpiSnapshot.createMany({
+        data: resolvedBusinessKpis,
+        skipDuplicates: true,
+      });
+
+      return {
+        branchesEnsured,
+        customersCreated: customerRows.length,
+        trialReservationsCreated: resolvedTrials.length,
+        membershipsCreated: resolvedMemberships.length,
+        classSessionsCreated: resolvedSessions.length,
+        sessionBookingsCreated: sessionBookings.length,
+        businessKpiSnapshotsCreated: resolvedBusinessKpis.length,
+        warnings,
+      } satisfies DataSyncImportStats;
+    },
+  );
 
   return stats;
 }

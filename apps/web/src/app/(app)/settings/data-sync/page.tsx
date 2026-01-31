@@ -18,7 +18,9 @@ export default async function DataSyncPage() {
           <ul className="mt-1 list-disc pl-5">
             <li>This is admin-only.</li>
             <li>
-              If “wipe existing” is enabled, this will delete current operational data (customers, trials, memberships, scheduling, KPI snapshots) before importing.
+              If “wipe existing” is enabled, this will delete current
+              operational data (customers, trials, memberships, scheduling, KPI
+              snapshots) before importing.
             </li>
           </ul>
         </div>

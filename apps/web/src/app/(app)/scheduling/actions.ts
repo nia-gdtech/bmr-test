@@ -145,7 +145,8 @@ export async function updateTrialFromGridAction(
       select: { globalStatus: true, branchId: true },
     });
     const canUpdateGlobalStatus =
-      current?.globalStatus === "trialFree" || current?.globalStatus === "trialPaid";
+      current?.globalStatus === "trialFree" ||
+      current?.globalStatus === "trialPaid";
     const canUpdateBranch = !current?.branchId;
 
     await prisma.customer.update({
@@ -212,14 +213,18 @@ export async function updateMemberFromGridAction(
   let endTime = addMinutesToTimeOnly(startTime, 60);
   if (endTimeStr) {
     const parsedEnd = parseTimeOnly(endTimeStr);
-    if (parsedEnd <= startTime) throw new Error("endTime must be after startTime");
-    const diff = Math.round((parsedEnd.getTime() - startTime.getTime()) / (60 * 1000));
+    if (parsedEnd <= startTime)
+      throw new Error("endTime must be after startTime");
+    const diff = Math.round(
+      (parsedEnd.getTime() - startTime.getTime()) / (60 * 1000),
+    );
     if (diff <= 0 || diff > 12 * 60) throw new Error("invalid_duration");
     endTime = parsedEnd;
   } else if (existing.startTime && existing.endTime) {
     const diffMs = existing.endTime.getTime() - existing.startTime.getTime();
     const diff = Math.round(diffMs / (60 * 1000));
-    if (diff > 0 && diff <= 12 * 60) endTime = addMinutesToTimeOnly(startTime, diff);
+    if (diff > 0 && diff <= 12 * 60)
+      endTime = addMinutesToTimeOnly(startTime, diff);
   }
 
   const trainerId = String(formData.get("trainerId") ?? "").trim() || null;
@@ -292,12 +297,25 @@ export async function createTrialFromGridAction(formData: FormData) {
       formData.get("trialTime"),
     ) ?? parseOptionalDateTime(formData.get("date"), formData.get("startTime"));
 
+  // Trial can only be booked once per person (check by whatsapp)
+  if (whatsapp) {
+    const existingTrial = await prisma.trialReservation.findFirst({
+      where: { whatsapp },
+      select: { id: true },
+    });
+    if (existingTrial) {
+      throw new Error("trial_already_exists");
+    }
+  }
+
   const nextGlobalStatus = trialType === "paid" ? "trialPaid" : "trialFree";
   let customerId: string | null = null;
 
-  let existingCustomer:
-    | { id: string; globalStatus: string; branchId: string | null }
-    | null = null;
+  let existingCustomer: {
+    id: string;
+    globalStatus: string;
+    branchId: string | null;
+  } | null = null;
   if (whatsapp) {
     existingCustomer = await prisma.customer.findFirst({
       where: { phone: whatsapp },
@@ -390,8 +408,11 @@ export async function createMemberFromGridAction(formData: FormData) {
   let endTime = addMinutesToTimeOnly(startTime, 60);
   if (endTimeStr) {
     const parsedEnd = parseTimeOnly(endTimeStr);
-    if (parsedEnd <= startTime) throw new Error("endTime must be after startTime");
-    const diff = Math.round((parsedEnd.getTime() - startTime.getTime()) / (60 * 1000));
+    if (parsedEnd <= startTime)
+      throw new Error("endTime must be after startTime");
+    const diff = Math.round(
+      (parsedEnd.getTime() - startTime.getTime()) / (60 * 1000),
+    );
     if (diff <= 0 || diff > 12 * 60) throw new Error("invalid_duration");
     endTime = parsedEnd;
   }

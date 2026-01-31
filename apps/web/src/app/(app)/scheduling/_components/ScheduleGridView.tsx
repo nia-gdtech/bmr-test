@@ -864,14 +864,18 @@ function EditReservationModal({
   const [date, setDate] = useState(slot.slotDate);
   const [startTime, setStartTime] = useState(slot.startTime);
   const [endTime, setEndTime] = useState(() =>
-    slot.endTime && slot.endTime.trim() ? slot.endTime : addMinutesToHHMM(slot.startTime, 60),
+    slot.endTime && slot.endTime.trim()
+      ? slot.endTime
+      : addMinutesToHHMM(slot.startTime, 60),
   );
   const [notes, setNotes] = useState(slot.notes ?? "");
 
   const [trialType, setTrialType] = useState<"free" | "paid">(
     slot.trialType === "paid" ? "paid" : "free",
   );
-  const [trialStatus, setTrialStatus] = useState(slot.slotStatus ?? "scheduled");
+  const [trialStatus, setTrialStatus] = useState(
+    slot.slotStatus ?? "scheduled",
+  );
   const [trialAge, setTrialAge] = useState(
     typeof slot.age === "number" ? String(slot.age) : "",
   );
@@ -1058,7 +1062,9 @@ function EditReservationModal({
                   const next = e.target.value;
                   setBranchId(next);
                   if (
-                    !trainers.some((t) => t.id === trainerId && t.branchId === next)
+                    !trainers.some(
+                      (t) => t.id === trainerId && t.branchId === next,
+                    )
                   )
                     setTrainerId("");
                   if (

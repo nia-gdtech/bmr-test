@@ -4,13 +4,30 @@ import { prisma } from "@/lib/db";
 import { redirect } from "next/navigation";
 import { requireBranchId, requireRole } from "@/lib/auth";
 
+function parseDateOnly(value: string): Date {
+  // Expect YYYY-MM-DD (local date)
+  const [y, m, d] = value.split("-").map((part) => Number(part));
+  return new Date(y, (m ?? 1) - 1, d ?? 1);
+}
+
 function parseRequiredDate(value: FormDataEntryValue | null): Date {
   const s = String(value ?? "").trim();
   if (!s) throw new Error("missing_date");
-  const d = new Date(s);
+  const d = parseDateOnly(s);
   if (Number.isNaN(d.getTime())) throw new Error("invalid_date");
   d.setHours(0, 0, 0, 0);
   return d;
+}
+
+function parseRequiredTime(value: FormDataEntryValue | null): Date {
+  const s = String(value ?? "").trim();
+  if (!s) throw new Error("missing_start_time");
+  // HH:MM
+  const [hh, mm] = s.split(":").map((part) => Number(part));
+  if (!Number.isFinite(hh) || !Number.isFinite(mm)) {
+    throw new Error("invalid_start_time");
+  }
+  return new Date(1970, 0, 1, hh || 0, mm || 0, 0, 0);
 }
 
 function parseOptionalTime(value: FormDataEntryValue | null): Date | null {
@@ -24,7 +41,8 @@ function parseOptionalTime(value: FormDataEntryValue | null): Date | null {
 
 export async function createMemberReservationAction(formData: FormData) {
   const role = await requireRole();
-  const scopedBranchId = role === "cs" ? await requireBranchId() : null;
+  const scopedBranchId =
+    role === "cs" || role === "trainer" ? await requireBranchId() : null;
 
   const rawBranchId = String(formData.get("branchId") ?? "").trim();
   const branchId = scopedBranchId ?? rawBranchId;
@@ -45,7 +63,14 @@ export async function createMemberReservationAction(formData: FormData) {
     );
   }
 
-  const startTime = parseOptionalTime(formData.get("startTime"));
+  let startTime: Date;
+  try {
+    startTime = parseRequiredTime(formData.get("startTime"));
+  } catch (e) {
+    redirect(
+      `/member-reservations?error=${encodeURIComponent(String((e as Error).message ?? "invalid_start_time"))}`,
+    );
+  }
   const endTime = parseOptionalTime(formData.get("endTime"));
   if (startTime && endTime && endTime <= startTime) {
     redirect("/member-reservations?error=end_before_start");
@@ -73,7 +98,8 @@ export async function updateMemberReservationStatusAction(
   formData: FormData,
 ) {
   const role = await requireRole();
-  const scopedBranchId = role === "cs" ? await requireBranchId() : null;
+  const scopedBranchId =
+    role === "cs" || role === "trainer" ? await requireBranchId() : null;
 
   const status = String(formData.get("status") ?? "").trim();
   const allowed = new Set(["scheduled", "done", "noShow", "canceled"]);

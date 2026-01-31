@@ -10,20 +10,38 @@ export function isPublicPath(pathname: string): boolean {
 
 // Prefix-based access control. Keep this small and explicit.
 const accessRules: Array<{ prefix: string; roles: Role[] }> = [
-  { prefix: "/dashboard", roles: ["admin", "cs", "trainer", "marketing", "management"] },
-  { prefix: "/members", roles: ["admin", "cs", "trainer", "marketing", "management"] },
+  {
+    prefix: "/dashboard",
+    roles: ["admin", "cs", "trainer", "marketing", "management"],
+  },
+  {
+    prefix: "/members",
+    roles: ["admin", "cs", "trainer", "marketing", "management"],
+  },
 
-  { prefix: "/trial-reservations", roles: ["admin", "cs", "marketing", "management"] },
-  { prefix: "/member-reservations", roles: ["admin", "cs", "marketing", "management"] },
-  { prefix: "/memberships", roles: ["admin", "cs", "trainer", "marketing", "management"] },
+  {
+    prefix: "/trial-reservations",
+    roles: ["admin", "cs", "trainer", "marketing", "management"],
+  },
+  {
+    prefix: "/member-reservations",
+    roles: ["admin", "cs", "trainer", "marketing", "management"],
+  },
+  {
+    prefix: "/memberships",
+    roles: ["admin", "cs", "trainer", "marketing", "management"],
+  },
 
   // Customers
   { prefix: "/customers/new", roles: ["admin", "cs", "marketing"] },
-  { prefix: "/customers", roles: ["admin", "cs", "trainer", "marketing", "management"] },
+  {
+    prefix: "/customers",
+    roles: ["admin", "cs", "trainer", "marketing", "management"],
+  },
 
   // Employees
   { prefix: "/employees/new", roles: ["admin"] },
-  { prefix: "/employees", roles: ["admin", "management"] },
+  { prefix: "/employees", roles: ["admin", "management", "cs", "trainer"] },
 
   // Sales: creation is restricted, but tracking is visible to more roles.
   { prefix: "/sales", roles: ["admin", "cs", "marketing", "management"] },
@@ -31,8 +49,14 @@ const accessRules: Array<{ prefix: string; roles: Role[] }> = [
   { prefix: "/reports", roles: ["admin", "marketing", "management"] },
 
   // Management focus pages
-  { prefix: "/kpi", roles: ["admin", "cs", "marketing", "management"] },
-  { prefix: "/scheduling", roles: ["admin", "cs", "trainer", "marketing", "management"] },
+  {
+    prefix: "/kpi",
+    roles: ["admin", "cs", "trainer", "marketing", "management"],
+  },
+  {
+    prefix: "/scheduling",
+    roles: ["admin", "cs", "trainer", "marketing", "management"],
+  },
 
   // Settings (admin-only) with a management exception for branch list.
   // Keep this rule before the generic /settings rule.

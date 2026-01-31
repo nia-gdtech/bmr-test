@@ -389,9 +389,14 @@ export default async function BranchSchedulingPage({
       <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
         <div className="soft-panel">
           <div className="flex flex-wrap items-end justify-between gap-3">
-            <AutoRefreshQueryForm action="/scheduling" className="flex items-end gap-2">
+            <AutoRefreshQueryForm
+              action="/scheduling"
+              className="flex items-end gap-2"
+            >
               <label className="block">
-                <div className="text-xs text-slate-600">{t(locale, "table.date")}</div>
+                <div className="text-xs text-slate-600">
+                  {t(locale, "table.date")}
+                </div>
                 <input
                   name="date"
                   type="date"

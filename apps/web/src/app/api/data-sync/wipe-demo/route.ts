@@ -26,7 +26,9 @@ export async function POST() {
     const classSessions = await tx.classSession.deleteMany({
       where: { title: { startsWith: DEMO_PREFIX } },
     });
-    const rooms = await tx.room.deleteMany({ where: { name: { startsWith: DEMO_PREFIX } } });
+    const rooms = await tx.room.deleteMany({
+      where: { name: { startsWith: DEMO_PREFIX } },
+    });
     const trialReservations = await tx.trialReservation.deleteMany({
       where: { fullName: { startsWith: DEMO_PREFIX } },
     });
@@ -56,8 +58,12 @@ export async function POST() {
       });
       const demoSaleIds = demoSalesRows.map((s) => s.id);
       if (demoSaleIds.length) {
-        invoices = await tx.invoice.deleteMany({ where: { saleId: { in: demoSaleIds } } });
-        sales = await tx.sale.deleteMany({ where: { id: { in: demoSaleIds } } });
+        invoices = await tx.invoice.deleteMany({
+          where: { saleId: { in: demoSaleIds } },
+        });
+        sales = await tx.sale.deleteMany({
+          where: { id: { in: demoSaleIds } },
+        });
       }
 
       counseling = await tx.counselingResponse.deleteMany({
@@ -73,16 +79,26 @@ export async function POST() {
         assessmentItems = await tx.assessmentItem.deleteMany({
           where: { assessmentId: { in: assessmentIds } },
         });
-        assessments = await tx.assessment.deleteMany({ where: { id: { in: assessmentIds } } });
+        assessments = await tx.assessment.deleteMany({
+          where: { id: { in: assessmentIds } },
+        });
       }
 
-      customers = await tx.customer.deleteMany({ where: { id: { in: demoCustomerIds } } });
+      customers = await tx.customer.deleteMany({
+        where: { id: { in: demoCustomerIds } },
+      });
     }
 
     // Staff / users / promos
-    const employees = await tx.employee.deleteMany({ where: { name: { startsWith: DEMO_PREFIX } } });
-    const users = await tx.user.deleteMany({ where: { email: { startsWith: "demo+" } } });
-    const promos = await tx.promo.deleteMany({ where: { name: { startsWith: DEMO_PREFIX } } });
+    const employees = await tx.employee.deleteMany({
+      where: { name: { startsWith: DEMO_PREFIX } },
+    });
+    const users = await tx.user.deleteMany({
+      where: { email: { startsWith: "demo+" } },
+    });
+    const promos = await tx.promo.deleteMany({
+      where: { name: { startsWith: DEMO_PREFIX } },
+    });
 
     return {
       sessionBookings: sessionBookings.count,

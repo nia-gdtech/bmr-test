@@ -19,7 +19,7 @@ export function LoginForm({
 }) {
   const [role, setRole] = useState<string>("admin");
 
-  const showBranch = role === "cs";
+  const showBranch = role === "cs" || role === "trainer";
   const defaultBranchId = useMemo(() => branches[0]?.id ?? "", [branches]);
 
   return (
@@ -44,7 +44,7 @@ export function LoginForm({
 
       {showBranch ? (
         <label className="block">
-          <span className="text-sm font-medium">Branch (CS only)</span>
+          <span className="text-sm font-medium">Branch</span>
           <select
             name="branchId"
             className="soft-select mt-2 w-full"

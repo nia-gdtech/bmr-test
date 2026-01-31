@@ -69,20 +69,6 @@ const PACKAGES = [
     status: "active",
   },
 
-  // Membership (6 months)
-  {
-    name: "Membership (6 Bulan) - 24x Kunjungan - Sesi 30 Menit",
-    type: "package",
-    basePrice: 8_400_000,
-    status: "active",
-  },
-  {
-    name: "Membership (6 Bulan) - 24x Kunjungan - Sesi 60 Menit",
-    type: "package",
-    basePrice: 14_400_000,
-    status: "active",
-  },
-
   // Membership (9 months)
   {
     name: "Membership (9 Bulan) - 36x Kunjungan - Sesi 30 Menit",
@@ -94,6 +80,20 @@ const PACKAGES = [
     name: "Membership (9 Bulan) - 36x Kunjungan - Sesi 60 Menit",
     type: "package",
     basePrice: 20_700_000,
+    status: "active",
+  },
+
+  // Membership (12 months)
+  {
+    name: "Membership (12 Bulan) - 48x Kunjungan - Sesi 30 Menit",
+    type: "package",
+    basePrice: 14_400_000,
+    status: "active",
+  },
+  {
+    name: "Membership (12 Bulan) - 48x Kunjungan - Sesi 60 Menit",
+    type: "package",
+    basePrice: 26_400_000,
     status: "active",
   },
 ];
@@ -119,7 +119,12 @@ const PROMOS = [
   },
 ];
 
-const BRANCHES = ["PIK", "Kelapa Gading", "Pondok Indah"];
+// Standard BeMore branches with short codes.
+const BRANCHES = [
+  { name: "Pondok Indah", code: "PI" },
+  { name: "Kelapa Gading", code: "KG" },
+  { name: "Pantai Indah Kapuk", code: "PIK" },
+];
 const DEMO_TAG = "Demo";
 const CUSTOMER_COUNT_PER_BRANCH = 8;
 const MAX_SALES_PER_CUSTOMER = 2;
@@ -175,9 +180,35 @@ if (!databaseUrl) {
   throw new Error("DATABASE_URL is not set");
 }
 
-const pool = new Pool({ connectionString: databaseUrl });
+// Extract schema param from DATABASE_URL (e.g. ?schema=sync) and pass to pg via options.
+function getSchemaFromUrl(url) {
+  try {
+    return new URL(url).searchParams.get("schema") ?? "sync";
+  } catch {
+    return "sync";
+  }
+}
+
+const schema = getSchemaFromUrl(databaseUrl);
+
+// Build connection string with options embedded for search_path
+function addSearchPathToUrl(url, schemaName) {
+  try {
+    const parsed = new URL(url);
+    parsed.searchParams.set("options", `-c search_path=${schemaName},public`);
+    return parsed.toString();
+  } catch {
+    return url;
+  }
+}
+
+const connectionStringWithOptions = addSearchPathToUrl(databaseUrl, schema);
+const pool = new Pool({
+  connectionString: connectionStringWithOptions,
+});
+
 const prisma = new PrismaClient({
-  adapter: new PrismaPg(pool),
+  adapter: new PrismaPg(pool, { schema }),
 });
 
 function pick(list) {
@@ -363,23 +394,49 @@ async function main() {
   // If demo seeding is disabled, remove remaining demo-only records.
   // This keeps the sync DB clean even if demo seed ran previously.
   if (!shouldSeedDemo) {
-    await prisma.employee.deleteMany({ where: { name: { startsWith: `${DEMO_TAG} ` } } });
+    await prisma.employee.deleteMany({
+      where: { name: { startsWith: `${DEMO_TAG} ` } },
+    });
     await prisma.user.deleteMany({ where: { email: { startsWith: "demo+" } } });
-    await prisma.promo.deleteMany({ where: { name: { startsWith: `${DEMO_TAG} ` } } });
+    await prisma.promo.deleteMany({
+      where: { name: { startsWith: `${DEMO_TAG} ` } },
+    });
   }
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // BRANCHES: Ensure only the 3 standard branches exist with proper codes.
+  // Consolidate any duplicates (e.g. "Kelapa Gading" vs "KG") into single branch.
+  // ─────────────────────────────────────────────────────────────────────────
+
+  // First, clear the code from any branch that will conflict.
+  await prisma.branch.updateMany({
+    where: { code: { in: BRANCHES.map((b) => b.code) } },
+    data: { code: null },
+  });
+
+  // Delete legacy short-name branches that are now replaced by full names.
+  // e.g. "PIK" is now "Pantai Indah Kapuk", "KG" is now "Kelapa Gading"
+  const legacyShortNames = ["PIK", "KG", "PI"];
+  const validNames = BRANCHES.map((b) => b.name);
+  await prisma.branch.deleteMany({
+    where: {
+      name: { in: legacyShortNames },
+      NOT: { name: { in: validNames } },
+    },
+  });
 
   let branchesCreated = 0;
 
-  for (const name of BRANCHES) {
+  for (const branch of BRANCHES) {
     const existing = await prisma.branch.findUnique({
-      where: { name },
+      where: { name: branch.name },
       select: { id: true },
     });
 
     await prisma.branch.upsert({
-      where: { name },
-      create: { name, status: "active" },
-      update: {},
+      where: { name: branch.name },
+      create: { name: branch.name, code: branch.code, status: "active" },
+      update: { code: branch.code },
     });
 
     if (!existing) branchesCreated++;
@@ -867,7 +924,11 @@ async function main() {
 
         const memberStatusRandom = (ti + k) % 4;
         const memberStatus =
-          memberStatusRandom === 0 ? "done" : memberStatusRandom === 1 ? "canceled" : "scheduled";
+          memberStatusRandom === 0
+            ? "done"
+            : memberStatusRandom === 1
+              ? "canceled"
+              : "scheduled";
 
         await prisma.memberReservation.create({
           data: {
@@ -917,10 +978,15 @@ async function main() {
       const trialDone = Math.max(0, target.trialDone + randInt(-12, 12));
       const ticketBuyersNew = Math.max(
         0,
-        Math.round(trialDone * (target.ticketBuyRatePct / 100) + randInt(-2, 3)),
+        Math.round(
+          trialDone * (target.ticketBuyRatePct / 100) + randInt(-2, 3),
+        ),
       );
       const ticketBuyersRenew = Math.max(0, randInt(0, 5));
-      const activeMembers = Math.max(0, target.activeMembers + randInt(-10, 10));
+      const activeMembers = Math.max(
+        0,
+        target.activeMembers + randInt(-10, 10),
+      );
       const conductHours = Math.max(0, target.conductHours + randInt(-40, 40));
       const withdrawalsNotRenewed = Math.max(
         0,
@@ -954,7 +1020,9 @@ async function main() {
           conductHours,
           withdrawalsNotRenewed,
           totalSalesAmount,
-          ticketBuyRateNew: trialDone ? (ticketBuyersNew / trialDone) * 100 : null,
+          ticketBuyRateNew: trialDone
+            ? (ticketBuyersNew / trialDone) * 100
+            : null,
           averageVisitsPerMonth,
           customerUnitPrice,
           oneSessionUnitPrice,
@@ -967,7 +1035,9 @@ async function main() {
           conductHours,
           withdrawalsNotRenewed,
           totalSalesAmount,
-          ticketBuyRateNew: trialDone ? (ticketBuyersNew / trialDone) * 100 : null,
+          ticketBuyRateNew: trialDone
+            ? (ticketBuyersNew / trialDone) * 100
+            : null,
           averageVisitsPerMonth,
           customerUnitPrice,
           oneSessionUnitPrice,

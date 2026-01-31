@@ -15,6 +15,11 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "BeMore Management",
   description: "Internal business management web application for BeMore",
+  icons: {
+    icon: "/bemore_logo.jpg",
+    shortcut: "/bemore_logo.jpg",
+    apple: "/bemore_logo.jpg",
+  },
 };
 
 export default function RootLayout({

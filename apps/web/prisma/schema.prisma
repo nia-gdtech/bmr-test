@@ -129,6 +129,7 @@ model Branch {
   invoiceSequences InvoiceSequence[]
   businessKpis BusinessKpiSnapshot[]
   businessKpiTargets BusinessKpiTarget[]
+  businessKpiYearTargets BusinessKpiYearTarget[]
   memberships Membership[]
   createdAt DateTime     @default(now())
   updatedAt DateTime     @updatedAt
@@ -156,6 +157,7 @@ model Employee {
   trialReservations TrialReservation[] @relation("TrialReservationTrainer")
   memberReservations MemberReservation[] @relation("MemberReservationTrainer")
   availability TrainerAvailability[]
+  assessmentUploads AssessmentImage[] @relation("AssessmentUploadedBy")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
@@ -175,6 +177,7 @@ model Customer {
   branch       Branch?      @relation(fields: [branchId], references: [id])
   counseling   CounselingResponse?
   assessments  Assessment[]
+  assessmentImages AssessmentImage[]
   sales        Sale[]
   bookings     SessionBooking[]
   memberships  Membership[]
@@ -186,6 +189,25 @@ model Customer {
   updatedAt DateTime @updatedAt
 
   @@index([fullName])
+}
+
+model AssessmentImage {
+  id                 String    @id @default(cuid())
+  customerId          String
+  imageUrl            String
+  notes               String?
+  uploadedByRole      RoleName?
+  uploadedByEmployeeId String?
+
+  customer            Customer  @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  uploadedByEmployee  Employee? @relation("AssessmentUploadedBy", fields: [uploadedByEmployeeId], references: [id], onDelete: SetNull)
+
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  @@index([customerId])
+  @@index([uploadedByEmployeeId])
+  @@index([createdAt])
 }
 
 model MemberReservation {
@@ -580,4 +602,33 @@ model BusinessKpiTarget {
 
   @@unique([branchId, period])
   @@index([period])
+}
+
+model BusinessKpiYearTarget {
+  id          String   @id @default(cuid())
+  branchId    String
+  // Fiscal year end year (e.g. Oct 2024–Sep 2025 => 2025)
+  fyEndYear   Int
+
+  trialDone               Int   @default(0)
+  ticketBuyers            Int   @default(0)
+  ticketBuyersRenewal     Int   @default(0)
+  ticketBuyRateNewPct     Float @default(0)
+  ticketBuyRateRenewalPct Float @default(0)
+
+  activeMembers         Int   @default(0)
+  conductHours          Float @default(0)
+  withdrawalsNotRenewed Int   @default(0)
+  avgVisitsPerMonth     Float @default(0)
+  customerUnitPrice     Int   @default(0)
+  oneSessionUnitPrice   Int   @default(0)
+  totalSalesAmount      Int   @default(0)
+
+  branch Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([branchId, fyEndYear])
+  @@index([fyEndYear])
 }

@@ -2,7 +2,7 @@ import { PageTitle } from "@/components/PageTitle";
 import { AutoRefreshQueryForm } from "@/components/AutoRefreshQueryForm";
 import { BranchPill } from "@/components/BranchPill";
 import { prisma } from "@/lib/db";
-import { getRole } from "@/lib/auth";
+import { getBranchId, getRole } from "@/lib/auth";
 import Link from "next/link";
 import { getLocale, t } from "@/lib/i18n";
 
@@ -15,8 +15,12 @@ export default async function EmployeesPage({
   const q = typeof sp.q === "string" ? sp.q.trim() : "";
 
   const role = await getRole();
+  const branchId = await getBranchId();
   const canCreate = role === "admin";
   const locale = await getLocale();
+
+  const isBranchScopedViewer = role === "cs" || role === "trainer";
+  const scopedBranchId = isBranchScopedViewer ? branchId : null;
 
   const employees = await prisma.employee.findMany({
     where: q
@@ -27,8 +31,11 @@ export default async function EmployeesPage({
             { phone: { contains: q, mode: "insensitive" } },
             { roleLabel: { contains: q, mode: "insensitive" } },
           ],
+          ...(scopedBranchId ? { branchId: scopedBranchId } : {}),
         }
-      : undefined,
+      : scopedBranchId
+        ? { branchId: scopedBranchId }
+        : undefined,
     orderBy: { createdAt: "desc" },
     take: 50,
     select: {

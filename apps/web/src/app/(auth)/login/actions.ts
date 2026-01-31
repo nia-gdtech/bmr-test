@@ -13,8 +13,8 @@ export async function loginAction(formData: FormData) {
   if ((roles as readonly string[]).includes(role)) {
     await setRole(role as Role);
 
-    // Branch is required only for CS.
-    if (role === "cs") {
+    // Branch is required for CS and Trainer (branch-scoped views).
+    if (role === "cs" || role === "trainer") {
       if (!branchId) {
         redirect("/login");
       }
@@ -23,7 +23,7 @@ export async function loginAction(formData: FormData) {
       await setBranchId(null);
     }
 
-    redirect(nextPath.startsWith("/") ? nextPath : "/kpi");
+    redirect(nextPath.startsWith("/") ? nextPath : "/customers");
   }
 
   // fallback

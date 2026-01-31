@@ -141,9 +141,13 @@ export default async function MemberReservationsPage({
               <span className="text-sm font-medium text-slate-800">
                 Branch *
               </span>
+              {/* Hidden field ensures branchId is submitted when dropdown is disabled */}
+              {!canPickBranch && scopedBranchId ? (
+                <input type="hidden" name="branchId" value={scopedBranchId} />
+              ) : null}
               <select
-                name="branchId"
-                required
+                name={canPickBranch ? "branchId" : undefined}
+                required={canPickBranch}
                 disabled={!canPickBranch}
                 className="soft-select mt-2 w-full disabled:opacity-60"
                 defaultValue={scopedBranchId ?? ""}
@@ -175,10 +179,14 @@ export default async function MemberReservationsPage({
             </label>
 
             <label className="block">
-              <span className="text-sm font-medium text-slate-800">Start</span>
+              <span className="text-sm font-medium text-slate-800">
+                Start *
+              </span>
               <input
                 name="startTime"
                 type="time"
+                required
+                defaultValue="10:00"
                 className="soft-input mt-2 w-full"
               />
             </label>
@@ -212,13 +220,13 @@ export default async function MemberReservationsPage({
           <table className="w-full border-separate border-spacing-0">
             <thead className="soft-thead">
               <tr>
-                    <th className="soft-th">{t(locale, "table.date")}</th>
-                    <th className="soft-th">{t(locale, "table.time")}</th>
-                    <th className="soft-th">{t(locale, "table.customer")}</th>
-                    <th className="soft-th">{t(locale, "common.status")}</th>
-                    <th className="soft-th">{t(locale, "table.branch")}</th>
-                    <th className="soft-th">{t(locale, "common.notes")}</th>
-                    <th className="soft-th">{t(locale, "table.actions")}</th>
+                <th className="soft-th">{t(locale, "table.date")}</th>
+                <th className="soft-th">{t(locale, "table.time")}</th>
+                <th className="soft-th">{t(locale, "table.customer")}</th>
+                <th className="soft-th">{t(locale, "common.status")}</th>
+                <th className="soft-th">{t(locale, "table.branch")}</th>
+                <th className="soft-th">{t(locale, "common.notes")}</th>
+                <th className="soft-th">{t(locale, "table.actions")}</th>
               </tr>
             </thead>
             <tbody>

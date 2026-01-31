@@ -50,6 +50,7 @@ const translations = {
     "table.number": "Nomor",
     "table.issued": "Diterbitkan",
     "table.date": "Tanggal",
+    "table.purchaseDate": "Tanggal Pembelian",
     "table.customer": "Pelanggan",
     "table.member": "Anggota",
     "table.branch": "Cabang",
@@ -89,14 +90,15 @@ const translations = {
     "filters.end": "Selesai",
 
     "page.dashboard.title": "Dasbor",
-    "page.dashboard.desc": "Ringkasan bisnis & grafik (dari System Specification).",
+    "page.dashboard.desc":
+      "Ringkasan bisnis & grafik (dari System Specification).",
 
     "page.members.title": "Anggota",
     "page.members.desc":
       "Daftar anggota dengan pencarian & filter. Termasuk akses ke assessment dan formulir cetak.",
-    "page.memberNew.title": "Anggota Baru",
+    "page.memberNew.title": "Counseling Sheet",
     "page.memberNew.desc":
-      "Buat profil anggota dan simpan data konseling (CS/Admin).",
+      "Form konseling untuk trial atau member; tidak wajib jadi member (CS/Admin).",
     "page.trials.title": "Trial Reservation",
     "page.trials.desc":
       "Catat booking trial (walk-in/WA), jadwalkan, dan tandai Trial Done.",
@@ -149,16 +151,17 @@ const translations = {
     "page.users.desc": "Administrasi kontrol akses.",
 
     "page.counselingEdit.title": "Edit Konseling",
-    "page.counselingEdit.desc":
-      "Perbarui profil anggota dan data konseling.",
+    "page.counselingEdit.desc": "Perbarui profil anggota dan data konseling.",
 
     "page.branches.title": "Cabang",
-    "page.branches.desc": "Daftar cabang. Admin dapat menambah cabang; Manajemen hanya dapat melihat.",
+    "page.branches.desc":
+      "Daftar cabang. Admin dapat menambah cabang; Manajemen hanya dapat melihat.",
     "branches.add": "Tambah Cabang",
     "branches.namePlaceholder": "Nama cabang",
     "branches.empty": "Belum ada cabang.",
     "page.kpi.title": "Indikator Kinerja Utama",
-    "page.kpi.desc": "Ringkasan KPI operasional, kontrak data, dan target performa.",
+    "page.kpi.desc":
+      "Ringkasan KPI operasional, kontrak data, dan target performa.",
     "kpi.period": "Periode KPI",
     "kpi.allBranches": "Semua Cabang",
     "kpi.total": "Total",
@@ -179,9 +182,10 @@ const translations = {
     "kpi.monthly": "Bulanan",
     "kpi.monthlySales": "Monthly Sales",
     "page.scheduling.title": "Penjadwalan",
-    "page.scheduling.desc": "Roster operasional, kontrol konflik, dan pemetaan warna cabang.",
+    "page.scheduling.desc":
+      "Roster operasional, kontrol konflik, dan pemetaan warna cabang.",
 
-    "members.new": "Anggota Baru",
+    "members.new": "Counseling Sheet",
     "members.assessments": "Riwayat Assessment",
     "members.searchPlaceholder": "Cari berdasarkan nama",
     "members.empty": "Tidak ada anggota.",
@@ -241,6 +245,7 @@ const translations = {
     "table.number": "Number",
     "table.issued": "Issued",
     "table.date": "Date",
+    "table.purchaseDate": "Purchase date",
     "table.customer": "Customer",
     "table.member": "Member",
     "table.branch": "Branch",
@@ -280,25 +285,28 @@ const translations = {
     "filters.end": "End",
 
     "page.dashboard.title": "Dashboard",
-    "page.dashboard.desc": "Business summary & charts (from System Specification).",
+    "page.dashboard.desc":
+      "Business summary & charts (from System Specification).",
 
     "page.members.title": "Members",
     "page.members.desc":
       "Member list with search & filter. Includes access to assessments and print forms.",
-    "page.memberNew.title": "New Member",
+    "page.memberNew.title": "Counseling Sheet",
     "page.memberNew.desc":
-      "Create member profile and store counseling data (CS/Admin).",
+      "Create a counseling sheet (trial or member) and store intake data (CS/Admin).",
     "page.trials.title": "Trial Reservations",
     "page.trials.desc":
       "Record trial bookings (walk-in/WhatsApp), schedule, and mark Trial Done.",
     "page.memberships.title": "Membership",
-    "page.memberships.desc": "Manage active members, withdrawals, and not-renewed.",
+    "page.memberships.desc":
+      "Manage active members, withdrawals, and not-renewed.",
     "page.assessments.title": "Assessment History",
     "page.assessments.desc":
       "View all assessments linked per member; printing to PDF will be added.",
 
     "page.staff.title": "Staff",
-    "page.staff.desc": "Staff list with search. Admin can manage staff; Management can view.",
+    "page.staff.desc":
+      "Staff list with search. Admin can manage staff; Management can view.",
     "page.staffNew.title": "Add Staff",
     "page.staffNew.desc":
       "Staff input form (identity, contact, legal, emergency, finance) per System Specification.",
@@ -338,11 +346,11 @@ const translations = {
     "page.users.desc": "Access control administration.",
 
     "page.counselingEdit.title": "Edit Counseling",
-    "page.counselingEdit.desc":
-      "Update member profile and counseling data.",
+    "page.counselingEdit.desc": "Update member profile and counseling data.",
 
     "page.branches.title": "Branches",
-    "page.branches.desc": "Branch list. Admin can add branches; Management can view only.",
+    "page.branches.desc":
+      "Branch list. Admin can add branches; Management can view only.",
     "branches.add": "Add Branch",
     "branches.namePlaceholder": "Branch name",
     "branches.empty": "No branches yet.",
@@ -368,9 +376,10 @@ const translations = {
     "kpi.monthly": "Monthly",
     "kpi.monthlySales": "Monthly Sales",
     "page.scheduling.title": "Scheduling",
-    "page.scheduling.desc": "Operational roster, conflict controls, and branch color mapping.",
+    "page.scheduling.desc":
+      "Operational roster, conflict controls, and branch color mapping.",
 
-    "members.new": "New Member",
+    "members.new": "Counseling Sheet",
     "members.assessments": "Assessment History",
     "members.searchPlaceholder": "Search by name",
     "members.empty": "No members found.",
@@ -383,7 +392,8 @@ const translations = {
     "sales.new": "New Sale",
     "sales.list": "Sales List",
     "sales.invoices": "Invoice List",
-    "sales.hubHint": "Create sales and the system will generate invoice numbers.",
+    "sales.hubHint":
+      "Create sales and the system will generate invoice numbers.",
     "sales.searchPlaceholder": "Search member or invoice number",
     "sales.empty": "No sales found.",
 
@@ -430,6 +440,7 @@ const translations = {
     "table.number": "番号",
     "table.issued": "発行日",
     "table.date": "日付",
+    "table.purchaseDate": "購入日",
     "table.customer": "顧客",
     "table.member": "会員",
     "table.branch": "支店",
@@ -474,24 +485,22 @@ const translations = {
     "page.members.title": "会員",
     "page.members.desc":
       "会員一覧（検索・フィルター）。アセスメントや印刷フォームにアクセス可能。",
-    "page.memberNew.title": "会員登録",
+    "page.memberNew.title": "カウンセリングシート",
     "page.memberNew.desc":
-      "会員プロフィール作成とカウンセリングデータ保存（CS/管理者）。",
+      "体験または会員向けのカウンセリングシート作成（CS/管理者）。",
     "page.trials.title": "体験予約",
     "page.trials.desc":
       "体験予約（来店/WhatsApp）を記録し、日程設定とTrial Doneの管理を行います。",
     "page.memberships.title": "会員ステータス",
     "page.memberships.desc": "会員の有効/退会/更新なしを管理します。",
     "page.assessments.title": "アセスメント履歴",
-    "page.assessments.desc":
-      "会員ごとのアセスメント一覧。PDF 印刷は追加予定。",
+    "page.assessments.desc": "会員ごとのアセスメント一覧。PDF 印刷は追加予定。",
 
     "page.staff.title": "スタッフ",
     "page.staff.desc":
       "スタッフ一覧（検索）。管理者は管理可能、マネジメントは閲覧のみ。",
     "page.staffNew.title": "スタッフ追加",
-    "page.staffNew.desc":
-      "スタッフ入力フォーム（仕様書に準拠）。",
+    "page.staffNew.desc": "スタッフ入力フォーム（仕様書に準拠）。",
     "page.staffEdit.title": "スタッフ編集",
     "page.staffEdit.desc": "スタッフ詳細を更新。",
     "page.staffDetail.desc": "スタッフプロフィールと詳細。",
@@ -517,7 +526,8 @@ const translations = {
     "page.reportSales.desc": "分析プレースホルダー。",
 
     "page.settings.title": "設定",
-    "page.settings.desc": "管理者専用マスタ：支店、プラン/価格、ユーザー/役割。",
+    "page.settings.desc":
+      "管理者専用マスタ：支店、プラン/価格、ユーザー/役割。",
     "page.packages.title": "プランと価格",
     "page.packages.desc": "プランのマスタデータ。",
     "page.promos.title": "プロモ / 割引",
@@ -526,10 +536,12 @@ const translations = {
     "page.users.desc": "アクセス制御の管理。",
 
     "page.counselingEdit.title": "カウンセリング編集",
-    "page.counselingEdit.desc": "会員プロフィールとカウンセリングデータを更新。",
+    "page.counselingEdit.desc":
+      "会員プロフィールとカウンセリングデータを更新。",
 
     "page.branches.title": "支店",
-    "page.branches.desc": "支店一覧。管理者は追加可能、マネジメントは閲覧のみ。",
+    "page.branches.desc":
+      "支店一覧。管理者は追加可能、マネジメントは閲覧のみ。",
     "branches.add": "支店を追加",
     "branches.namePlaceholder": "支店名",
     "branches.empty": "支店がありません。",
@@ -557,7 +569,7 @@ const translations = {
     "page.scheduling.title": "スケジュール",
     "page.scheduling.desc": "運営ロスター、競合管理、拠点カラーのマッピング。",
 
-    "members.new": "会員登録",
+    "members.new": "カウンセリングシート",
     "members.assessments": "アセスメント履歴",
     "members.searchPlaceholder": "名前で検索",
     "members.empty": "会員が見つかりません。",

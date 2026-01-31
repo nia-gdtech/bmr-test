@@ -236,7 +236,10 @@ export default async function TrialReservationsPage({
                     <td className="soft-td">{tr.whatsapp ?? "—"}</td>
                     <td className="soft-td">
                       {tr.branch ? (
-                        <BranchPill code={tr.branch.code} name={tr.branch.name} />
+                        <BranchPill
+                          code={tr.branch.code}
+                          name={tr.branch.name}
+                        />
                       ) : (
                         "—"
                       )}

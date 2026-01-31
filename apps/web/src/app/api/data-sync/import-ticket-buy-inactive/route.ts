@@ -24,7 +24,9 @@ export async function POST(req: Request) {
     return new Response("Missing file", { status: 400 });
   }
 
-  const wipeExistingSalesRaw = String(form.get("wipeExistingSales") ?? "false").trim();
+  const wipeExistingSalesRaw = String(
+    form.get("wipeExistingSales") ?? "false",
+  ).trim();
   const wipeExistingSales = wipeExistingSalesRaw === "true";
 
   const buf = Buffer.from(await file.arrayBuffer());

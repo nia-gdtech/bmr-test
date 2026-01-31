@@ -39,6 +39,19 @@ docker compose up -d
 
 Then ensure your `DATABASE_URL` in `.env.local` matches the connection string.
 
+### Prisma workflow note (drift)
+
+This repo currently does not have a complete migration history under `prisma/migrations/` for all models, so `prisma migrate dev` may report **drift** when used against an existing local database.
+
+Recommended for local development:
+
+```bash
+npm run db:sync
+npm run db:seed
+```
+
+If you specifically want to use migrations, it works best on a fresh local dev database (or after a reset).
+
 ## Development
 
 ```bash
@@ -53,4 +66,7 @@ Open http://localhost:3000
 npm run lint
 npm run typecheck
 npm run format:check
+
+npm run db:sync
+npm run db:seed
 ```

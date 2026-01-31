@@ -181,86 +181,93 @@ export default async function SchedulingPage({
     })
     .filter((x): x is { id: string; code: string } => Boolean(x));
 
-  const [trainers, members, trialReservations, memberReservations, classSessions] =
-    await Promise.all([
-      prisma.employee.findMany({
-        where: {
-          status: "active",
-          roleLabel: "Trainer",
-          ...(effectiveBranchIds.length
-            ? { branchId: { in: effectiveBranchIds } }
-            : {}),
-        },
-        orderBy: [{ name: "asc" }],
-        select: { id: true, name: true, branchId: true },
-        take: 2000,
-      }),
-      prisma.customer.findMany({
-        where: {
-          status: "active",
-          globalStatus: "memberActive",
-          ...(effectiveBranchIds.length
-            ? { branchId: { in: effectiveBranchIds } }
-            : {}),
-        },
-        orderBy: [{ fullName: "asc" }],
-        select: { id: true, fullName: true, branchId: true },
-        take: 2000,
-      }),
-      prisma.trialReservation.findMany({
-        where: {
-          trialAt: { gte: dateStart, lt: dateEndExclusive },
-          ...(effectiveBranchIds.length
-            ? { branchId: { in: effectiveBranchIds } }
-            : {}),
-          ...(effectiveTrainerId ? { trainerId: effectiveTrainerId } : {}),
-        },
-        orderBy: [{ trialAt: "asc" }, { createdAt: "desc" }],
-        include: {
-          branch: { select: { id: true, name: true, code: true } },
-          trainer: { select: { id: true, name: true } },
-        },
-        take: 2000,
-      }),
-      prisma.memberReservation.findMany({
-        where: {
-          date: { gte: rangeStart, lte: rangeEnd },
-          ...(effectiveBranchIds.length
-            ? { branchId: { in: effectiveBranchIds } }
-            : {}),
-          ...(effectiveTrainerId ? { trainerId: effectiveTrainerId } : {}),
-        },
-        orderBy: [{ startTime: "asc" }, { createdAt: "desc" }],
-        include: {
-          branch: { select: { id: true, name: true, code: true } },
-          trainer: { select: { id: true, name: true } },
-          customer: { select: { id: true, fullName: true, branchId: true } },
-        },
-        take: 2000,
-      }),
-      prisma.classSession.findMany({
-        where: {
-          date: { gte: dateStart, lt: dateEndExclusive },
-          ...(effectiveBranchIds.length
-            ? { branchId: { in: effectiveBranchIds } }
-            : {}),
-          ...(effectiveTrainerId ? { trainerId: effectiveTrainerId } : {}),
-        },
-        orderBy: [{ date: "asc" }, { startTime: "asc" }, { createdAt: "desc" }],
-        include: {
-          branch: { select: { id: true, name: true, code: true } },
-          trainer: { select: { id: true, name: true } },
-          bookings: {
-            select: {
-              id: true,
-              status: true,
-              customer: { select: { id: true, fullName: true } },
-            },
+  const [
+    trainers,
+    members,
+    trialReservations,
+    memberReservations,
+    classSessions,
+  ] = await Promise.all([
+    prisma.employee.findMany({
+      where: {
+        status: "active",
+        roleLabel: "Trainer",
+        ...(effectiveBranchIds.length
+          ? { branchId: { in: effectiveBranchIds } }
+          : {}),
+      },
+      orderBy: [{ name: "asc" }],
+      select: { id: true, name: true, branchId: true },
+      take: 2000,
+    }),
+    prisma.customer.findMany({
+      where: {
+        status: "active",
+        globalStatus: "memberActive",
+        ...(effectiveBranchIds.length
+          ? { branchId: { in: effectiveBranchIds } }
+          : {}),
+      },
+      orderBy: [{ fullName: "asc" }],
+      select: { id: true, fullName: true, branchId: true },
+      take: 2000,
+    }),
+    prisma.trialReservation.findMany({
+      where: {
+        trialAt: { gte: dateStart, lt: dateEndExclusive },
+        ...(effectiveBranchIds.length
+          ? { branchId: { in: effectiveBranchIds } }
+          : {}),
+        ...(effectiveTrainerId ? { trainerId: effectiveTrainerId } : {}),
+      },
+      orderBy: [{ trialAt: "asc" }, { createdAt: "desc" }],
+      include: {
+        branch: { select: { id: true, name: true, code: true } },
+        trainer: { select: { id: true, name: true } },
+      },
+      take: 2000,
+    }),
+    prisma.memberReservation.findMany({
+      where: {
+        date: { gte: rangeStart, lte: rangeEnd },
+        ...(effectiveBranchIds.length
+          ? { branchId: { in: effectiveBranchIds } }
+          : {}),
+        ...(effectiveTrainerId
+          ? { OR: [{ trainerId: effectiveTrainerId }, { trainerId: null }] }
+          : {}),
+      },
+      orderBy: [{ startTime: "asc" }, { createdAt: "desc" }],
+      include: {
+        branch: { select: { id: true, name: true, code: true } },
+        trainer: { select: { id: true, name: true } },
+        customer: { select: { id: true, fullName: true, branchId: true } },
+      },
+      take: 2000,
+    }),
+    prisma.classSession.findMany({
+      where: {
+        date: { gte: dateStart, lt: dateEndExclusive },
+        ...(effectiveBranchIds.length
+          ? { branchId: { in: effectiveBranchIds } }
+          : {}),
+        ...(effectiveTrainerId ? { trainerId: effectiveTrainerId } : {}),
+      },
+      orderBy: [{ date: "asc" }, { startTime: "asc" }, { createdAt: "desc" }],
+      include: {
+        branch: { select: { id: true, name: true, code: true } },
+        trainer: { select: { id: true, name: true } },
+        bookings: {
+          select: {
+            id: true,
+            status: true,
+            customer: { select: { id: true, fullName: true } },
           },
         },
-        take: 5000,
-      }),
-    ]);
+      },
+      take: 5000,
+    }),
+  ]);
 
   const days: ScheduleManagerDay[] = [];
   const dayByIso = new Map<string, ScheduleManagerDay>();
