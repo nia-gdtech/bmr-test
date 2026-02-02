@@ -186,6 +186,20 @@ export default async function CustomersPage({
     take: 300,
   });
 
+  const sessionSummary = customers.reduce(
+    (acc, c) => {
+      const pass = c.passes[0];
+      if (!pass) return acc;
+      return {
+        purchased: acc.purchased + (pass.totalSessions ?? 0),
+        unused: acc.unused + (pass.remainingSessions ?? 0),
+      };
+    },
+    { purchased: 0, unused: 0 },
+  );
+
+  const nf = new Intl.NumberFormat(locale);
+
   return (
     <div>
       <PageTitle
@@ -272,6 +286,22 @@ export default async function CustomersPage({
             </select>
           </label>
         </AutoRefreshQueryForm>
+      </div>
+
+      <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
+        <span className="whitespace-nowrap">
+          {t(locale, "customers.sessionsPurchased")}: {" "}
+          <span className="font-semibold text-slate-700">
+            {nf.format(sessionSummary.purchased)}
+          </span>
+        </span>
+        <span className="text-slate-300">•</span>
+        <span className="whitespace-nowrap">
+          {t(locale, "customers.sessionsUnused")}: {" "}
+          <span className="font-semibold text-slate-700">
+            {nf.format(sessionSummary.unused)}
+          </span>
+        </span>
       </div>
 
       <div className="soft-table-wrap">

@@ -222,6 +222,8 @@ const translations = {
     "common.notFound": "Tidak ditemukan.",
     "customers.newCounseling": "+ Konseling Baru",
     "customers.searchPlaceholder": "Nama / telepon / email",
+    "customers.sessionsPurchased": "Sesi dibeli",
+    "customers.sessionsUnused": "Sesi belum digunakan",
 
     "kpi.expired": "Kedaluwarsa",
     "kpi.nonRenewal": "Tidak Diperpanjang",
@@ -505,6 +507,8 @@ const translations = {
     "common.notFound": "Not found.",
     "customers.newCounseling": "+ New Counseling",
     "customers.searchPlaceholder": "Name / phone / email",
+    "customers.sessionsPurchased": "Sessions purchased",
+    "customers.sessionsUnused": "Sessions unused",
 
     "kpi.expired": "Expired",
     "kpi.nonRenewal": "Non Renewal",
@@ -782,6 +786,8 @@ const translations = {
     "common.notFound": "見つかりません。",
     "customers.newCounseling": "+ 新規カウンセリング",
     "customers.searchPlaceholder": "名前 / 電話 / メール",
+    "customers.sessionsPurchased": "購入セッション",
+    "customers.sessionsUnused": "未使用セッション",
 
     "kpi.expired": "期限切れ",
     "kpi.nonRenewal": "未更新",
