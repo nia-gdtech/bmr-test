@@ -2,16 +2,16 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { forwardRef } from "react";
 
-export function NavLink({
-  href,
-  children,
-  className,
-}: {
-  href: string;
-  children: React.ReactNode;
-  className?: string;
-}) {
+export const NavLink = forwardRef<
+  HTMLAnchorElement,
+  {
+    href: string;
+    children: React.ReactNode;
+    className?: string;
+  }
+>(function NavLink({ href, children, className }, ref) {
   const pathname = usePathname();
   const isActive =
     pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
@@ -24,9 +24,12 @@ export function NavLink({
     <Link
       href={href}
       aria-current={isActive ? "page" : undefined}
+      ref={ref}
       className={`${baseClassName}${className ? ` ${className}` : ""}`}
     >
       {children}
     </Link>
   );
-}
+});
+
+NavLink.displayName = "NavLink";

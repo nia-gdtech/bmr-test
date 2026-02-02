@@ -20,6 +20,7 @@ export function ResponsiveNav({ items }: { items: NavItem[] }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const detailsRef = useRef<HTMLDetailsElement | null>(null);
   const navRef = useRef<HTMLElement | null>(null);
+  const triggerMeasureRef = useRef<HTMLSpanElement | null>(null);
 
   const itemRefs = useRef<Map<string, HTMLAnchorElement | null>>(new Map());
   const [visibleCount, setVisibleCount] = useState<number>(items.length);
@@ -57,8 +58,8 @@ export function ResponsiveNav({ items }: { items: NavItem[] }) {
       // Get all item widths
       const itemWidths = measureAllItems();
 
-      // Fixed trigger width estimation (button with "▾")
-      const triggerWidth = 50;
+      const triggerWidth =
+        triggerMeasureRef.current?.getBoundingClientRect().width ?? 0;
 
       const sum = (arr: number[]) => arr.reduce((a, b) => a + b, 0);
 
@@ -111,6 +112,14 @@ export function ResponsiveNav({ items }: { items: NavItem[] }) {
 
   return (
     <div ref={containerRef} className="flex min-w-0 flex-1 items-center gap-1">
+      <span
+        ref={triggerMeasureRef}
+        className="pointer-events-none absolute left-[-9999px] top-[-9999px] inline-flex items-center gap-1 rounded-md border border-white/20 bg-white/10 px-3 py-2 text-xs text-white"
+        aria-hidden="true"
+      >
+        <span>More</span>
+        <span aria-hidden="true">▾</span>
+      </span>
       <nav ref={navRef} className="flex min-w-0 items-center gap-1">
         {items.map((item) => {
           const isVisible = measured ? visibleItems.some((v) => v.href === item.href) : true;
@@ -122,7 +131,6 @@ export function ResponsiveNav({ items }: { items: NavItem[] }) {
             >
               <NavLink
                 href={item.href}
-                // @ts-expect-error - Link renders to anchor; ref used for measuring width.
                 ref={(el: HTMLAnchorElement | null) => {
                   itemRefs.current.set(item.href, el);
                 }}
@@ -137,7 +145,8 @@ export function ResponsiveNav({ items }: { items: NavItem[] }) {
       {overflowItems.length > 0 && measured ? (
         <details ref={detailsRef} className="relative">
           <summary className="flex cursor-pointer list-none items-center gap-1 rounded-md border border-white/20 bg-white/10 px-3 py-2 text-xs text-white hover:bg-white/15 [&::-webkit-details-marker]:hidden">
-            <span>▾</span>
+            <span>More</span>
+            <span aria-hidden="true">▾</span>
           </summary>
           <div className="absolute right-0 z-50 mt-2 w-48 overflow-hidden rounded-md border border-slate-200 bg-white shadow-xl">
             <div className="flex flex-col p-1">

@@ -48,8 +48,8 @@ export default async function AppLayout({
   return (
     <div className="min-h-screen bg-transparent">
       <header className="border-b border-white/10 bg-gradient-to-r from-blue-950 via-slate-950 to-blue-950">
-        <div className="mx-auto flex max-w-screen-2xl items-center justify-between px-4 py-3 sm:px-6 sm:py-4">
-          <div className="flex min-w-0 items-center gap-2 sm:gap-4">
+        <div className="mx-auto flex max-w-screen-2xl items-center justify-between gap-3 px-4 py-3 sm:px-6 sm:py-4">
+          <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-4">
             <Link
               href="/customers"
               className="flex shrink-0 items-center gap-2 text-xs font-semibold tracking-wide text-white sm:text-sm"
