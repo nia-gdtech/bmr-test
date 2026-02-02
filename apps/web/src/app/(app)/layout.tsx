@@ -5,6 +5,8 @@ import { isAllowed } from "@/lib/routeAccess";
 import { getLocale, t } from "@/lib/i18n";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { ResponsiveNav } from "@/components/ResponsiveNav";
+import { FontSizeSwitcher } from "@/components/FontSizeSwitcher";
+import { RefreshButton } from "@/components/RefreshButton";
 import { prisma } from "@/lib/db";
 import Image from "next/image";
 import Link from "next/link";
@@ -46,11 +48,11 @@ export default async function AppLayout({
   return (
     <div className="min-h-screen bg-transparent">
       <header className="border-b border-white/10 bg-gradient-to-r from-blue-950 via-slate-950 to-blue-950">
-        <div className="mx-auto flex max-w-screen-2xl items-center justify-between px-6 py-4">
-          <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+        <div className="mx-auto flex max-w-screen-2xl items-center justify-between px-4 py-3 sm:px-6 sm:py-4">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-4">
             <Link
               href="/customers"
-              className="flex min-w-0 items-center gap-2 text-xs font-semibold tracking-wide text-white sm:text-sm"
+              className="flex shrink-0 items-center gap-2 text-xs font-semibold tracking-wide text-white sm:text-sm"
             >
               <Image
                 src="/bemore_logo.jpg"
@@ -61,25 +63,28 @@ export default async function AppLayout({
                 unoptimized
                 className="h-8 w-8 rounded-full object-cover"
               />
-              <span className="whitespace-nowrap leading-none">Be more</span>
+              <span className="hidden whitespace-nowrap leading-none sm:inline">Be more</span>
             </Link>
+            <div className="hidden h-6 w-px bg-white/20 sm:block" />
             <ResponsiveNav items={primaryNavItems} />
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+            <RefreshButton />
+            <FontSizeSwitcher />
             <LanguageSwitcher locale={locale} />
-            <span className="hidden text-xs text-slate-200 lg:inline">
+            <span className="hidden whitespace-nowrap text-xs text-slate-200 xl:inline">
               {t(locale, "ui.role")}: {role ? roleLabels[role] : "(none)"}
             </span>
             {role === "cs" || role === "trainer" ? (
-              <span className="hidden text-xs text-slate-200 lg:inline">
+              <span className="hidden whitespace-nowrap text-xs text-slate-200 xl:inline">
                 Branch: {branchCode || "(not set)"}
               </span>
             ) : null}
             <form action={logoutAction}>
               <button
                 type="submit"
-                className="rounded-md border border-white/20 bg-white/10 px-3 py-2 text-xs text-white hover:bg-white/15 sm:text-sm"
+                className="whitespace-nowrap rounded-md border border-white/20 bg-white/10 px-2 py-1.5 text-xs text-white hover:bg-white/15 sm:px-3 sm:py-2 sm:text-sm"
               >
                 {t(locale, "ui.signOut")}
               </button>

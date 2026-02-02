@@ -189,14 +189,14 @@ export default async function CustomersPage({
   return (
     <div>
       <PageTitle
-        title={t(locale, "nav.customers")}
-        description="Unified customer list with Trial/Member filters."
+        title={t(locale, "page.customers.title")}
+        description={t(locale, "page.customers.desc")}
       />
 
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-wrap gap-2">
           <Link href="/customers/new" className="btn-primary-compact">
-            + New Counseling
+            {t(locale, "customers.newCounseling")}
           </Link>
         </div>
 
@@ -212,7 +212,7 @@ export default async function CustomersPage({
             <input
               name="q"
               defaultValue={q}
-              placeholder="Name / phone / email"
+              placeholder={t(locale, "customers.searchPlaceholder")}
               className="soft-input mt-1 w-64"
             />
           </label>

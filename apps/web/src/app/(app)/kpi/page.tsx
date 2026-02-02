@@ -1104,34 +1104,34 @@ export default async function KpiPage({
 
   const monthlyRows = [
     {
-      label: "Trial Booking (Done)",
+      label: t(locale, "kpi.trialBookingDone"),
       fmt: (v: MonthlyKpi) =>
         v.hasData ? numberFormatInt.format(v.trialDone) : "—",
     },
     {
-      label: "Ticket Buyers (New+Renew)",
+      label: t(locale, "kpi.ticketBuyersNewRenew"),
       fmt: (v: MonthlyKpi) =>
         v.hasData ? numberFormatInt.format(v.ticketBuyers) : "—",
     },
     {
-      label: "Ticket Buy Rate",
+      label: t(locale, "kpi.ticketBuyRate"),
       fmt: (v: MonthlyKpi) =>
         !v.hasData || v.ticketBuyRatePct == null
           ? "—"
           : `${numberFormatPct.format(v.ticketBuyRatePct)}%`,
     },
     {
-      label: "Expired",
+      label: t(locale, "kpi.expired"),
       fmt: (v: MonthlyKpi) =>
         v.hasData ? numberFormatInt.format(v.expired) : "—",
     },
     {
-      label: "Renewal",
+      label: t(locale, "kpi.renewal"),
       fmt: (v: MonthlyKpi) =>
         v.hasData ? numberFormatInt.format(v.ticketBuyersRenewal) : "—",
     },
     {
-      label: "Non Renewal",
+      label: t(locale, "kpi.nonRenewal"),
       fmt: (v: MonthlyKpi) =>
         v.hasData ? numberFormatInt.format(v.withdrawalsNotRenewed) : "—",
     },

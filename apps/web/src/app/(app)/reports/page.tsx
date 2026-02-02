@@ -103,6 +103,52 @@ export default async function ReportsPage({
   const scopedBranchId =
     (role === "cs" || role === "trainer") && userBranchId ? userBranchId : null;
 
+  const cardLabels = {
+    month: t(locale, "reports.month"),
+    allBranches: t(locale, "reports.allBranches"),
+    exportCsv: t(locale, "reports.exportCsv"),
+    csv: t(locale, "reports.csv"),
+    chartLine: t(locale, "reports.chartLine"),
+    chartBar: t(locale, "reports.chartBar"),
+    chartPie: t(locale, "reports.chartPie"),
+    show: t(locale, "reports.show"),
+    hide: t(locale, "reports.hide"),
+  };
+
+  const reportsLabels = {
+    monthlyTrendAnalysis: t(locale, "reports.monthlyTrendAnalysis"),
+    newClientsTrend: t(locale, "reports.newClientsTrend"),
+    renewalTrend: t(locale, "reports.renewalTrend"),
+    notRenewedTrend: t(locale, "reports.notRenewedTrend"),
+    monthlyOverviewComparison: t(locale, "reports.monthlyOverviewComparison"),
+    senior: t(locale, "reports.senior"),
+    nonSenior: t(locale, "reports.nonSenior"),
+    newClients: t(locale, "reports.newClients"),
+    renewals: t(locale, "reports.renewals"),
+    notRenewed: t(locale, "reports.notRenewed"),
+  };
+
+  const demographicsLabels = {
+    demoNoDemographics: t(locale, "reports.demoNoDemographics"),
+    demographicsTitle: t(locale, "reports.demographicsTitle"),
+    totalMembers: t(locale, "reports.totalMembers"),
+    maleFemale: t(locale, "reports.maleFemale"),
+    under40: t(locale, "reports.under40"),
+    age40Plus: t(locale, "reports.age40Plus"),
+    genderComposition: t(locale, "reports.genderComposition"),
+    ageDistribution: t(locale, "reports.ageDistribution"),
+    newMembersByGenderMonthly: t(locale, "reports.newMembersByGenderMonthly"),
+    youngVsSenior: t(locale, "reports.youngVsSenior"),
+    male: t(locale, "reports.male"),
+    female: t(locale, "reports.female"),
+    ageUnder30: t(locale, "reports.ageUnder30"),
+    age30to39: t(locale, "reports.age30to39"),
+    age40to49: t(locale, "reports.age40to49"),
+    age50plus: t(locale, "reports.age50plus"),
+    ageGroups: t(locale, "reports.ageGroups"),
+    total: t(locale, "reports.total"),
+  };
+
   const sp = searchParams ? await searchParams : {};
   const branchParam = typeof sp.branchId === "string" ? sp.branchId : undefined;
   const yearParam = typeof sp.year === "string" ? parseInt(sp.year, 10) : NaN;
@@ -574,7 +620,7 @@ export default async function ReportsPage({
               htmlFor="year"
               className="mb-1 block text-sm font-medium text-slate-700"
             >
-              Year
+              {t(locale, "reports.year")}
             </label>
             <select
               id="year"
@@ -596,7 +642,7 @@ export default async function ReportsPage({
               htmlFor="branchId"
               className="mb-1 block text-sm font-medium text-slate-700"
             >
-              Branch
+              {t(locale, "reports.branch")}
             </label>
             <select
               id="branchId"
@@ -606,7 +652,9 @@ export default async function ReportsPage({
               disabled={Boolean(scopedBranchId)}
             >
               {!scopedBranchId && (
-                <option value={ALL_BRANCHES}>All Branches</option>
+                <option value={ALL_BRANCHES}>
+                  {t(locale, "reports.allBranches")}
+                </option>
               )}
               {branches.map((b) => (
                 <option key={b.id} value={b.id}>
@@ -618,7 +666,10 @@ export default async function ReportsPage({
 
           {selectedBranch && (
             <div className="text-sm text-slate-600">
-              Viewing: <span className="font-medium">{selectedBranch.code || selectedBranch.name}</span>
+              {t(locale, "reports.viewing")}: {" "}
+              <span className="font-medium">
+                {selectedBranch.code || selectedBranch.name}
+              </span>
             </div>
           )}
         </AutoRefreshQueryForm>
@@ -628,51 +679,64 @@ export default async function ReportsPage({
       <div id="analysis-dashboard-content">
         {!hasRealData ? (
           <div className="mb-4 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-            Demo data is shown because no transactions were found for {year}.
+            {t(locale, "reports.demoNoTransactions")}
           </div>
         ) : null}
 
         {/* Year indicator */}
         <div className="mb-4 text-lg font-semibold text-slate-700">
-          Analysis for Year {year}
+          {t(locale, "reports.analysisForYear")} {year}
         </div>
 
         <div className="mb-6 grid grid-cols-1 gap-3 md:grid-cols-3">
           <div className="soft-panel">
-            <div className="text-xs text-slate-600">New Clients (Total)</div>
+            <div className="text-xs text-slate-600">
+              {t(locale, "reports.newClientsTotal")}
+            </div>
             <div className="mt-1 text-2xl font-semibold">
               {totals.newSenior + totals.newNonSenior}
             </div>
             <div className="mt-1 text-xs text-slate-600">
-              Senior: {totals.newSenior} · Non-senior: {totals.newNonSenior}
+              {t(locale, "reports.senior")}: {totals.newSenior} · {" "}
+              {t(locale, "reports.nonSenior")}: {totals.newNonSenior}
             </div>
           </div>
           <div className="soft-panel">
-            <div className="text-xs text-slate-600">Renewals (Total)</div>
+            <div className="text-xs text-slate-600">
+              {t(locale, "reports.renewalsTotal")}
+            </div>
             <div className="mt-1 text-2xl font-semibold">
               {totals.renewalSenior + totals.renewalNonSenior}
             </div>
             <div className="mt-1 text-xs text-slate-600">
-              Senior: {totals.renewalSenior} · Non-senior:{" "}
+              {t(locale, "reports.senior")}: {totals.renewalSenior} · {" "}
+              {t(locale, "reports.nonSenior")}:{" "}
               {totals.renewalNonSenior}
             </div>
           </div>
           <div className="soft-panel">
             <div className="text-xs text-slate-600">
-              Not Renew (Approx, Total)
+              {t(locale, "reports.notRenewApproxTotal")}
             </div>
             <div className="mt-1 text-2xl font-semibold">
               {totals.notRenewSenior + totals.notRenewNonSenior}
             </div>
             <div className="mt-1 text-xs text-slate-600">
-              Senior: {totals.notRenewSenior} · Non-senior:{" "}
+              {t(locale, "reports.senior")}: {totals.notRenewSenior} · {" "}
+              {t(locale, "reports.nonSenior")}:{" "}
               {totals.notRenewNonSenior}
             </div>
           </div>
         </div>
 
         <div className="mb-6">
-          <ReportsCharts rows={monthlyRows} branches={branches} rowsByBranch={rowsByBranch} />
+          <ReportsCharts
+            rows={monthlyRows}
+            branches={branches}
+            rowsByBranch={rowsByBranch}
+            labels={reportsLabels}
+            cardLabels={cardLabels}
+          />
         </div>
 
         {/* Demographics Charts Section */}
@@ -687,6 +751,8 @@ export default async function ReportsPage({
             monthlyDemographics={monthlyDemographics}
             monthlyDemoByBranch={monthlyDemoByBranch}
             hasRealData={customerDemographics.length > 0}
+            labels={demographicsLabels}
+            cardLabels={cardLabels}
           />
         </div>
       </div>

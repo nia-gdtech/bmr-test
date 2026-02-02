@@ -19,10 +19,11 @@ function pxToNumber(value: string): number {
 export function ResponsiveNav({ items }: { items: NavItem[] }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const detailsRef = useRef<HTMLDetailsElement | null>(null);
-  const overflowTriggerMeasureRef = useRef<HTMLButtonElement | null>(null);
+  const navRef = useRef<HTMLElement | null>(null);
 
   const itemRefs = useRef<Map<string, HTMLAnchorElement | null>>(new Map());
   const [visibleCount, setVisibleCount] = useState<number>(items.length);
+  const [measured, setMeasured] = useState(false);
 
   const { visibleItems, overflowItems } = useMemo(() => {
     const safeCount = Math.max(0, Math.min(items.length, visibleCount));
@@ -34,24 +35,30 @@ export function ResponsiveNav({ items }: { items: NavItem[] }) {
 
   useIsomorphicLayoutEffect(() => {
     const container = containerRef.current;
-    if (!container) return;
+    const nav = navRef.current;
+    if (!container || !nav) return;
+
+    // Measure all items when visible
+    const measureAllItems = () => {
+      return items.map((item) => {
+        const el = itemRefs.current.get(item.href);
+        const w = el?.getBoundingClientRect().width ?? 0;
+        return Number.isFinite(w) ? w : 0;
+      });
+    };
 
     const measure = () => {
       const containerWidth = container.getBoundingClientRect().width;
       if (!Number.isFinite(containerWidth) || containerWidth <= 0) return;
 
-      const style = window.getComputedStyle(container);
+      const style = window.getComputedStyle(nav);
       const gap = pxToNumber(style.columnGap || style.gap || "0");
 
-      const itemWidths = items.map((item) => {
-        const el = itemRefs.current.get(item.href);
-        const w = el?.getBoundingClientRect().width ?? 0;
-        return Number.isFinite(w) ? w : 0;
-      });
+      // Get all item widths
+      const itemWidths = measureAllItems();
 
-      // Width for the overflow trigger (e.g. "More")
-      const triggerWidth =
-        overflowTriggerMeasureRef.current?.getBoundingClientRect().width ?? 0;
+      // Fixed trigger width estimation (button with "▾")
+      const triggerWidth = 50;
 
       const sum = (arr: number[]) => arr.reduce((a, b) => a + b, 0);
 
@@ -64,27 +71,27 @@ export function ResponsiveNav({ items }: { items: NavItem[] }) {
         return base + gaps + trigger + triggerGap;
       };
 
-      // Start by trying to show everything.
-      let count = items.length;
-      if (totalWidth(count, false) <= containerWidth) {
+      // Try to fit all items first
+      if (totalWidth(items.length, false) <= containerWidth) {
         setVisibleCount(items.length);
+        setMeasured(true);
         return;
       }
 
-      // Otherwise, move items to overflow until it fits.
-      // Once there is overflow, the trigger itself must fit too.
-      for (count = items.length; count >= 0; count--) {
-        const hasOverflow = count < items.length;
-        if (totalWidth(count, hasOverflow) <= containerWidth) {
+      // Otherwise, reduce items until they fit with the dropdown trigger
+      for (let count = items.length - 1; count >= 0; count--) {
+        if (totalWidth(count, true) <= containerWidth) {
           setVisibleCount(count);
+          setMeasured(true);
           return;
         }
       }
 
       setVisibleCount(0);
+      setMeasured(true);
     };
 
-    // Run once, then on resize.
+    // Run once, then on resize
     const rafMeasure = () => window.requestAnimationFrame(measure);
     rafMeasure();
 
@@ -103,14 +110,15 @@ export function ResponsiveNav({ items }: { items: NavItem[] }) {
   };
 
   return (
-    <div ref={containerRef} className="flex min-w-0 items-center gap-1">
-      <nav className="flex min-w-0 items-center gap-1">
+    <div ref={containerRef} className="flex min-w-0 flex-1 items-center gap-1">
+      <nav ref={navRef} className="flex min-w-0 items-center gap-1">
         {items.map((item) => {
-          const isVisible = visibleItems.some((v) => v.href === item.href);
+          const isVisible = measured ? visibleItems.some((v) => v.href === item.href) : true;
           return (
             <span
               key={item.href}
-              className={isVisible ? "" : "hidden"}
+              className={isVisible ? "" : "sr-only"}
+              aria-hidden={!isVisible}
             >
               <NavLink
                 href={item.href}
@@ -126,23 +134,12 @@ export function ResponsiveNav({ items }: { items: NavItem[] }) {
         })}
       </nav>
 
-      {/* Hidden measurement button for consistent trigger width */}
-      <button
-        ref={overflowTriggerMeasureRef}
-        type="button"
-        className="absolute left-[-9999px] top-[-9999px] rounded-md border border-white/20 bg-white/10 px-3 py-2 text-xs text-white"
-        aria-hidden="true"
-        tabIndex={-1}
-      >
-        More
-      </button>
-
-      {overflowItems.length > 0 ? (
+      {overflowItems.length > 0 && measured ? (
         <details ref={detailsRef} className="relative">
-          <summary className="cursor-pointer list-none rounded-md border border-white/20 bg-white/10 px-3 py-2 text-xs text-white hover:bg-white/15 [&::-webkit-details-marker]:hidden">
-            More
+          <summary className="flex cursor-pointer list-none items-center gap-1 rounded-md border border-white/20 bg-white/10 px-3 py-2 text-xs text-white hover:bg-white/15 [&::-webkit-details-marker]:hidden">
+            <span>▾</span>
           </summary>
-          <div className="absolute left-0 z-50 mt-2 w-56 overflow-hidden rounded-md border border-slate-200 bg-white shadow-xl">
+          <div className="absolute right-0 z-50 mt-2 w-48 overflow-hidden rounded-md border border-slate-200 bg-white shadow-xl">
             <div className="flex flex-col p-1">
               {overflowItems.map((item) => (
                 <Link

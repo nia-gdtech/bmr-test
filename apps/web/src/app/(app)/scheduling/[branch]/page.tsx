@@ -372,13 +372,13 @@ export default async function BranchSchedulingPage({
           href="/scheduling"
           className="text-xs text-slate-500 hover:text-slate-700"
         >
-          Back to Scheduling
+          {t(locale, "common.back")}
         </Link>
       </div>
 
       <PageTitle
         title={`${t(locale, "page.scheduling.title")} · ${branch.code ?? branch.name}`}
-        description="Daily grid + weekly/monthly recap."
+        description={t(locale, "page.schedulingBranch.desc")}
       />
 
       <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">

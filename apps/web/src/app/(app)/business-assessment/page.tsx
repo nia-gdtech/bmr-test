@@ -1,7 +1,7 @@
 import { PageTitle } from "@/components/PageTitle";
 import { AutoRefreshQueryForm } from "@/components/AutoRefreshQueryForm";
 import { prisma } from "@/lib/db";
-import { getLocale } from "@/lib/i18n";
+import { getLocale, t, type Locale } from "@/lib/i18n";
 import { BRANCH_COLOR_MAP, tryNormalizeBranchCode } from "@/lib/branchColors";
 
 export const dynamic = "force-dynamic";
@@ -17,6 +17,103 @@ const theme = {
   avgRow: "bg-gradient-to-r from-sky-50 to-blue-50",
   avgRowText: "text-blue-700",
 };
+
+// Localized labels for business report
+function getBizLabels(locale: Locale) {
+  const labels: Record<Locale, Record<string, string>> = {
+    id: {
+      "Monthly Revenue": "Pendapatan Bulanan",
+      "Monthly New Ticket Sales": "Penjualan Tiket Baru",
+      "Monthly Renewal Ticket Sales": "Perpanjangan Tiket",
+      "Monthly New Ticket Sales Percentage": "% Penjualan Tiket Baru",
+      "Monthly Customer Unit Price": "Harga Satuan Pelanggan",
+      "Monthly Inquiry": "Pertanyaan Masuk",
+      "Monthly Trial Booking (Done)": "Trial Booking (Selesai)",
+      "Monthly Ticket Buyer": "Pembeli Tiket",
+      "Monthly Ticket Buy CVR": "CVR Pembelian Tiket",
+      "Monthly Renewal": "Perpanjangan",
+      "Monthly Non-Renewal": "Tidak Diperpanjang",
+      "Monthly Renewal Percentage": "% Perpanjangan",
+      "Membership Person": "Jumlah Member",
+      "Monthly Total Session": "Total Sesi",
+      "Monthly Personal Session Time (Hours)": "Jam Sesi Personal",
+      "Monthly Ticket Details": "Detail Tiket",
+      "Summary": "Ringkasan",
+      "Total": "Total",
+      "Average": "Rata-rata",
+      "Branch": "Cabang",
+      "Trainer": "Trainer",
+      "Total Revenue": "Total Pendapatan",
+      "New Tickets": "Tiket Baru",
+      "Renewals": "Perpanjangan",
+      "Trial Done": "Trial Selesai",
+      "Total Sessions": "Total Sesi",
+      "Fiscal Year": "Tahun Fiskal",
+      "Export": "Ekspor",
+    },
+    en: {
+      "Monthly Revenue": "Monthly Revenue",
+      "Monthly New Ticket Sales": "Monthly New Ticket Sales",
+      "Monthly Renewal Ticket Sales": "Monthly Renewal Ticket Sales",
+      "Monthly New Ticket Sales Percentage": "Monthly New Ticket Sales %",
+      "Monthly Customer Unit Price": "Monthly Customer Unit Price",
+      "Monthly Inquiry": "Monthly Inquiry",
+      "Monthly Trial Booking (Done)": "Monthly Trial Booking (Done)",
+      "Monthly Ticket Buyer": "Monthly Ticket Buyer",
+      "Monthly Ticket Buy CVR": "Monthly Ticket Buy CVR",
+      "Monthly Renewal": "Monthly Renewal",
+      "Monthly Non-Renewal": "Monthly Non-Renewal",
+      "Monthly Renewal Percentage": "Monthly Renewal %",
+      "Membership Person": "Membership Person",
+      "Monthly Total Session": "Monthly Total Session",
+      "Monthly Personal Session Time (Hours)": "Monthly Personal Session (Hours)",
+      "Monthly Ticket Details": "Monthly Ticket Details",
+      "Summary": "Summary",
+      "Total": "Total",
+      "Average": "Average",
+      "Branch": "Branch",
+      "Trainer": "Trainer",
+      "Total Revenue": "Total Revenue",
+      "New Tickets": "New Tickets",
+      "Renewals": "Renewals",
+      "Trial Done": "Trial Done",
+      "Total Sessions": "Total Sessions",
+      "Fiscal Year": "Fiscal Year",
+      "Export": "Export",
+    },
+    jp: {
+      "Monthly Revenue": "月間収益",
+      "Monthly New Ticket Sales": "月間新規チケット販売",
+      "Monthly Renewal Ticket Sales": "月間更新チケット販売",
+      "Monthly New Ticket Sales Percentage": "月間新規チケット販売%",
+      "Monthly Customer Unit Price": "月間顧客単価",
+      "Monthly Inquiry": "月間問い合わせ",
+      "Monthly Trial Booking (Done)": "月間体験予約（完了）",
+      "Monthly Ticket Buyer": "月間チケット購入者",
+      "Monthly Ticket Buy CVR": "月間チケット購入CVR",
+      "Monthly Renewal": "月間更新",
+      "Monthly Non-Renewal": "月間未更新",
+      "Monthly Renewal Percentage": "月間更新%",
+      "Membership Person": "会員数",
+      "Monthly Total Session": "月間総セッション",
+      "Monthly Personal Session Time (Hours)": "月間パーソナルセッション時間",
+      "Monthly Ticket Details": "月間チケット詳細",
+      "Summary": "サマリー",
+      "Total": "合計",
+      "Average": "平均",
+      "Branch": "支店",
+      "Trainer": "トレーナー",
+      "Total Revenue": "総収益",
+      "New Tickets": "新規チケット",
+      "Renewals": "更新",
+      "Trial Done": "体験完了",
+      "Total Sessions": "総セッション",
+      "Fiscal Year": "会計年度",
+      "Export": "エクスポート",
+    },
+  };
+  return (key: string) => labels[locale][key] ?? key;
+}
 
 function getTitleEmoji(title: string): string {
   const map: Record<string, string> = {
@@ -170,6 +267,7 @@ export default async function BusinessAssessmentPage({
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const locale = await getLocale();
+  const lbl = getBizLabels(locale);
 
   const sp = searchParams ? await searchParams : {};
   const yearParam = typeof sp.year === "string" ? sp.year : undefined;
@@ -596,7 +694,7 @@ export default async function BusinessAssessmentPage({
     return (
       <div key={table.title} className="overflow-x-auto pb-6">
         <div className="mb-1 text-sm font-semibold text-slate-800">
-          {getTitleEmoji(table.title)} {index + 1}. {table.title}
+          {getTitleEmoji(table.title)} {index + 1}. {lbl(table.title)}
         </div>
         <p className="mb-2 text-xs text-slate-500 italic">
           {getTableDescription(table.title)}
@@ -607,7 +705,7 @@ export default async function BusinessAssessmentPage({
             <thead>
               <tr className={theme.tableHeader}>
                 <th className={`px-3 py-2 text-left font-semibold ${theme.tableHeaderText} sticky left-0 z-10 ${theme.tableHeader} min-w-[100px] border-b border-slate-200`}>
-                  Branch
+                  {lbl("Branch")}
                 </th>
                 {periods.map((p) => {
                   const monthNum = parseInt(p.split("-")[1], 10);
@@ -626,7 +724,7 @@ export default async function BusinessAssessmentPage({
                 })}
                 {!table.noTotal && (
                   <th className={`px-3 py-2 text-center font-bold ${theme.tableHeaderText} min-w-[70px] border-b border-slate-200`}>
-                    Total{table.isCurrency ? " (Rp)" : ""}
+                    {lbl("Total")}{table.isCurrency ? " (Rp)" : ""}
                   </th>
                 )}
               </tr>
@@ -663,7 +761,7 @@ export default async function BusinessAssessmentPage({
               {!table.noTotal && (
                 <tr className={theme.totalRow}>
                   <td className={`px-3 py-2 sticky left-0 z-10 font-semibold ${theme.totalRowText} ${theme.totalRow} border-b border-slate-200`}>
-                    Total
+                    {lbl("Total")}
                   </td>
                   {periods.map((p) => (
                     <td key={p} className={`px-2 py-2 text-center font-medium ${theme.totalRowText} border-b border-slate-200`}>
@@ -681,7 +779,7 @@ export default async function BusinessAssessmentPage({
               )}
               <tr className={theme.avgRow}>
                 <td className={`px-3 py-2 sticky left-0 z-10 font-medium ${theme.avgRowText} ${theme.avgRow}`}>
-                  Monthly Average
+                  {lbl("Average")}
                 </td>
                 {periods.map((p) => {
                   const branchCount = branches.length;
@@ -724,8 +822,8 @@ export default async function BusinessAssessmentPage({
   return (
     <div className="min-h-screen pb-8">
       <PageTitle
-        title="Business Report"
-        description="Comprehensive business metrics and performance analysis"
+        title={t(locale, "page.bizReport.title")}
+        description={t(locale, "page.bizReport.desc")}
       />
 
       {/* Year Filter */}
@@ -739,7 +837,7 @@ export default async function BusinessAssessmentPage({
               htmlFor="year"
               className="mb-1 block text-sm font-medium text-slate-700"
             >
-              Fiscal Year
+              {lbl("Fiscal Year")}
             </label>
             <select
               id="year"
@@ -760,7 +858,7 @@ export default async function BusinessAssessmentPage({
               href={`/api/business-assessment/export?year=${year}&format=xlsx`}
               className="inline-flex items-center rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50"
             >
-              ⬇️ Export
+              ⬇️ {lbl("Export")}
             </a>
           </div>
         </AutoRefreshQueryForm>
@@ -769,31 +867,31 @@ export default async function BusinessAssessmentPage({
       {/* Summary Stats */}
       <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
         <div className="rounded-xl border border-blue-100 bg-gradient-to-br from-blue-50 to-indigo-50 p-4 shadow-sm">
-          <div className="text-xs font-medium text-blue-600">💰 Total Revenue</div>
+          <div className="text-xs font-medium text-blue-600">💰 {lbl("Total Revenue")}</div>
           <div className="mt-1 text-lg font-bold text-blue-900">
             {formatCurrency(totalRevenue)}
           </div>
         </div>
         <div className="rounded-xl border border-emerald-100 bg-gradient-to-br from-emerald-50 to-teal-50 p-4 shadow-sm">
-          <div className="text-xs font-medium text-emerald-600">🎫 New Tickets</div>
+          <div className="text-xs font-medium text-emerald-600">🎫 {lbl("New Tickets")}</div>
           <div className="mt-1 text-lg font-bold text-emerald-900">
             {formatNumber(totalNewTickets)}
           </div>
         </div>
         <div className="rounded-xl border border-violet-100 bg-gradient-to-br from-violet-50 to-purple-50 p-4 shadow-sm">
-          <div className="text-xs font-medium text-violet-600">🔄 Renewals</div>
+          <div className="text-xs font-medium text-violet-600">🔄 {lbl("Renewals")}</div>
           <div className="mt-1 text-lg font-bold text-violet-900">
             {formatNumber(totalRenewals)}
           </div>
         </div>
         <div className="rounded-xl border border-amber-100 bg-gradient-to-br from-amber-50 to-orange-50 p-4 shadow-sm">
-          <div className="text-xs font-medium text-amber-600">✅ Trial Done</div>
+          <div className="text-xs font-medium text-amber-600">✅ {lbl("Trial Done")}</div>
           <div className="mt-1 text-lg font-bold text-amber-900">
             {formatNumber(totalTrialDone)}
           </div>
         </div>
         <div className="rounded-xl border border-rose-100 bg-gradient-to-br from-rose-50 to-pink-50 p-4 shadow-sm">
-          <div className="text-xs font-medium text-rose-600">🏋️ Total Sessions</div>
+          <div className="text-xs font-medium text-rose-600">🏋️ {lbl("Total Sessions")}</div>
           <div className="mt-1 text-lg font-bold text-rose-900">
             {formatNumber(totalSessions)}
           </div>
@@ -807,7 +905,7 @@ export default async function BusinessAssessmentPage({
         {/* Monthly Personal Session Time */}
         <div className="overflow-x-auto pb-6">
           <div className="mb-1 text-sm font-semibold text-slate-800">
-            {getTitleEmoji("Monthly Personal Session Time (Hours)")} {tables.length + 1}. Monthly Personal Session Time (Hours)
+            {getTitleEmoji("Monthly Personal Session Time (Hours)")} {tables.length + 1}. {lbl("Monthly Personal Session Time (Hours)")}
           </div>
           <p className="mb-2 text-xs text-slate-500 italic">
             Total personal session hours per trainer per month. Calculated from MemberReservation duration (status=done). Trainers are shown with branch code to distinguish those with the same name at different branches.
@@ -817,7 +915,7 @@ export default async function BusinessAssessmentPage({
               <thead>
                 <tr className={theme.tableHeader}>
                   <th className={`px-3 py-2 text-left font-semibold ${theme.tableHeaderText} sticky left-0 z-10 ${theme.tableHeader} min-w-[140px] border-b border-slate-200`}>
-                    Trainer
+                    {lbl("Trainer")}
                   </th>
                   {periods.map((p) => {
                     const monthNum = parseInt(p.split("-")[1], 10);
@@ -835,7 +933,7 @@ export default async function BusinessAssessmentPage({
                     );
                   })}
                   <th className={`px-3 py-2 text-center font-bold ${theme.tableHeaderText} min-w-[70px] border-b border-slate-200`}>
-                    Total
+                    {lbl("Total")}
                   </th>
                 </tr>
               </thead>
@@ -860,7 +958,7 @@ export default async function BusinessAssessmentPage({
                 ))}
                 <tr className={theme.totalRow}>
                   <td className={`px-3 py-2 sticky left-0 z-10 font-semibold ${theme.totalRowText} ${theme.totalRow} border-b border-slate-200`}>
-                    Total
+                    {lbl("Total")}
                   </td>
                   {periods.map((p) => (
                     <td key={p} className={`px-2 py-2 text-center font-medium ${theme.totalRowText} border-b border-slate-200`}>

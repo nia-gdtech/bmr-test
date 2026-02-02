@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { AnalysisCard } from "./AnalysisCard";
+import { AnalysisCard, type AnalysisCardLabels } from "./AnalysisCard";
 
 export type MonthlyRow = {
   month: string; // YYYY-MM
@@ -39,9 +39,22 @@ type Props = {
   rows: MonthlyRow[];
   branches: Branch[];
   rowsByBranch: Record<string, MonthlyRow[]>;
+  labels: {
+    monthlyTrendAnalysis: string;
+    newClientsTrend: string;
+    renewalTrend: string;
+    notRenewedTrend: string;
+    monthlyOverviewComparison: string;
+    senior: string;
+    nonSenior: string;
+    newClients: string;
+    renewals: string;
+    notRenewed: string;
+  };
+  cardLabels: AnalysisCardLabels;
 };
 
-export function ReportsCharts({ rows, branches, rowsByBranch }: Props) {
+export function ReportsCharts({ rows, branches, rowsByBranch, labels, cardLabels }: Props) {
   // Branch states for each chart
   const [newClientBranch, setNewClientBranch] = useState<string>(ALL_BRANCHES);
   const [renewalBranch, setRenewalBranch] = useState<string>(ALL_BRANCHES);
@@ -64,8 +77,8 @@ export function ReportsCharts({ rows, branches, rowsByBranch }: Props) {
   }, [rows, rowsByBranch, newClientBranch]);
 
   const newClientDataKeys = [
-    { key: "Senior", label: "Senior", color: COLORS.newSenior },
-    { key: "Non-Senior", label: "Non-Senior", color: COLORS.newNonSenior },
+    { key: "Senior", label: labels.senior, color: COLORS.newSenior },
+    { key: "Non-Senior", label: labels.nonSenior, color: COLORS.newNonSenior },
   ];
 
   // Renewal data
@@ -80,8 +93,8 @@ export function ReportsCharts({ rows, branches, rowsByBranch }: Props) {
   }, [rows, rowsByBranch, renewalBranch]);
 
   const renewalDataKeys = [
-    { key: "Senior", label: "Senior", color: COLORS.renewalSenior },
-    { key: "Non-Senior", label: "Non-Senior", color: COLORS.renewalNonSenior },
+    { key: "Senior", label: labels.senior, color: COLORS.renewalSenior },
+    { key: "Non-Senior", label: labels.nonSenior, color: COLORS.renewalNonSenior },
   ];
 
   // Not Renew data
@@ -96,8 +109,8 @@ export function ReportsCharts({ rows, branches, rowsByBranch }: Props) {
   }, [rows, rowsByBranch, notRenewBranch]);
 
   const notRenewDataKeys = [
-    { key: "Senior", label: "Senior", color: COLORS.notRenewSenior },
-    { key: "Non-Senior", label: "Non-Senior", color: COLORS.notRenewNonSenior },
+    { key: "Senior", label: labels.senior, color: COLORS.notRenewSenior },
+    { key: "Non-Senior", label: labels.nonSenior, color: COLORS.notRenewNonSenior },
   ];
 
   // Overview data - all metrics combined
@@ -113,21 +126,21 @@ export function ReportsCharts({ rows, branches, rowsByBranch }: Props) {
   }, [rows, rowsByBranch, overviewBranch]);
 
   const overviewDataKeys = [
-    { key: "New Clients", label: "New Clients", color: COLORS.newTotal },
-    { key: "Renewals", label: "Renewals", color: COLORS.renewalTotal },
-    { key: "Not Renewed", label: "Not Renewed", color: COLORS.notRenewTotal },
+    { key: "New Clients", label: labels.newClients, color: COLORS.newTotal },
+    { key: "Renewals", label: labels.renewals, color: COLORS.renewalTotal },
+    { key: "Not Renewed", label: labels.notRenewed, color: COLORS.notRenewTotal },
   ];
 
   return (
     <div className="space-y-6">
       <h2 className="text-lg font-semibold text-slate-900">
-        Monthly Trend Analysis
+        {labels.monthlyTrendAnalysis}
       </h2>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {/* New Clients Trend */}
         <AnalysisCard
-          title="New Clients Trend"
+          title={labels.newClientsTrend}
           data={newClientData}
           dataKeys={newClientDataKeys}
           xAxisKey="month"
@@ -135,11 +148,12 @@ export function ReportsCharts({ rows, branches, rowsByBranch }: Props) {
           selectedBranch={newClientBranch}
           onBranchChange={setNewClientBranch}
           defaultChartType="line"
+          labels={cardLabels}
         />
 
         {/* Renewal Trend */}
         <AnalysisCard
-          title="Renewal Trend"
+          title={labels.renewalTrend}
           data={renewalData}
           dataKeys={renewalDataKeys}
           xAxisKey="month"
@@ -147,11 +161,12 @@ export function ReportsCharts({ rows, branches, rowsByBranch }: Props) {
           selectedBranch={renewalBranch}
           onBranchChange={setRenewalBranch}
           defaultChartType="line"
+          labels={cardLabels}
         />
 
         {/* Not Renewed Trend */}
         <AnalysisCard
-          title="Not Renewed (Churn) Trend"
+          title={labels.notRenewedTrend}
           data={notRenewData}
           dataKeys={notRenewDataKeys}
           xAxisKey="month"
@@ -159,11 +174,12 @@ export function ReportsCharts({ rows, branches, rowsByBranch }: Props) {
           selectedBranch={notRenewBranch}
           onBranchChange={setNotRenewBranch}
           defaultChartType="line"
+          labels={cardLabels}
         />
 
         {/* Overview Comparison */}
         <AnalysisCard
-          title="Monthly Overview Comparison"
+          title={labels.monthlyOverviewComparison}
           data={overviewData}
           dataKeys={overviewDataKeys}
           xAxisKey="month"
@@ -172,6 +188,7 @@ export function ReportsCharts({ rows, branches, rowsByBranch }: Props) {
           onBranchChange={setOverviewBranch}
           defaultChartType="bar"
           stackedBar={true}
+          labels={cardLabels}
         />
       </div>
     </div>

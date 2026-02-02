@@ -1,5 +1,5 @@
 import { PageTitle } from "@/components/PageTitle";
-import { getLocale } from "@/lib/i18n";
+import { getLocale, t } from "@/lib/i18n";
 import { DataSyncImportPanel } from "./DataSyncImportPanel";
 
 export default async function DataSyncPage() {
@@ -8,8 +8,8 @@ export default async function DataSyncPage() {
   return (
     <div>
       <PageTitle
-        title="Data Sync"
-        description="Import BeMore operational data from DataBaseBemore.zip"
+        title={t(locale, "page.dataSync.title")}
+        description={t(locale, "page.dataSync.desc")}
       />
 
       <div className="grid gap-4">

@@ -68,8 +68,8 @@ export default async function MemberReservationsPage({
   return (
     <div>
       <PageTitle
-        title="Member Reservations"
-        description="Reservation list for existing customers (members), used by CS to schedule conduct sessions."
+        title={t(locale, "page.memberReservations.title")}
+        description={t(locale, "page.memberReservations.desc")}
       />
 
       {error ? (

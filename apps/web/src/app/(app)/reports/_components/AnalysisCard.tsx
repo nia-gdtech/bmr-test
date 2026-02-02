@@ -33,6 +33,18 @@ type DataKey = {
 
 type DataItem = Record<string, string | number>;
 
+export type AnalysisCardLabels = {
+  month: string;
+  allBranches: string;
+  exportCsv: string;
+  csv: string;
+  chartLine: string;
+  chartBar: string;
+  chartPie: string;
+  show: string;
+  hide: string;
+};
+
 type AnalysisCardProps = {
   title: string;
   data: DataItem[];
@@ -47,9 +59,22 @@ type AnalysisCardProps = {
   enabledItems?: string[];
   onItemToggle?: (key: string) => void;
   stackedBar?: boolean;
+  labels?: AnalysisCardLabels;
 };
 
 const ALL_BRANCHES = "__all__";
+
+const DEFAULT_LABELS: AnalysisCardLabels = {
+  month: "Month",
+  allBranches: "All Branches",
+  exportCsv: "Export as CSV",
+  csv: "CSV",
+  chartLine: "Line chart",
+  chartBar: "Bar chart",
+  chartPie: "Pie chart",
+  show: "Show",
+  hide: "Hide",
+};
 
 // Clean SVG Icons as components
 function LineIcon({ className }: { className?: string }) {
@@ -100,10 +125,15 @@ const CHART_ICONS = {
   pie: PieIcon,
 };
 
-function downloadCSV(data: DataItem[], dataKeys: DataKey[], filename: string) {
+function downloadCSV(
+  data: DataItem[],
+  dataKeys: DataKey[],
+  filename: string,
+  labels: AnalysisCardLabels,
+) {
   if (!data.length) return;
 
-  const headers = ["Month", ...dataKeys.map((dk) => dk.label)];
+  const headers = [labels.month, ...dataKeys.map((dk) => dk.label)];
   const rows = data.map((item) => {
     const values = [item.month as string];
     for (const dk of dataKeys) {
@@ -139,6 +169,7 @@ export function AnalysisCard({
   enabledItems,
   onItemToggle,
   stackedBar = false,
+  labels = DEFAULT_LABELS,
 }: AnalysisCardProps) {
   const [chartType, setChartType] = useState<ChartType>(defaultChartType);
   const [localEnabledItems, setLocalEnabledItems] = useState<Set<string>>(
@@ -196,8 +227,8 @@ export function AnalysisCard({
 
   const handleExportCSV = useCallback(() => {
     const filename = title.toLowerCase().replace(/\s+/g, "_") + "_data";
-    downloadCSV(effectiveData, filteredDataKeys, filename);
-  }, [effectiveData, filteredDataKeys, title]);
+    downloadCSV(effectiveData, filteredDataKeys, filename, labels);
+  }, [effectiveData, filteredDataKeys, labels, title]);
 
   // Prepare pie chart data (aggregate all values)
   const pieData = useMemo(() => {
@@ -322,6 +353,12 @@ export function AnalysisCard({
           <div className="flex rounded border border-slate-300 bg-white">
             {(["line", "bar", "pie"] as ChartType[]).map((type) => {
               const Icon = CHART_ICONS[type];
+              const chartTitle =
+                type === "line"
+                  ? labels.chartLine
+                  : type === "bar"
+                    ? labels.chartBar
+                    : labels.chartPie;
               return (
                 <button
                   key={type}
@@ -331,7 +368,7 @@ export function AnalysisCard({
                       ? "bg-blue-500 text-white"
                       : "text-slate-600 hover:bg-slate-100"
                   } ${type === "line" ? "rounded-l" : ""} ${type === "pie" ? "rounded-r" : ""}`}
-                  title={`${type.charAt(0).toUpperCase() + type.slice(1)} chart`}
+                  title={chartTitle}
                 >
                   <Icon className="h-4 w-4" />
                 </button>
@@ -346,7 +383,7 @@ export function AnalysisCard({
               onChange={(e) => onBranchChange(e.target.value)}
               className="rounded border border-slate-300 px-2 py-1 text-xs"
             >
-              <option value={ALL_BRANCHES}>All Branches</option>
+              <option value={ALL_BRANCHES}>{labels.allBranches}</option>
               {branches.map((b) => (
                 <option key={b.id} value={b.id}>
                   {b.code || b.name}
@@ -359,10 +396,10 @@ export function AnalysisCard({
           <button
             onClick={handleExportCSV}
             className="flex items-center gap-1 rounded border border-slate-300 bg-white px-2 py-1 text-xs text-slate-600 transition-colors hover:bg-slate-50"
-            title="Export as CSV"
+            title={labels.exportCsv}
           >
             <DownloadIcon className="h-3.5 w-3.5" />
-            CSV
+            {labels.csv}
           </button>
         </div>
       </div>
@@ -381,7 +418,7 @@ export function AnalysisCard({
                     ? "border-slate-300 bg-white text-slate-700"
                     : "border-slate-200 bg-slate-50 text-slate-400"
                 }`}
-                title={isEnabled ? `Hide ${dk.label}` : `Show ${dk.label}`}
+                title={isEnabled ? `${labels.hide} ${dk.label}` : `${labels.show} ${dk.label}`}
               >
                 <span
                   className={`h-2 w-2 rounded-full transition-opacity ${isEnabled ? "opacity-100" : "opacity-40"}`}
