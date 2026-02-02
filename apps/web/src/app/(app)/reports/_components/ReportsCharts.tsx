@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import {
   Bar,
   BarChart,
@@ -15,6 +16,7 @@ import {
 
 export type MonthlyRow = {
   month: string; // YYYY-MM
+  branchId?: string | null;
 
   newSenior: number;
   newNonSenior: number;
@@ -24,16 +26,70 @@ export type MonthlyRow = {
   notRenewNonSenior: number;
 };
 
-export function ReportsCharts({ rows }: { rows: MonthlyRow[] }) {
-  const lineData = rows.map((r) => ({
+type Branch = {
+  id: string;
+  name: string;
+  code: string | null;
+};
+
+const ALL_BRANCHES = "__all__";
+
+type ChartFilterProps = {
+  branches: Branch[];
+  selectedBranchId: string;
+  onBranchChange: (branchId: string) => void;
+};
+
+function ChartBranchFilter({
+  branches,
+  selectedBranchId,
+  onBranchChange,
+}: ChartFilterProps) {
+  return (
+    <select
+      value={selectedBranchId}
+      onChange={(e) => onBranchChange(e.target.value)}
+      className="rounded border border-slate-300 px-2 py-1 text-xs"
+    >
+      <option value={ALL_BRANCHES}>All Branches</option>
+      {branches.map((b) => (
+        <option key={b.id} value={b.id}>
+          {b.code || b.name}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+type Props = {
+  rows: MonthlyRow[];
+  branches: Branch[];
+  rowsByBranch: Record<string, MonthlyRow[]>;
+};
+
+export function ReportsCharts({ rows, branches, rowsByBranch }: Props) {
+  const [lineChartBranch, setLineChartBranch] = useState<string>(ALL_BRANCHES);
+  const [barChartBranch, setBarChartBranch] = useState<string>(ALL_BRANCHES);
+
+  // Get filtered data for line chart
+  const lineRows =
+    lineChartBranch === ALL_BRANCHES
+      ? rows
+      : (rowsByBranch[lineChartBranch] ?? rows);
+
+  const lineData = lineRows.map((r) => ({
     month: r.month,
     newSenior: r.newSenior,
     newNonSenior: r.newNonSenior,
-    renewalSenior: r.renewalSenior,
-    renewalNonSenior: r.renewalNonSenior,
   }));
 
-  const stackedBar = rows.map((r) => ({
+  // Get filtered data for bar chart
+  const barRows =
+    barChartBranch === ALL_BRANCHES
+      ? rows
+      : (rowsByBranch[barChartBranch] ?? rows);
+
+  const stackedBar = barRows.map((r) => ({
     month: r.month,
     newTotal: r.newSenior + r.newNonSenior,
     renewalTotal: r.renewalSenior + r.renewalNonSenior,
@@ -43,8 +99,15 @@ export function ReportsCharts({ rows }: { rows: MonthlyRow[] }) {
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       <div className="soft-panel">
-        <div className="mb-3 text-sm font-medium text-slate-900">
-          New Client Trend (Senior vs Non-Senior)
+        <div className="mb-3 flex items-center justify-between">
+          <div className="text-sm font-medium text-slate-900">
+            New Client Trend (Senior vs Non-Senior)
+          </div>
+          <ChartBranchFilter
+            branches={branches}
+            selectedBranchId={lineChartBranch}
+            onBranchChange={setLineChartBranch}
+          />
         </div>
         <div className="h-[280px]">
           <ResponsiveContainer width="100%" height="100%">
@@ -81,8 +144,15 @@ export function ReportsCharts({ rows }: { rows: MonthlyRow[] }) {
       </div>
 
       <div className="soft-panel">
-        <div className="mb-3 text-sm font-medium text-slate-900">
-          New / Renewal / Not Renew (Totals)
+        <div className="mb-3 flex items-center justify-between">
+          <div className="text-sm font-medium text-slate-900">
+            New / Renewal / Not Renew (Totals)
+          </div>
+          <ChartBranchFilter
+            branches={branches}
+            selectedBranchId={barChartBranch}
+            onBranchChange={setBarChartBranch}
+          />
         </div>
         <div className="h-[280px]">
           <ResponsiveContainer width="100%" height="100%">

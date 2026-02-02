@@ -32,6 +32,7 @@ export default async function AppLayout({
     { href: "/sales", label: t(locale, "nav.sales") },
     { href: "/kpi", label: t(locale, "nav.kpi") },
     { href: "/reports", label: t(locale, "nav.reports") },
+    { href: "/business-assessment", label: t(locale, "nav.businessAssessment") },
     { href: "/employees", label: t(locale, "nav.staff") },
     { href: "/settings", label: t(locale, "nav.settings") },
   ];

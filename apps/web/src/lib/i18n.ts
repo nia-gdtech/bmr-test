@@ -30,6 +30,7 @@ const translations = {
     "nav.branches": "Cabang",
     "nav.kpi": "KPI",
     "nav.scheduling": "Penjadwalan",
+    "nav.businessAssessment": "Business Assessment",
     "nav.more": "Lainnya",
 
     "ui.role": "Peran",
@@ -225,6 +226,7 @@ const translations = {
     "nav.branches": "Branches",
     "nav.kpi": "KPI",
     "nav.scheduling": "Scheduling",
+    "nav.businessAssessment": "Business Assessment",
     "nav.more": "More",
 
     "ui.role": "Role",
@@ -420,6 +422,7 @@ const translations = {
     "nav.branches": "支店",
     "nav.kpi": "KPI",
     "nav.scheduling": "スケジュール",
+    "nav.businessAssessment": "Business Assessment",
     "nav.more": "その他",
 
     "ui.role": "役割",

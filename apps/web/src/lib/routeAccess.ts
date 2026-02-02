@@ -48,6 +48,9 @@ const accessRules: Array<{ prefix: string; roles: Role[] }> = [
 
   { prefix: "/reports", roles: ["admin", "marketing", "management"] },
 
+  // Business Assessment - read-only for management
+  { prefix: "/business-assessment", roles: ["admin", "management"] },
+
   // Management focus pages
   {
     prefix: "/kpi",

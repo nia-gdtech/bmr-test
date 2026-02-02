@@ -8,26 +8,25 @@ import Link from "next/link";
 
 function parseFiscalYearEndParam(value: string | undefined): number {
   const now = new Date();
-  // Example: Oct 2024 - Sep 2025 => FY end year = 2025.
-  const defaultFyEnd =
-    now.getMonth() + 1 >= 10 ? now.getFullYear() + 1 : now.getFullYear();
+  // Calendar year: Jan-Dec of the same year
+  const defaultYear = now.getFullYear();
 
-  if (!value) return defaultFyEnd;
+  if (!value) return defaultYear;
   const year = Number(value);
   if (!Number.isFinite(year) || year < 2000 || year > 3000) {
-    return defaultFyEnd;
+    return defaultYear;
   }
   return Math.trunc(year);
 }
 
-function fiscalRangeLabel(locale: string, fyEndYear: number): string {
+function fiscalRangeLabel(locale: string, year: number): string {
   const monthFmt = new Intl.DateTimeFormat(locale, { month: "short" });
-  const start = monthFmt.format(new Date(fyEndYear - 1, 9, 1)); // Oct
-  const end = monthFmt.format(new Date(fyEndYear, 8, 1)); // Sep
-  return `${start} ${fyEndYear - 1} – ${end} ${fyEndYear}`;
+  const start = monthFmt.format(new Date(year, 0, 1)); // Jan
+  const end = monthFmt.format(new Date(year, 11, 1)); // Dec
+  return `${start} – ${end} ${year}`;
 }
 
-function fiscalPeriods(fyEndYear: number): Array<{
+function fiscalPeriods(year: number): Array<{
   period: string;
   label: string;
   month: number;
@@ -35,7 +34,7 @@ function fiscalPeriods(fyEndYear: number): Array<{
   startDate: Date;
   endDate: Date;
 }> {
-  // Oct (fyEndYear-1) .. Sep (fyEndYear)
+  // Calendar year: Jan (month 1) .. Dec (month 12)
   const out: Array<{
     period: string;
     label: string;
@@ -44,9 +43,7 @@ function fiscalPeriods(fyEndYear: number): Array<{
     startDate: Date;
     endDate: Date;
   }> = [];
-  for (let i = 0; i < 12; i++) {
-    const year = i < 3 ? fyEndYear - 1 : fyEndYear;
-    const month = i < 3 ? 10 + i : i - 2; // 10,11,12 then 1..9
+  for (let month = 1; month <= 12; month++) {
     const period = `${year}-${String(month).padStart(2, "0")}`;
     const startDate = new Date(year, month - 1, 1);
     const endDate = new Date(year, month, 0, 23, 59, 59, 999); // Last day of month
@@ -198,25 +195,20 @@ export default async function KpiPage({
   if (salesDateRange._min.date && salesDateRange._max.date) {
     const minDate = salesDateRange._min.date;
     const maxDate = salesDateRange._max.date;
-    // Generate FY options from min to max date
+    // Generate calendar year options from min to max date
     const d = new Date(minDate);
     while (d <= maxDate) {
-      const m = d.getMonth() + 1;
       const y = d.getFullYear();
-      const fyEnd = m >= 10 ? y + 1 : y;
-      if (fyEnd >= 2000 && fyEnd <= 3000) fyEndYearsInData.add(fyEnd);
+      if (y >= 2000 && y <= 3000) fyEndYearsInData.add(y);
       d.setMonth(d.getMonth() + 1);
     }
-    // Also add next year if we have recent data
-    const nowMonth = new Date().getMonth() + 1;
+    // Also add current year
     const nowYear = new Date().getFullYear();
-    const currentFyEnd = nowMonth >= 10 ? nowYear + 1 : nowYear;
-    fyEndYearsInData.add(currentFyEnd);
+    fyEndYearsInData.add(nowYear);
   } else {
-    // No data, use current FY
-    const nowMonth = new Date().getMonth() + 1;
+    // No data, use current year
     const nowYear = new Date().getFullYear();
-    fyEndYearsInData.add(nowMonth >= 10 ? nowYear + 1 : nowYear);
+    fyEndYearsInData.add(nowYear);
   }
 
   const fyOptions = Array.from(fyEndYearsInData).sort((a, b) => a - b);
@@ -1154,7 +1146,7 @@ export default async function KpiPage({
         "kpi.ticketBuyRate": "Buy Rate",
         "kpi.ticketBuyRateRenewal": "Renewal Rate",
         "kpi.membershipActive": "Active Members",
-        "kpi.sessionConduct": "Conduct Hrs",
+        "kpi.sessionConduct": "Session Hrs",
         "kpi.withdrawalsNotRenewed": "Withdrawals",
         "kpi.avgVisitsPerMonth": "Avg Visits/mo",
         "kpi.customerUnitPrice": "Cust Unit",
@@ -1168,7 +1160,7 @@ export default async function KpiPage({
         "kpi.ticketBuyRate": "Buy Rate",
         "kpi.ticketBuyRateRenewal": "Renewal Rate",
         "kpi.membershipActive": "Active Members",
-        "kpi.sessionConduct": "Conduct Hrs",
+        "kpi.sessionConduct": "Session Hrs",
         "kpi.withdrawalsNotRenewed": "Withdrawals",
         "kpi.avgVisitsPerMonth": "Avg Visits/mo",
         "kpi.customerUnitPrice": "Cust Unit",
@@ -1246,6 +1238,263 @@ export default async function KpiPage({
             </select>
           </label>
         </AutoRefreshQueryForm>
+
+        {!isTrainerView ? (
+          /* Monthly KPI (mobile) */
+          <div className="mt-4 grid gap-3 lg:hidden">
+            {monthly.map((m) => (
+              <div
+                key={m.period}
+                className="rounded-lg bg-white/70 p-3 shadow-sm"
+              >
+                <div className="text-sm font-semibold text-slate-900">
+                  {m.label}
+                </div>
+                <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-2">
+                  {monthlyRows.map((row) => (
+                    <div
+                      key={row.label}
+                      className="col-span-2 grid grid-cols-2"
+                    >
+                      <div className="text-xs text-slate-600">{row.label}</div>
+                      <div className="text-right text-sm font-medium text-slate-900">
+                        {row.fmt(m)}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : null}
+
+        {!isTrainerView ? (
+          /* Monthly KPI (desktop table) */
+          <div className="soft-table-wrap mt-4 hidden lg:block">
+            <table className="w-full border-separate border-spacing-0 text-sm">
+              <thead>
+                <tr className="soft-thead text-left text-xs font-semibold tracking-wide uppercase">
+                  <th className="soft-th sticky left-0 z-10 min-w-[260px] bg-[rgba(226,232,240,0.9)] backdrop-blur">
+                    {t(locale, "kpi.monthly")} ({rangeLabel})
+                  </th>
+                  {monthly.map((m) => (
+                    <th key={m.period} className="soft-th text-right">
+                      {m.label}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {monthlyRows.map((row) => (
+                  <tr key={row.label} className="bg-white/60">
+                    <td className="soft-td sticky left-0 z-10 bg-[rgba(255,255,255,0.85)] font-medium text-slate-900 backdrop-blur">
+                      {row.label}
+                    </td>
+                    {monthly.map((m) => (
+                      <td
+                        key={m.period}
+                        className="soft-td text-right text-slate-700"
+                      >
+                        {row.fmt(m)}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : null}
+
+        {/* Per-Trainer KPI (only when a specific branch is selected) */}
+        {!isAllBranches ? (
+          <div className="mt-6 rounded-xl bg-white/60 p-4 shadow-sm">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <div className="text-sm font-semibold text-slate-900">
+                  Trainer Conduct KPI
+                </div>
+                <div className="mt-1 text-xs text-slate-600">
+                  {selectedBranch?.name ?? "This branch"} ·{" "}
+                  {trainerWindow.label}
+                </div>
+              </div>
+
+              <AutoRefreshQueryForm
+                action="/kpi"
+                className="flex items-end gap-2"
+              >
+                <label className="block">
+                  <div className="text-[11px] text-slate-600">Mode</div>
+                  <select
+                    name="trainerMode"
+                    defaultValue={trainerMode}
+                    className="soft-select mt-1"
+                  >
+                    <option value="branch">Branch (1–end)</option>
+                    <option value="salary">Salary (16–15)</option>
+                  </select>
+                </label>
+
+                <label className="block">
+                  <div className="text-[11px] text-slate-600">View</div>
+                  <select
+                    name="trainerView"
+                    defaultValue={trainerView}
+                    className="soft-select mt-1"
+                    disabled={trainerMode === "salary"}
+                    title={
+                      trainerMode === "salary"
+                        ? "Salary mode uses payroll range; weekly breakdown is shown within it."
+                        : undefined
+                    }
+                  >
+                    <option value="monthly">Monthly</option>
+                    <option value="weekly">Weekly</option>
+                  </select>
+                </label>
+              </AutoRefreshQueryForm>
+            </div>
+
+            <div className="mt-4 overflow-x-auto">
+              {trainerKpiList.length === 0 ? (
+                <div className="rounded-lg bg-white/70 p-4 text-sm text-slate-700">
+                  No trainer conduct data for this period.
+                </div>
+              ) : (
+                <table className="w-full border-separate border-spacing-0 text-sm">
+                  <thead>
+                    <tr className="soft-thead text-left text-xs font-semibold tracking-wide uppercase">
+                      <th className="soft-th">Trainer</th>
+                      <th className="soft-th text-right">Sessions</th>
+                      <th className="soft-th text-right">Hours</th>
+                      <th className="soft-th text-right">Trials Done</th>
+                      <th className="soft-th text-right">Free</th>
+                      <th className="soft-th text-right">Paid Trial</th>
+                      <th className="soft-th text-right">Paid</th>
+                      <th className="soft-th text-right">Member</th>
+                      <th className="soft-th text-right">Group</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {trainerKpiList.map((trainer) => (
+                      <tr key={trainer.id} className="bg-white/60">
+                        <td className="soft-td font-medium text-slate-900">
+                          <a
+                            href={`/employees/${trainer.id}`}
+                            className="soft-link"
+                          >
+                            {trainer.name}
+                          </a>
+                        </td>
+                        <td className="soft-td text-right">
+                          {trainer.sessionsCount}
+                        </td>
+                        <td className="soft-td text-right">
+                          {trainer.conductHours.toFixed(1)}
+                        </td>
+                        <td className="soft-td text-right">
+                          {trainer.trialsDone}
+                        </td>
+                        <td className="soft-td text-right">
+                          {trainer.freeTrialConducts}
+                        </td>
+                        <td className="soft-td text-right">
+                          {trainer.paidTrialConducts}
+                        </td>
+                        <td className="soft-td text-right">
+                          {trainer.paidConducts}
+                        </td>
+                        <td className="soft-td text-right">
+                          {trainer.memberConducts}
+                        </td>
+                        <td className="soft-td text-right">
+                          {trainer.groupConducts}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+
+            {trainerMode === "salary" || trainerView === "weekly" ? (
+              <div className="mt-4">
+                <div className="text-xs font-semibold tracking-wide text-slate-700 uppercase">
+                  Weekly breakdown
+                </div>
+                <div className="mt-2 overflow-x-auto">
+                  {trainerWeeklyList.length === 0 ? (
+                    <div className="rounded-lg bg-white/70 p-4 text-sm text-slate-700">
+                      No weekly trainer conduct data for this period.
+                    </div>
+                  ) : (
+                    <table className="w-full border-separate border-spacing-0 text-sm">
+                      <thead>
+                        <tr className="soft-thead text-left text-xs font-semibold tracking-wide uppercase">
+                          <th className="soft-th">Week</th>
+                          <th className="soft-th">Trainer</th>
+                          <th className="soft-th text-right">Sessions</th>
+                          <th className="soft-th text-right">Hours</th>
+                          <th className="soft-th text-right">Trials Done</th>
+                          <th className="soft-th text-right">Free</th>
+                          <th className="soft-th text-right">Paid Trial</th>
+                          <th className="soft-th text-right">Paid</th>
+                          <th className="soft-th text-right">Member</th>
+                          <th className="soft-th text-right">Group</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {trainerWeeklyList.map((row) => (
+                          <tr
+                            key={`${row.trainerId}-${row.weekStart.toISOString()}`}
+                            className="bg-white/60"
+                          >
+                            <td className="soft-td font-medium whitespace-nowrap text-slate-900">
+                              {shortDateFmt.format(row.weekStart)} –{" "}
+                              {shortDateFmt.format(row.weekEnd)}
+                            </td>
+                            <td className="soft-td font-medium text-slate-900">
+                              <a
+                                href={`/employees/${row.trainerId}`}
+                                className="soft-link"
+                              >
+                                {row.name}
+                              </a>
+                            </td>
+                            <td className="soft-td text-right">
+                              {row.sessionsCount}
+                            </td>
+                            <td className="soft-td text-right">
+                              {row.conductHours.toFixed(1)}
+                            </td>
+                            <td className="soft-td text-right">
+                              {row.trialsDone}
+                            </td>
+                            <td className="soft-td text-right">
+                              {row.freeTrialConducts}
+                            </td>
+                            <td className="soft-td text-right">
+                              {row.paidTrialConducts}
+                            </td>
+                            <td className="soft-td text-right">
+                              {row.paidConducts}
+                            </td>
+                            <td className="soft-td text-right">
+                              {row.memberConducts}
+                            </td>
+                            <td className="soft-td text-right">
+                              {row.groupConducts}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  )}
+                </div>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
 
         {!isTrainerView ? (
           /* KPI Total (mobile) */
@@ -1778,263 +2027,6 @@ export default async function KpiPage({
                 </button>
               </div>
             </form>
-          </div>
-        ) : null}
-
-        {/* Per-Trainer KPI (only when a specific branch is selected) */}
-        {!isAllBranches ? (
-          <div className="mt-6 rounded-xl bg-white/60 p-4 shadow-sm">
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <div>
-                <div className="text-sm font-semibold text-slate-900">
-                  Trainer Conduct KPI
-                </div>
-                <div className="mt-1 text-xs text-slate-600">
-                  {selectedBranch?.name ?? "This branch"} ·{" "}
-                  {trainerWindow.label}
-                </div>
-              </div>
-
-              <AutoRefreshQueryForm
-                action="/kpi"
-                className="flex items-end gap-2"
-              >
-                <label className="block">
-                  <div className="text-[11px] text-slate-600">Mode</div>
-                  <select
-                    name="trainerMode"
-                    defaultValue={trainerMode}
-                    className="soft-select mt-1"
-                  >
-                    <option value="branch">Branch (1–end)</option>
-                    <option value="salary">Salary (16–15)</option>
-                  </select>
-                </label>
-
-                <label className="block">
-                  <div className="text-[11px] text-slate-600">View</div>
-                  <select
-                    name="trainerView"
-                    defaultValue={trainerView}
-                    className="soft-select mt-1"
-                    disabled={trainerMode === "salary"}
-                    title={
-                      trainerMode === "salary"
-                        ? "Salary mode uses payroll range; weekly breakdown is shown within it."
-                        : undefined
-                    }
-                  >
-                    <option value="monthly">Monthly</option>
-                    <option value="weekly">Weekly</option>
-                  </select>
-                </label>
-              </AutoRefreshQueryForm>
-            </div>
-
-            <div className="mt-4 overflow-x-auto">
-              {trainerKpiList.length === 0 ? (
-                <div className="rounded-lg bg-white/70 p-4 text-sm text-slate-700">
-                  No trainer conduct data for this period.
-                </div>
-              ) : (
-                <table className="w-full border-separate border-spacing-0 text-sm">
-                  <thead>
-                    <tr className="soft-thead text-left text-xs font-semibold tracking-wide uppercase">
-                      <th className="soft-th">Trainer</th>
-                      <th className="soft-th text-right">Sessions</th>
-                      <th className="soft-th text-right">Hours</th>
-                      <th className="soft-th text-right">Trials Done</th>
-                      <th className="soft-th text-right">Free</th>
-                      <th className="soft-th text-right">Paid Trial</th>
-                      <th className="soft-th text-right">Paid</th>
-                      <th className="soft-th text-right">Member</th>
-                      <th className="soft-th text-right">Group</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {trainerKpiList.map((trainer) => (
-                      <tr key={trainer.id} className="bg-white/60">
-                        <td className="soft-td font-medium text-slate-900">
-                          <a
-                            href={`/employees/${trainer.id}`}
-                            className="soft-link"
-                          >
-                            {trainer.name}
-                          </a>
-                        </td>
-                        <td className="soft-td text-right">
-                          {trainer.sessionsCount}
-                        </td>
-                        <td className="soft-td text-right">
-                          {trainer.conductHours.toFixed(1)}
-                        </td>
-                        <td className="soft-td text-right">
-                          {trainer.trialsDone}
-                        </td>
-                        <td className="soft-td text-right">
-                          {trainer.freeTrialConducts}
-                        </td>
-                        <td className="soft-td text-right">
-                          {trainer.paidTrialConducts}
-                        </td>
-                        <td className="soft-td text-right">
-                          {trainer.paidConducts}
-                        </td>
-                        <td className="soft-td text-right">
-                          {trainer.memberConducts}
-                        </td>
-                        <td className="soft-td text-right">
-                          {trainer.groupConducts}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-            </div>
-
-            {trainerMode === "salary" || trainerView === "weekly" ? (
-              <div className="mt-4">
-                <div className="text-xs font-semibold tracking-wide text-slate-700 uppercase">
-                  Weekly breakdown
-                </div>
-                <div className="mt-2 overflow-x-auto">
-                  {trainerWeeklyList.length === 0 ? (
-                    <div className="rounded-lg bg-white/70 p-4 text-sm text-slate-700">
-                      No weekly trainer conduct data for this period.
-                    </div>
-                  ) : (
-                    <table className="w-full border-separate border-spacing-0 text-sm">
-                      <thead>
-                        <tr className="soft-thead text-left text-xs font-semibold tracking-wide uppercase">
-                          <th className="soft-th">Week</th>
-                          <th className="soft-th">Trainer</th>
-                          <th className="soft-th text-right">Sessions</th>
-                          <th className="soft-th text-right">Hours</th>
-                          <th className="soft-th text-right">Trials Done</th>
-                          <th className="soft-th text-right">Free</th>
-                          <th className="soft-th text-right">Paid Trial</th>
-                          <th className="soft-th text-right">Paid</th>
-                          <th className="soft-th text-right">Member</th>
-                          <th className="soft-th text-right">Group</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {trainerWeeklyList.map((row) => (
-                          <tr
-                            key={`${row.trainerId}-${row.weekStart.toISOString()}`}
-                            className="bg-white/60"
-                          >
-                            <td className="soft-td font-medium whitespace-nowrap text-slate-900">
-                              {shortDateFmt.format(row.weekStart)} –{" "}
-                              {shortDateFmt.format(row.weekEnd)}
-                            </td>
-                            <td className="soft-td font-medium text-slate-900">
-                              <a
-                                href={`/employees/${row.trainerId}`}
-                                className="soft-link"
-                              >
-                                {row.name}
-                              </a>
-                            </td>
-                            <td className="soft-td text-right">
-                              {row.sessionsCount}
-                            </td>
-                            <td className="soft-td text-right">
-                              {row.conductHours.toFixed(1)}
-                            </td>
-                            <td className="soft-td text-right">
-                              {row.trialsDone}
-                            </td>
-                            <td className="soft-td text-right">
-                              {row.freeTrialConducts}
-                            </td>
-                            <td className="soft-td text-right">
-                              {row.paidTrialConducts}
-                            </td>
-                            <td className="soft-td text-right">
-                              {row.paidConducts}
-                            </td>
-                            <td className="soft-td text-right">
-                              {row.memberConducts}
-                            </td>
-                            <td className="soft-td text-right">
-                              {row.groupConducts}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  )}
-                </div>
-              </div>
-            ) : null}
-          </div>
-        ) : null}
-
-        {!isTrainerView ? (
-          /* Monthly KPI (mobile) */
-          <div className="mt-6 grid gap-3 lg:hidden">
-            {monthly.map((m) => (
-              <div
-                key={m.period}
-                className="rounded-lg bg-white/70 p-3 shadow-sm"
-              >
-                <div className="text-sm font-semibold text-slate-900">
-                  {m.label}
-                </div>
-                <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-2">
-                  {monthlyRows.map((row) => (
-                    <div
-                      key={row.label}
-                      className="col-span-2 grid grid-cols-2"
-                    >
-                      <div className="text-xs text-slate-600">{row.label}</div>
-                      <div className="text-right text-sm font-medium text-slate-900">
-                        {row.fmt(m)}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : null}
-
-        {!isTrainerView ? (
-          /* Monthly KPI (desktop table) */
-          <div className="soft-table-wrap mt-6 hidden lg:block">
-            <table className="w-full border-separate border-spacing-0 text-sm">
-              <thead>
-                <tr className="soft-thead text-left text-xs font-semibold tracking-wide uppercase">
-                  <th className="soft-th sticky left-0 z-10 min-w-[260px] bg-[rgba(226,232,240,0.9)] backdrop-blur">
-                    {t(locale, "kpi.monthly")} ({rangeLabel})
-                  </th>
-                  {monthly.map((m) => (
-                    <th key={m.period} className="soft-th text-right">
-                      {m.label}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {monthlyRows.map((row) => (
-                  <tr key={row.label} className="bg-white/60">
-                    <td className="soft-td sticky left-0 z-10 bg-[rgba(255,255,255,0.85)] font-medium text-slate-900 backdrop-blur">
-                      {row.label}
-                    </td>
-                    {monthly.map((m) => (
-                      <td
-                        key={m.period}
-                        className="soft-td text-right text-slate-700"
-                      >
-                        {row.fmt(m)}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
           </div>
         ) : null}
 

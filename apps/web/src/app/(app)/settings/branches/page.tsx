@@ -34,7 +34,20 @@ export default async function BranchSettingsPage({
 
       {error ? (
         <div className="mb-4 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-900">
-          Failed to save: {error}
+          {error === "missing_branch_name" && "Branch name is required."}
+          {error === "invalid_branch_name" && "Branch name is too long."}
+          {error === "invalid_branch_code" &&
+            "Branch code must be 1-10 chars (A-Z / 0-9)."}
+          {error === "duplicate" &&
+            "Duplicate branch name or code. Please choose another."}
+          {error === "unknown" && "Something went wrong. Please try again."}
+          {error !== "missing_branch_name" &&
+          error !== "invalid_branch_name" &&
+          error !== "invalid_branch_code" &&
+          error !== "duplicate" &&
+          error !== "unknown"
+            ? `Failed to save: ${error}`
+            : null}
         </div>
       ) : null}
 
@@ -42,10 +55,24 @@ export default async function BranchSettingsPage({
         {canCreate ? (
           <form action={createBranchAction} className="flex flex-wrap gap-2">
             <input
+              name="name"
+              placeholder="Branch name (e.g. BeMore BSD)"
+              className="soft-input w-full max-w-[320px]"
+              required
+            />
+            <input
               name="code"
-              placeholder="Branch code (KG / PI / PIK)"
+              placeholder="Code (e.g. BSD)"
               className="soft-input w-full max-w-[220px]"
             />
+            <select
+              name="status"
+              className="soft-input w-full max-w-[180px]"
+              defaultValue="active"
+            >
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
+            </select>
             <button type="submit" className="btn-primary">
               {t(locale, "branches.add")}
             </button>
@@ -73,7 +100,7 @@ export default async function BranchSettingsPage({
                 branches.map((b) => (
                   <tr key={b.id}>
                     <td className="soft-td font-medium text-slate-900">
-                      {b.code ?? b.name}
+                      {b.name}
                     </td>
                     <td className="soft-td">
                       {canCreate ? (
@@ -84,7 +111,7 @@ export default async function BranchSettingsPage({
                           <input
                             name="code"
                             defaultValue={b.code ?? ""}
-                            placeholder="KG / PI / PIK"
+                            placeholder="(optional)"
                             className="soft-input-compact w-[120px] text-sm"
                           />
                           <button type="submit" className="soft-button-compact">
@@ -92,7 +119,7 @@ export default async function BranchSettingsPage({
                           </button>
                         </form>
                       ) : (
-                        (b.code ?? b.name ?? "-")
+                        (b.code ?? "-")
                       )}
                     </td>
                     <td className="soft-td">{b.status}</td>
