@@ -379,6 +379,84 @@ Single **Score** row showing aggregated actual values calculated in real-time fr
 
 ---
 
+### 4.2 Business Report Module
+
+The Business Report page (`/business-assessment`) provides comprehensive monthly business metrics for management review.
+
+**Access:** Admin, Management (read-only)
+
+**Filters:**
+- **Fiscal Year**: Calendar year selector (2024, 2025, 2026, etc.)
+
+**Summary Cards:**
+- Total Revenue, New Tickets, Renewals, Trial Done, Total Sessions
+
+**Metric Tables (16 total):**
+
+Each table displays per-branch data with 12 monthly columns + Total/Average.
+
+| # | Table Name | Description | Data Source | Has Total |
+|---|------------|-------------|-------------|-----------|
+| 1 | Monthly Revenue | Total sales revenue per branch | `SUM(Sale.finalPrice)` | ✅ |
+| 2 | Monthly New Ticket Sales | Count of new sales | `Sale WHERE saleType='new'` | ✅ |
+| 3 | Monthly Renewal Ticket Sales | Count of renewal sales | `Sale WHERE saleType='renewal'` | ✅ |
+| 4 | Monthly New Ticket Sales % | New sales / Total sales × 100 | Calculated | ❌ |
+| 5 | Monthly Customer Unit Price | Revenue / Unique buyers | Calculated | ❌ |
+| 6 | Monthly Inquiry | All trial reservations | `TrialReservation` count | ✅ |
+| 7 | Monthly Trial Booking (Done) | Completed trials | `TrialReservation WHERE status='done'` | ✅ |
+| 8 | Monthly Ticket Buyer | Unique customers with purchases | `DISTINCT(Sale.customerId)` | ✅ |
+| 9 | Monthly Ticket Buy CVR | Buyers / Trial Done × 100 | Calculated | ❌ |
+| 10 | Monthly Renewal | Passes that renewed | `CustomerPass` with renewal sale | ✅ |
+| 11 | Monthly Non-Renewal | Passes that did not renew | `CustomerPass` without renewal | ✅ |
+| 12 | Monthly Renewal % | Renewals / (Renewals + Non-Renewals) × 100 | Calculated | ❌ |
+| 13 | Membership Person | Active members per month | `Membership WHERE startedAt ≤ EOM AND (endedAt IS NULL OR endedAt ≥ EOM)` | ❌ |
+| 14 | Monthly Total Session | Completed session count | `MemberReservation WHERE status='done'` | ✅ |
+| 15 | Monthly Personal Session Time | Hours per trainer | `MemberReservation` duration by trainer (with branch code suffix) | ✅ |
+| 16 | Monthly Ticket Details (per branch) | Sales by package | `Sale` grouped by package | ✅ |
+
+**Table Layout:**
+```
+| Branch | JAN | FEB | MAR | ... | DEC | Total |
+|--------|-----|-----|-----|-----|-----|-------|
+| PIK    |  X  |  X  |  X  | ... |  X  |  XXX  |
+| KG     |  X  |  X  |  X  | ... |  X  |  XXX  |
+| PI     |  X  |  X  |  X  | ... |  X  |  XXX  |
+| Total  |  X  |  X  |  X  | ... |  X  |  XXX  |
+| Avg    |  X  |  X  |  X  | ... |  X  |  XXX  |
+```
+
+**Design:**
+- Clean tables without outer card wrappers
+- Soft sky-to-indigo gradient header row
+- Soft blue-cyan gradient for Total row
+- Soft emerald-teal gradient for Average row
+- Alternating white/slate50 for data rows
+- Summary cards with emoji icons and soft gradient backgrounds
+
+**Data Flow:**
+```
+Employee (roleLabel='Trainer', branchId)
+    │
+    ▼
+MemberReservation (trainerId, status='done', startTime, endTime)
+    │
+    ├─> Duration calculated: (endTime - startTime) in hours
+    │   └─> Fallback to 1 hour if invalid
+    │
+    ▼
+Aggregated by trainer + period (YYYY-MM)
+    │
+    ▼
+Display: "Trainer Name (Branch Code)" to distinguish trainers across branches
+```
+
+**Export Feature:**
+- Endpoint: `GET /api/business-assessment/export?year=YYYY&format=xlsx`
+- Generates Excel workbook with sheets for each metric table
+- Includes Summary, all 14 branch-based tables, Personal Session Time, and Ticket Details per branch
+
+---
+
 ### 5. Data Integration & Flow
 
 This section describes how data flows between modules and how `globalStatus` is computed.

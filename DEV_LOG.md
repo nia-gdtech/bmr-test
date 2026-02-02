@@ -1,5 +1,34 @@
 # Dev Log
 
+## 2026-02-02
+- Implemented Business Report page (`/business-assessment`) with comprehensive monthly metrics.
+- Shortened navbar label from "Business Assessment" to "Biz Report" in all languages.
+- Redesigned page with clean, unified color theme (slate/sky/amber) - removed excessive colorful styling.
+- Fixed Membership Person to display as monthly table (active members per month per branch).
+- Added 16 metric tables covering all required KPIs:
+  1. Monthly Revenue
+  2. Monthly New Ticket Sales
+  3. Monthly Renewal Ticket Sales
+  4. Monthly New Ticket Sales Percentage
+  5. Monthly Customer Unit Price
+  6. Monthly Inquiry
+  7. Monthly Trial Booking (Done)
+  8. Monthly Ticket Buyer
+  9. Monthly Ticket Buy CVR
+  10. Monthly Renewal
+  11. Monthly Non-Renewal
+  12. Monthly Renewal Percentage
+  13. Membership Person (monthly)
+  14. Monthly Total Session
+  15. Monthly Personal Session Time (per trainer)
+  16. Monthly Ticket Details (per branch, per package)
+- Each table shows per-branch data with Total and Monthly Average rows.
+- Added Export to Excel feature (`/api/business-assessment/export`) with all metric sheets.
+- Fixed duplicate React key warning for trainer rows (use trainerId instead of trainerName).
+- Added trainer branch code suffix to trainer names (e.g., "Demo Ari (PIK)") to distinguish trainers with same name across branches.
+- Added descriptive text under each metric table explaining data source and calculation logic.
+- Verified: web typecheck pass.
+
 ## 2026-01-25
 - Fixed Scheduling grid hydration error by removing invalid nested <tbody> structure (switched date-group rendering to fragments inside a single tbody).
 - Updated Scheduling grid visuals to be more readable: clearer date header row, wider trainer column w/ branch badge, and compact slot cards with Trial/Member indicator + status.

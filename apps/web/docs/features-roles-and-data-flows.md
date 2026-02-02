@@ -51,6 +51,49 @@ Bagian ini menjelaskan alur dari awal penggunaan sampai data mengalir antar hala
 
 **Alur data:** SessionBooking/ClassSession + Sales + Trial → KPI/Reports
 
+---
+
+## 11) Business Report (Biz Report)
+**Tujuan:** Laporan bulanan komprehensif untuk manajemen.
+**Data utama:** `Sale`, `TrialReservation`, `MemberReservation`, `CustomerPass`, `Membership`, `Employee`, `Branch`, `Package`.
+
+**Alur:**
+1. Pilih Fiscal Year (filter tahun kalender Jan-Des).
+2. Lihat 5 summary cards (Revenue, New Tickets, Renewals, Trial Done, Sessions).
+3. Lihat 16 tabel metrik dengan breakdown per branch per bulan.
+4. Export ke Excel jika diperlukan.
+
+**Tabel Metrik:**
+| # | Metric | Sumber Data |
+|---|--------|-------------|
+| 1 | Monthly Revenue | `SUM(Sale.finalPrice)` |
+| 2 | New Ticket Sales | `Sale WHERE saleType='new'` |
+| 3 | Renewal Ticket Sales | `Sale WHERE saleType='renewal'` |
+| 4 | New Ticket Sales % | Calculated: new/(new+renewal)×100 |
+| 5 | Customer Unit Price | Revenue / Unique Buyers |
+| 6 | Monthly Inquiry | `TrialReservation` count (all status) |
+| 7 | Trial Booking Done | `TrialReservation WHERE status='done'` |
+| 8 | Ticket Buyer | `DISTINCT(Sale.customerId)` |
+| 9 | Ticket Buy CVR | Buyers / Trial Done × 100 |
+| 10 | Monthly Renewal | `CustomerPass` dengan renewal sale |
+| 11 | Monthly Non-Renewal | `CustomerPass` tanpa renewal |
+| 12 | Renewal % | Renewal / (Renewal+Non-Renewal) × 100 |
+| 13 | Membership Person | `Membership` aktif di akhir bulan |
+| 14 | Total Session | `MemberReservation WHERE status='done'` |
+| 15 | Personal Session Time | Durasi per trainer dari `MemberReservation` |
+| 16 | Ticket Details | `Sale` grouped by `Package` per branch |
+
+**Catatan Trainer:**
+- Trainer ditampilkan dengan format "Nama (Kode Cabang)" untuk membedakan trainer dengan nama sama di cabang berbeda.
+- Data dari `Employee WHERE roleLabel LIKE '%trainer%'`.
+- Durasi dihitung dari `endTime - startTime` (default 1 jam jika tidak valid).
+
+**Role:**
+- admin/management: view + export
+- cs/trainer/marketing: view-only (jika diizinkan)
+
+---
+
 ## Daftar Role
 - **admin**: akses penuh (create/edit/delete) semua fitur
 - **cs**: operasional frontdesk (reservasi, scheduling, sales) pada branch sendiri

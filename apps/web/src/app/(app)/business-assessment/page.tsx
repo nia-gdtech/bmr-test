@@ -2,8 +2,45 @@ import { PageTitle } from "@/components/PageTitle";
 import { AutoRefreshQueryForm } from "@/components/AutoRefreshQueryForm";
 import { prisma } from "@/lib/db";
 import { getLocale } from "@/lib/i18n";
+import { BRANCH_COLOR_MAP, tryNormalizeBranchCode } from "@/lib/branchColors";
 
 export const dynamic = "force-dynamic";
+
+// Clean soft color theme - pleasant pastels
+const theme = {
+  tableHeader: "bg-gradient-to-r from-sky-50 to-indigo-50",
+  tableHeaderText: "text-slate-700",
+  rowEven: "bg-white",
+  rowOdd: "bg-slate-50/30",
+  totalRow: "bg-gradient-to-r from-blue-50 to-cyan-50",
+  totalRowText: "text-blue-800",
+  avgRow: "bg-gradient-to-r from-sky-50 to-blue-50",
+  avgRowText: "text-blue-700",
+};
+
+function getTitleEmoji(title: string): string {
+  const map: Record<string, string> = {
+    "Monthly Revenue": "💰",
+    "Monthly New Ticket Sales": "🎫",
+    "Monthly Renewal Ticket Sales": "🔄",
+    "Monthly New Ticket Sales Percentage": "📈",
+    "Monthly Customer Unit Price": "🏷️",
+    "Monthly Inquiry": "💬",
+    "Monthly Trial Booking (Done)": "✅",
+    "Monthly Ticket Buyer": "👥",
+    "Monthly Ticket Buy CVR": "🎯",
+    "Monthly Renewal": "🔁",
+    "Monthly Non-Renewal": "⚠️",
+    "Monthly Renewal Percentage": "📊",
+    "Membership Person": "🧍",
+    "Monthly Total Session": "⏱️",
+    "Monthly Personal Session Time (Hours)": "⏰",
+    "Monthly Ticket Details": "📦",
+    "Summary": "📌",
+  };
+
+  return map[title] ?? "📌";
+}
 
 function parseFiscalYearParam(value: string | undefined): number {
   const now = new Date();
@@ -41,9 +78,54 @@ function formatCurrency(value: number | null | undefined): string {
   }).format(value);
 }
 
+function formatCurrencyNoPrefix(value: number | null | undefined): string {
+  if (value == null) return "-";
+  return new Intl.NumberFormat("id-ID", {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  }).format(value);
+}
+
 function formatPercent(value: number | null | undefined): string {
   if (value == null) return "-";
   return `${value.toFixed(1)}%`;
+}
+
+// Branch badge component with predefined colors
+function BranchBadge({ branchLabel }: { branchLabel: string }) {
+  const branchCode = tryNormalizeBranchCode(branchLabel);
+  const color = branchCode ? BRANCH_COLOR_MAP[branchCode] : "#E5E7EB";
+
+  return (
+    <span
+      className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold border"
+      style={{ backgroundColor: color, borderColor: "rgba(15, 23, 42, 0.12)", color: "#0F172A" }}
+    >
+      {branchLabel}
+    </span>
+  );
+}
+
+// Get description for a table title (English)
+function getTableDescription(title: string): string {
+  const descriptions: Record<string, string> = {
+    "Monthly Revenue": "Total revenue from ticket sales per branch (from Sale.finalPrice).",
+    "Monthly New Ticket Sales": "Number of new ticket sales per branch (Sale with saleType='new').",
+    "Monthly Renewal Ticket Sales": "Number of ticket renewals per branch (Sale with saleType='renewal').",
+    "Monthly New Ticket Sales Percentage": "Percentage of new tickets from total sales (New / (New+Renewal) × 100).",
+    "Monthly Customer Unit Price": "Average price per customer (Revenue / Unique Buyers).",
+    "Monthly Inquiry": "Number of trial reservations received (all statuses).",
+    "Monthly Trial Booking (Done)": "Number of completed trials (status='done').",
+    "Monthly Ticket Buyer": "Number of unique customers who bought tickets.",
+    "Monthly Ticket Buy CVR": "Conversion rate: Buyers / Trial Done × 100.",
+    "Monthly Renewal": "Number of passes renewed (from expired CustomerPass + renewal sale).",
+    "Monthly Non-Renewal": "Number of passes not renewed.",
+    "Monthly Renewal Percentage": "Renewal percentage from total expired passes (Renewal / Total Expired × 100).",
+    "Membership Person": "Number of active members at end of month (Membership with startedAt ≤ end of month and endedAt null or ≥ end of month).",
+    "Monthly Total Session": "Number of completed member sessions (MemberReservation with status='done').",
+    "Monthly Session Per Trainer": "Completed sessions per trainer (MemberReservation with status='done').",
+  };
+  return descriptions[title] || "";
 }
 
 type BranchMetricData = {
@@ -57,10 +139,29 @@ type MetricTableData = {
   title: string;
   isCurrency?: boolean;
   isPercent?: boolean;
+  noTotal?: boolean;
   branchData: BranchMetricData[];
   totals: Record<string, number>;
   grandTotal: number;
   monthlyAverage: number;
+};
+
+type TicketDetailData = {
+  packageName: string;
+  monthlyValues: Record<string, number>;
+  total: number;
+};
+
+type TicketDetailTableData = {
+  branchLabel: string;
+  packages: TicketDetailData[];
+};
+
+type TrainerSessionData = {
+  trainerId: string;
+  trainerName: string;
+  monthlyValues: Record<string, number>;
+  total: number;
 };
 
 export default async function BusinessAssessmentPage({
@@ -84,14 +185,25 @@ export default async function BusinessAssessmentPage({
     take: 500,
   });
 
+  // Fetch trainers for personal session time (include branch for display)
+  const trainers = await prisma.employee.findMany({
+    where: { 
+      status: "active",
+      roleLabel: { contains: "trainer", mode: "insensitive" },
+    },
+    select: { id: true, name: true, branchId: true, branch: { select: { code: true, name: true } } },
+    orderBy: [{ branch: { code: "asc" } }, { name: "asc" }],
+    take: 500,
+  });
+
   const branchIds = branches.map((b) => b.id);
 
   // Date range for the year
   const startDate = new Date(year, 0, 1);
   const endDate = new Date(year + 1, 0, 1);
 
-  // Fetch all data without branch filter
-  const [sales, trialReservations, memberReservations, customerPasses, customers] = await Promise.all([
+  // Fetch all data
+  const [sales, trialReservations, memberReservations, customerPasses, packages, memberships] = await Promise.all([
     prisma.sale.findMany({
       where: {
         date: { gte: startDate, lt: endDate },
@@ -104,16 +216,17 @@ export default async function BusinessAssessmentPage({
         saleType: true,
         date: true,
         finalPrice: true,
+        packageId: true,
+        package: { select: { name: true } },
       },
       take: 200_000,
     }),
     prisma.trialReservation.findMany({
       where: {
         bookingDate: { gte: startDate, lt: endDate },
-        status: "done",
         branchId: { in: branchIds },
       },
-      select: { id: true, branchId: true, bookingDate: true },
+      select: { id: true, branchId: true, bookingDate: true, status: true },
       take: 200_000,
     }),
     prisma.memberReservation.findMany({
@@ -125,6 +238,7 @@ export default async function BusinessAssessmentPage({
       select: {
         id: true,
         branchId: true,
+        trainerId: true,
         bookingDate: true,
         startTime: true,
         endTime: true,
@@ -136,16 +250,27 @@ export default async function BusinessAssessmentPage({
         expiresAt: { gte: startDate, lt: endDate },
         sale: { branchId: { in: branchIds } },
       },
-      select: { id: true, customerId: true, expiresAt: true, sale: { select: { branchId: true } } },
+      select: { 
+        id: true, 
+        customerId: true, 
+        expiresAt: true, 
+        status: true,
+        sale: { select: { branchId: true, saleType: true } } 
+      },
       take: 200_000,
     }),
-    prisma.customer.findMany({
+    prisma.package.findMany({
+      where: { status: "active" },
+      select: { id: true, name: true },
+      take: 500,
+    }),
+    prisma.membership.findMany({
       where: {
-        status: "active",
-        createdAt: { gte: startDate, lt: endDate },
         branchId: { in: branchIds },
+        startedAt: { lt: endDate },
+        OR: [{ endedAt: null }, { endedAt: { gte: startDate } }],
       },
-      select: { id: true, branchId: true, createdAt: true },
+      select: { id: true, branchId: true, customerId: true, status: true, startedAt: true, endedAt: true },
       take: 200_000,
     }),
   ]);
@@ -172,14 +297,41 @@ export default async function BusinessAssessmentPage({
   };
 
   const revenueByBranch = initBranchPeriodData();
-  const newMemberSalesByBranch = initBranchPeriodData();
-  const renewalSalesByBranch = initBranchPeriodData();
-  const ticketQtyByBranch = initBranchPeriodData();
+  const newTicketSalesByBranch = initBranchPeriodData();
+  const renewalTicketSalesByBranch = initBranchPeriodData();
   const trialDoneByBranch = initBranchPeriodData();
-  const conductHoursByBranch = initBranchPeriodData();
-  const customerVisitsByBranch = initBranchPeriodData();
-  const newCustomersByBranch = initBranchPeriodData();
-  const expiredByBranch = initBranchPeriodData();
+  const inquiryByBranch = initBranchPeriodData();
+  const ticketBuyerByBranch = initBranchPeriodData();
+  const sessionCountByBranch = initBranchPeriodData();
+  const renewalCountByBranch = initBranchPeriodData();
+  const nonRenewalCountByBranch = initBranchPeriodData();
+  const membershipPersonByBranch = initBranchPeriodData();
+  
+  // Package-wise sales per branch
+  type PackageSalesData = Record<string, Record<string, Record<string, number>>>;
+  const ticketDetailsByBranch: PackageSalesData = {};
+  for (const branch of branches) {
+    ticketDetailsByBranch[branch.id] = {};
+  }
+
+  // Trainer session hours
+  type TrainerPeriodData = Record<string, Record<string, number>>;
+  const trainerSessionHours: TrainerPeriodData = {};
+  for (const trainer of trainers) {
+    trainerSessionHours[trainer.id] = {};
+    for (const period of periods) {
+      trainerSessionHours[trainer.id][period] = 0;
+    }
+  }
+
+  // Track unique ticket buyers per branch per period
+  const ticketBuyersSet: Record<string, Record<string, Set<string>>> = {};
+  for (const branch of branches) {
+    ticketBuyersSet[branch.id] = {};
+    for (const period of periods) {
+      ticketBuyersSet[branch.id][period] = new Set();
+    }
+  }
 
   // Process sales
   for (const sale of sales) {
@@ -188,11 +340,33 @@ export default async function BusinessAssessmentPage({
     if (!periods.includes(period)) continue;
     
     revenueByBranch[sale.branchId][period] += Number(sale.finalPrice) || 0;
-    ticketQtyByBranch[sale.branchId][period] += 1;
+    
+    if (sale.customerId) {
+      ticketBuyersSet[sale.branchId][period].add(sale.customerId);
+    }
+    
     if (sale.saleType === "new") {
-      newMemberSalesByBranch[sale.branchId][period] += 1;
+      newTicketSalesByBranch[sale.branchId][period] += 1;
     } else if (sale.saleType === "renewal") {
-      renewalSalesByBranch[sale.branchId][period] += 1;
+      renewalTicketSalesByBranch[sale.branchId][period] += 1;
+    }
+    
+    // Track package details
+    if (sale.packageId && sale.package?.name) {
+      if (!ticketDetailsByBranch[sale.branchId][sale.packageId]) {
+        ticketDetailsByBranch[sale.branchId][sale.packageId] = {};
+        for (const p of periods) {
+          ticketDetailsByBranch[sale.branchId][sale.packageId][p] = 0;
+        }
+      }
+      ticketDetailsByBranch[sale.branchId][sale.packageId][period] += 1;
+    }
+  }
+
+  // Convert buyer sets to counts
+  for (const branch of branches) {
+    for (const period of periods) {
+      ticketBuyerByBranch[branch.id][period] = ticketBuyersSet[branch.id][period].size;
     }
   }
 
@@ -201,7 +375,12 @@ export default async function BusinessAssessmentPage({
     if (!trial.branchId) continue;
     const period = getPeriod(trial.bookingDate);
     if (!periods.includes(period)) continue;
-    trialDoneByBranch[trial.branchId][period] += 1;
+    
+    inquiryByBranch[trial.branchId][period] += 1;
+    
+    if (trial.status === "done") {
+      trialDoneByBranch[trial.branchId][period] += 1;
+    }
   }
 
   // Process member reservations
@@ -209,6 +388,8 @@ export default async function BusinessAssessmentPage({
     if (!res.branchId) continue;
     const period = getPeriod(res.bookingDate);
     if (!periods.includes(period)) continue;
+    
+    sessionCountByBranch[res.branchId][period] += 1;
     
     let durationHours = 1;
     if (res.startTime && res.endTime) {
@@ -218,31 +399,55 @@ export default async function BusinessAssessmentPage({
       durationHours = diffMs / (1000 * 60 * 60);
       if (durationHours <= 0) durationHours = 1;
     }
-    conductHoursByBranch[res.branchId][period] += durationHours;
-    customerVisitsByBranch[res.branchId][period] += 1;
+    
+    if (res.trainerId && trainerSessionHours[res.trainerId]) {
+      trainerSessionHours[res.trainerId][period] += durationHours;
+    }
   }
 
-  // Process new customers
-  for (const cust of customers) {
-    if (!cust.branchId) continue;
-    const period = getPeriod(cust.createdAt);
-    if (!periods.includes(period)) continue;
-    newCustomersByBranch[cust.branchId][period] += 1;
-  }
-
-  // Process expired passes
+  // Process expired passes for renewal/non-renewal
   for (const pass of customerPasses) {
     if (!pass.expiresAt || !pass.sale?.branchId) continue;
     const period = getPeriod(pass.expiresAt);
     if (!periods.includes(period)) continue;
-    expiredByBranch[pass.sale.branchId][period] += 1;
+    
+    if (pass.sale.saleType === "renewal") {
+      renewalCountByBranch[pass.sale.branchId][period] += 1;
+    } else {
+      nonRenewalCountByBranch[pass.sale.branchId][period] += 1;
+    }
+  }
+
+  // Calculate membership person per month (active memberships at end of each month)
+  for (const membership of memberships) {
+    if (!membership.branchId) continue;
+    
+    for (const period of periods) {
+      const [yearStr, monthStr] = period.split("-");
+      const periodYear = parseInt(yearStr, 10);
+      const periodMonth = parseInt(monthStr, 10);
+      const endOfMonth = new Date(periodYear, periodMonth, 0); // Last day of month
+      
+      const mStartDate = membership.startedAt ? new Date(membership.startedAt) : null;
+      const mEndDate = membership.endedAt ? new Date(membership.endedAt) : null;
+
+      // Active at end-of-month: started on/before EOM and not ended before EOM.
+      // Avoid using current `status` alone, otherwise future/late-starting memberships
+      // would be counted for every month.
+      const isActiveAtEndOfMonth =
+        !!mStartDate && mStartDate <= endOfMonth && (!mEndDate || mEndDate >= endOfMonth);
+
+      if (isActiveAtEndOfMonth) {
+        membershipPersonByBranch[membership.branchId][period] += 1;
+      }
+    }
   }
 
   // Helper to build table data from branch period data
   const buildTableData = (
     title: string,
     data: BranchPeriodData,
-    options?: { isCurrency?: boolean; isPercent?: boolean }
+    options?: { isCurrency?: boolean; isPercent?: boolean; noTotal?: boolean }
   ): MetricTableData => {
     const branchData: BranchMetricData[] = branches.map((branch) => {
       const monthlyValues = data[branch.id] || {};
@@ -255,7 +460,6 @@ export default async function BusinessAssessmentPage({
       };
     });
 
-    // Calculate totals per period
     const totals: Record<string, number> = {};
     for (const period of periods) {
       totals[period] = branchData.reduce((sum, bd) => sum + (bd.monthlyValues[period] || 0), 0);
@@ -268,6 +472,7 @@ export default async function BusinessAssessmentPage({
       title,
       isCurrency: options?.isCurrency,
       isPercent: options?.isPercent,
+      noTotal: options?.noTotal,
       branchData,
       totals,
       grandTotal,
@@ -275,26 +480,99 @@ export default async function BusinessAssessmentPage({
     };
   };
 
+  // Calculate percentage data
+  const newTicketSalesPercentByBranch = initBranchPeriodData();
+  const ticketBuyCVRByBranch = initBranchPeriodData();
+  const renewalPercentByBranch = initBranchPeriodData();
+  const customerUnitPriceByBranch = initBranchPeriodData();
+  
+  for (const branch of branches) {
+    for (const period of periods) {
+      const newSales = newTicketSalesByBranch[branch.id][period];
+      const renewalSales = renewalTicketSalesByBranch[branch.id][period];
+      const totalSales = newSales + renewalSales;
+      
+      if (totalSales > 0) {
+        newTicketSalesPercentByBranch[branch.id][period] = (newSales / totalSales) * 100;
+      }
+      
+      const trialDone = trialDoneByBranch[branch.id][period];
+      const buyers = ticketBuyerByBranch[branch.id][period];
+      if (trialDone > 0) {
+        ticketBuyCVRByBranch[branch.id][period] = (buyers / trialDone) * 100;
+      }
+      
+      const renewals = renewalCountByBranch[branch.id][period];
+      const nonRenewals = nonRenewalCountByBranch[branch.id][period];
+      const totalExpired = renewals + nonRenewals;
+      if (totalExpired > 0) {
+        renewalPercentByBranch[branch.id][period] = (renewals / totalExpired) * 100;
+      }
+      
+      const revenue = revenueByBranch[branch.id][period];
+      if (buyers > 0) {
+        customerUnitPriceByBranch[branch.id][period] = revenue / buyers;
+      }
+    }
+  }
+
   // Build all metric tables
   const tables: MetricTableData[] = [
-    buildTableData("📊 Monthly Revenue", revenueByBranch, { isCurrency: true }),
-    buildTableData("🆕 Monthly New Member Sales", newMemberSalesByBranch),
-    buildTableData("🔄 Monthly Renewal", renewalSalesByBranch),
-    buildTableData("🎫 Monthly Ticket Qty", ticketQtyByBranch),
-    buildTableData("✅ Monthly Trial Done", trialDoneByBranch),
-    buildTableData("⏱️ Monthly Session Hours", conductHoursByBranch),
-    buildTableData("👥 Monthly Customer Visits", customerVisitsByBranch),
-    buildTableData("🆕 Monthly New Customers", newCustomersByBranch),
-    buildTableData("⏳ Monthly Expired Passes", expiredByBranch),
+    buildTableData("Monthly Revenue", revenueByBranch, { isCurrency: true }),
+    buildTableData("Monthly New Ticket Sales", newTicketSalesByBranch),
+    buildTableData("Monthly Renewal Ticket Sales", renewalTicketSalesByBranch),
+    buildTableData("Monthly New Ticket Sales Percentage", newTicketSalesPercentByBranch, { isPercent: true, noTotal: true }),
+    buildTableData("Monthly Customer Unit Price", customerUnitPriceByBranch, { isCurrency: true, noTotal: true }),
+    buildTableData("Monthly Inquiry", inquiryByBranch),
+    buildTableData("Monthly Trial Booking (Done)", trialDoneByBranch),
+    buildTableData("Monthly Ticket Buyer", ticketBuyerByBranch),
+    buildTableData("Monthly Ticket Buy CVR", ticketBuyCVRByBranch, { isPercent: true, noTotal: true }),
+    buildTableData("Monthly Renewal", renewalCountByBranch),
+    buildTableData("Monthly Non-Renewal", nonRenewalCountByBranch),
+    buildTableData("Monthly Renewal Percentage", renewalPercentByBranch, { isPercent: true, noTotal: true }),
+    buildTableData("Membership Person", membershipPersonByBranch, { noTotal: true }),
+    buildTableData("Monthly Total Session", sessionCountByBranch),
   ];
+
+  // Build trainer session time table (include branch code in name to distinguish trainers)
+  const trainerSessionData: TrainerSessionData[] = trainers.map(trainer => {
+    const monthlyValues = trainerSessionHours[trainer.id] || {};
+    const total = Object.values(monthlyValues).reduce((a, b) => a + b, 0);
+    const branchCode = trainer.branch?.code || trainer.branch?.name || "";
+    const displayName = branchCode ? `${trainer.name} (${branchCode})` : trainer.name;
+    return {
+      trainerId: trainer.id,
+      trainerName: displayName,
+      monthlyValues,
+      total,
+    };
+  });
+
+  // Build ticket details per branch
+  const ticketDetailsPerBranch: TicketDetailTableData[] = branches.map(branch => {
+    const packageData = ticketDetailsByBranch[branch.id] || {};
+    const packagesList: TicketDetailData[] = Object.entries(packageData).map(([pkgId, periodData]) => {
+      const pkg = packages.find(p => p.id === pkgId);
+      const total = Object.values(periodData).reduce((a, b) => a + b, 0);
+      return {
+        packageName: pkg?.name || "Unknown",
+        monthlyValues: periodData,
+        total,
+      };
+    }).filter(p => p.total > 0).sort((a, b) => b.total - a.total);
+    
+    return {
+      branchLabel: branch.code || branch.name,
+      packages: packagesList,
+    };
+  });
 
   // Calculate overall stats
   const totalRevenue = tables[0].grandTotal;
-  const totalSales = tables[3].grandTotal;
-  const totalNewMembers = tables[1].grandTotal;
+  const totalNewTickets = tables[1].grandTotal;
   const totalRenewals = tables[2].grandTotal;
-  const totalTrialDone = tables[4].grandTotal;
-  const totalSessionHours = tables[5].grandTotal;
+  const totalTrialDone = tables[6].grandTotal;
+  const totalSessions = tables[13].grandTotal;
 
   // Generate year options
   const currentYear = new Date().getFullYear();
@@ -305,14 +583,152 @@ export default async function BusinessAssessmentPage({
     currentYear + 1,
   ];
 
+  // Trainer session totals
+  const trainerTotals: Record<string, number> = {};
+  for (const period of periods) {
+    trainerTotals[period] = trainerSessionData.reduce((sum, t) => sum + (t.monthlyValues[period] || 0), 0);
+  }
+  const trainerGrandTotal = trainerSessionData.reduce((sum, t) => sum + t.total, 0);
+  const trainerMonthlyAvg = trainerGrandTotal / periods.length;
+
+  // Render a metric table
+  const renderMetricTable = (table: MetricTableData, index: number) => {
+    return (
+      <div key={table.title} className="overflow-x-auto pb-6">
+        <div className="mb-1 text-sm font-semibold text-slate-800">
+          {getTitleEmoji(table.title)} {index + 1}. {table.title}
+        </div>
+        <p className="mb-2 text-xs text-slate-500 italic">
+          {getTableDescription(table.title)}
+        </p>
+
+        <div className="rounded-lg overflow-hidden border border-slate-200">
+          <table className="w-full border-collapse text-xs">
+            <thead>
+              <tr className={theme.tableHeader}>
+                <th className={`px-3 py-2 text-left font-semibold ${theme.tableHeaderText} sticky left-0 z-10 ${theme.tableHeader} min-w-[100px] border-b border-slate-200`}>
+                  Branch
+                </th>
+                {periods.map((p) => {
+                  const monthNum = parseInt(p.split("-")[1], 10);
+                  const monthName = new Date(year, monthNum - 1, 1).toLocaleDateString(
+                    locale,
+                    { month: "short" },
+                  );
+                  return (
+                    <th
+                      key={p}
+                      className={`px-2 py-2 text-center font-semibold ${theme.tableHeaderText} whitespace-nowrap min-w-[60px] border-b border-slate-200`}
+                    >
+                      {monthName.toUpperCase()}{table.isCurrency ? " (Rp)" : ""}
+                    </th>
+                  );
+                })}
+                {!table.noTotal && (
+                  <th className={`px-3 py-2 text-center font-bold ${theme.tableHeaderText} min-w-[70px] border-b border-slate-200`}>
+                    Total{table.isCurrency ? " (Rp)" : ""}
+                  </th>
+                )}
+              </tr>
+            </thead>
+            <tbody>
+              {table.branchData.map((bd, idx) => (
+                <tr
+                  key={bd.branchId}
+                  className={idx % 2 === 0 ? theme.rowEven : theme.rowOdd}
+                >
+                  <td className={`px-3 py-2 sticky left-0 z-10 ${idx % 2 === 0 ? theme.rowEven : theme.rowOdd} border-b border-slate-100`}>
+                    <BranchBadge branchLabel={bd.branchLabel} />
+                  </td>
+                  {periods.map((p) => (
+                    <td key={p} className="px-2 py-2 text-center text-slate-600 border-b border-slate-100">
+                      {table.isCurrency
+                        ? formatCurrencyNoPrefix(bd.monthlyValues[p] || 0)
+                        : table.isPercent
+                          ? formatPercent(bd.monthlyValues[p] || 0)
+                          : formatNumber(bd.monthlyValues[p] || 0)}
+                    </td>
+                  ))}
+                  {!table.noTotal && (
+                    <td className="px-3 py-2 text-center font-semibold text-slate-700 border-b border-slate-100">
+                      {table.isCurrency
+                        ? formatCurrencyNoPrefix(bd.total)
+                        : table.isPercent
+                          ? formatPercent(bd.total / periods.length)
+                          : formatNumber(bd.total)}
+                    </td>
+                  )}
+                </tr>
+              ))}
+              {!table.noTotal && (
+                <tr className={theme.totalRow}>
+                  <td className={`px-3 py-2 sticky left-0 z-10 font-semibold ${theme.totalRowText} ${theme.totalRow} border-b border-slate-200`}>
+                    Total
+                  </td>
+                  {periods.map((p) => (
+                    <td key={p} className={`px-2 py-2 text-center font-medium ${theme.totalRowText} border-b border-slate-200`}>
+                      {table.isCurrency
+                        ? formatCurrencyNoPrefix(table.totals[p])
+                        : formatNumber(table.totals[p])}
+                    </td>
+                  ))}
+                  <td className={`px-3 py-2 text-center font-bold ${theme.totalRowText} border-b border-slate-200`}>
+                    {table.isCurrency
+                      ? formatCurrencyNoPrefix(table.grandTotal)
+                      : formatNumber(table.grandTotal)}
+                  </td>
+                </tr>
+              )}
+              <tr className={theme.avgRow}>
+                <td className={`px-3 py-2 sticky left-0 z-10 font-medium ${theme.avgRowText} ${theme.avgRow}`}>
+                  Monthly Average
+                </td>
+                {periods.map((p) => {
+                  const branchCount = branches.length;
+                  if (branchCount === 0) {
+                    return (
+                      <td key={p} className={`px-2 py-2 text-center ${theme.avgRowText}`}>
+                        -
+                      </td>
+                    );
+                  }
+
+                  const monthlyAvg = table.totals[p] / branchCount;
+                  return (
+                    <td key={p} className={`px-2 py-2 text-center ${theme.avgRowText}`}>
+                      {table.isCurrency
+                        ? formatCurrencyNoPrefix(monthlyAvg)
+                        : table.isPercent
+                          ? formatPercent(monthlyAvg)
+                          : formatNumber(monthlyAvg)}
+                    </td>
+                  );
+                })}
+                {!table.noTotal && (
+                  <td className={`px-3 py-2 text-center font-semibold ${theme.avgRowText}`}>
+                    {table.isCurrency
+                      ? formatCurrencyNoPrefix(table.monthlyAverage)
+                      : table.isPercent
+                        ? formatPercent(table.monthlyAverage)
+                        : formatNumber(table.monthlyAverage)}
+                  </td>
+                )}
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    );
+  };
+
   return (
-    <div>
+    <div className="min-h-screen pb-8">
       <PageTitle
-        title="Business Assessment"
-        description="Comprehensive business metrics and performance analysis (read-only view for management)"
+        title="Business Report"
+        description="Comprehensive business metrics and performance analysis"
       />
 
-      {/* Year Filter Only */}
+      {/* Year Filter */}
       <div className="mb-6">
         <AutoRefreshQueryForm
           action="/business-assessment"
@@ -323,13 +739,13 @@ export default async function BusinessAssessmentPage({
               htmlFor="year"
               className="mb-1 block text-sm font-medium text-slate-700"
             >
-              Year
+              Fiscal Year
             </label>
             <select
               id="year"
               name="year"
               defaultValue={year}
-              className="rounded-md border border-slate-300 px-3 py-1.5 text-sm"
+              className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm shadow-sm focus:border-sky-500 focus:ring-1 focus:ring-sky-500"
             >
               {yearOptions.map((y) => (
                 <option key={y} value={y}>
@@ -338,63 +754,160 @@ export default async function BusinessAssessmentPage({
               ))}
             </select>
           </div>
+
+          <div className="flex items-end gap-2">
+            <a
+              href={`/api/business-assessment/export?year=${year}&format=xlsx`}
+              className="inline-flex items-center rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50"
+            >
+              ⬇️ Export
+            </a>
+          </div>
         </AutoRefreshQueryForm>
       </div>
 
       {/* Summary Stats */}
-      <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-6">
-        <div className="soft-panel">
-          <div className="text-xs text-slate-600">Total Revenue</div>
-          <div className="mt-1 text-lg font-semibold">
+      <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
+        <div className="rounded-xl border border-blue-100 bg-gradient-to-br from-blue-50 to-indigo-50 p-4 shadow-sm">
+          <div className="text-xs font-medium text-blue-600">💰 Total Revenue</div>
+          <div className="mt-1 text-lg font-bold text-blue-900">
             {formatCurrency(totalRevenue)}
           </div>
         </div>
-        <div className="soft-panel">
-          <div className="text-xs text-slate-600">Total Sales</div>
-          <div className="mt-1 text-lg font-semibold">
-            {formatNumber(totalSales)}
+        <div className="rounded-xl border border-emerald-100 bg-gradient-to-br from-emerald-50 to-teal-50 p-4 shadow-sm">
+          <div className="text-xs font-medium text-emerald-600">🎫 New Tickets</div>
+          <div className="mt-1 text-lg font-bold text-emerald-900">
+            {formatNumber(totalNewTickets)}
           </div>
         </div>
-        <div className="soft-panel">
-          <div className="text-xs text-slate-600">New Members</div>
-          <div className="mt-1 text-lg font-semibold">
-            {formatNumber(totalNewMembers)}
-          </div>
-        </div>
-        <div className="soft-panel">
-          <div className="text-xs text-slate-600">Renewals</div>
-          <div className="mt-1 text-lg font-semibold">
+        <div className="rounded-xl border border-violet-100 bg-gradient-to-br from-violet-50 to-purple-50 p-4 shadow-sm">
+          <div className="text-xs font-medium text-violet-600">🔄 Renewals</div>
+          <div className="mt-1 text-lg font-bold text-violet-900">
             {formatNumber(totalRenewals)}
           </div>
         </div>
-        <div className="soft-panel">
-          <div className="text-xs text-slate-600">Trial Done</div>
-          <div className="mt-1 text-lg font-semibold">
+        <div className="rounded-xl border border-amber-100 bg-gradient-to-br from-amber-50 to-orange-50 p-4 shadow-sm">
+          <div className="text-xs font-medium text-amber-600">✅ Trial Done</div>
+          <div className="mt-1 text-lg font-bold text-amber-900">
             {formatNumber(totalTrialDone)}
           </div>
         </div>
-        <div className="soft-panel">
-          <div className="text-xs text-slate-600">Session Hours</div>
-          <div className="mt-1 text-lg font-semibold">
-            {formatNumber(totalSessionHours)}
+        <div className="rounded-xl border border-rose-100 bg-gradient-to-br from-rose-50 to-pink-50 p-4 shadow-sm">
+          <div className="text-xs font-medium text-rose-600">🏋️ Total Sessions</div>
+          <div className="mt-1 text-lg font-bold text-rose-900">
+            {formatNumber(totalSessions)}
           </div>
         </div>
       </div>
 
-      {/* Metric Tables */}
-      <div className="space-y-6">
-        {tables.map((table) => (
-          <div key={table.title} className="soft-panel overflow-x-auto">
-            <div className="mb-3 text-sm font-semibold text-slate-900">
-              {table.title}
-            </div>
+      {/* Main Metric Tables */}
+      <div className="space-y-8">
+        {tables.map((table, idx) => renderMetricTable(table, idx))}
 
-            <div className="soft-table-wrap">
-              <table className="w-full border-separate border-spacing-0 text-xs">
-                <thead className="soft-thead">
-                  <tr>
-                    <th className="soft-th sticky left-0 z-10 bg-slate-50 min-w-[120px]">
-                      {year}
+        {/* Monthly Personal Session Time */}
+        <div className="overflow-x-auto pb-6">
+          <div className="mb-1 text-sm font-semibold text-slate-800">
+            {getTitleEmoji("Monthly Personal Session Time (Hours)")} {tables.length + 1}. Monthly Personal Session Time (Hours)
+          </div>
+          <p className="mb-2 text-xs text-slate-500 italic">
+            Total personal session hours per trainer per month. Calculated from MemberReservation duration (status=done). Trainers are shown with branch code to distinguish those with the same name at different branches.
+          </p>
+          <div className="rounded-lg overflow-hidden border border-slate-200">
+            <table className="w-full border-collapse text-xs">
+              <thead>
+                <tr className={theme.tableHeader}>
+                  <th className={`px-3 py-2 text-left font-semibold ${theme.tableHeaderText} sticky left-0 z-10 ${theme.tableHeader} min-w-[140px] border-b border-slate-200`}>
+                    Trainer
+                  </th>
+                  {periods.map((p) => {
+                    const monthNum = parseInt(p.split("-")[1], 10);
+                    const monthName = new Date(year, monthNum - 1, 1).toLocaleDateString(
+                      locale,
+                      { month: "short" },
+                    );
+                    return (
+                      <th
+                        key={p}
+                        className={`px-2 py-2 text-center font-semibold ${theme.tableHeaderText} whitespace-nowrap min-w-[60px] border-b border-slate-200`}
+                      >
+                        {monthName.toUpperCase()}
+                      </th>
+                    );
+                  })}
+                  <th className={`px-3 py-2 text-center font-bold ${theme.tableHeaderText} min-w-[70px] border-b border-slate-200`}>
+                    Total
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {trainerSessionData.filter(t => t.total > 0).map((trainer, idx) => (
+                  <tr
+                    key={trainer.trainerId}
+                    className={idx % 2 === 0 ? theme.rowEven : theme.rowOdd}
+                  >
+                    <td className={`px-3 py-2 sticky left-0 z-10 font-medium text-slate-800 ${idx % 2 === 0 ? theme.rowEven : theme.rowOdd} border-b border-slate-100`}>
+                      {trainer.trainerName}
+                    </td>
+                    {periods.map((p) => (
+                      <td key={p} className="px-2 py-2 text-center text-slate-600 border-b border-slate-100">
+                        {formatNumber(trainer.monthlyValues[p] || 0)}
+                      </td>
+                    ))}
+                    <td className="px-3 py-2 text-center font-semibold text-slate-700 border-b border-slate-100">
+                      {formatNumber(trainer.total)}
+                    </td>
+                  </tr>
+                ))}
+                <tr className={theme.totalRow}>
+                  <td className={`px-3 py-2 sticky left-0 z-10 font-semibold ${theme.totalRowText} ${theme.totalRow} border-b border-slate-200`}>
+                    Total
+                  </td>
+                  {periods.map((p) => (
+                    <td key={p} className={`px-2 py-2 text-center font-medium ${theme.totalRowText} border-b border-slate-200`}>
+                      {formatNumber(trainerTotals[p])}
+                    </td>
+                  ))}
+                  <td className={`px-3 py-2 text-center font-bold ${theme.totalRowText} border-b border-slate-200`}>
+                    {formatNumber(trainerGrandTotal)}
+                  </td>
+                </tr>
+                <tr className={theme.avgRow}>
+                  <td className={`px-3 py-2 sticky left-0 z-10 font-medium ${theme.avgRowText} ${theme.avgRow}`}>
+                    Monthly Average
+                  </td>
+                  {periods.map((p) => {
+                    const trainersWithData = trainerSessionData.filter(t => t.total > 0);
+                    const monthlyAvg = trainersWithData.length > 0 ? trainerTotals[p] / trainersWithData.length : 0;
+                    return (
+                      <td key={p} className={`px-2 py-2 text-center ${theme.avgRowText}`}>
+                        {formatNumber(monthlyAvg)}
+                      </td>
+                    );
+                  })}
+                  <td className={`px-3 py-2 text-center font-semibold ${theme.avgRowText}`}>
+                    {formatNumber(trainerMonthlyAvg)}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {/* Monthly Ticket Details per Branch */}
+        {ticketDetailsPerBranch.filter(b => b.packages.length > 0).map((branchData, bIdx) => (
+          <div key={branchData.branchLabel} className="overflow-x-auto pb-6">
+            <div className="mb-1 text-sm font-semibold text-slate-800">
+              {getTitleEmoji("Monthly Ticket Details")} {tables.length + 2 + bIdx}. Monthly Ticket Details (<BranchBadge branchLabel={branchData.branchLabel} />)
+            </div>
+            <p className="mb-2 text-xs text-slate-500 italic">
+              Ticket sales details per package for branch {branchData.branchLabel}. Data from Sales with packageId.
+            </p>
+            <div className="rounded-lg overflow-hidden border border-slate-200">
+              <table className="w-full border-collapse text-xs">
+                <thead>
+                  <tr className={theme.tableHeader}>
+                    <th className={`px-3 py-2 text-left font-semibold ${theme.tableHeaderText} sticky left-0 z-10 ${theme.tableHeader} min-w-[160px] border-b border-slate-200`}>
+                      Package
                     </th>
                     {periods.map((p) => {
                       const monthNum = parseInt(p.split("-")[1], 10);
@@ -405,85 +918,36 @@ export default async function BusinessAssessmentPage({
                       return (
                         <th
                           key={p}
-                          className="soft-th text-center whitespace-nowrap min-w-[70px]"
+                          className={`px-2 py-2 text-center font-semibold ${theme.tableHeaderText} whitespace-nowrap min-w-[60px] border-b border-slate-200`}
                         >
                           {monthName.toUpperCase()}
                         </th>
                       );
                     })}
-                    <th className="soft-th text-center font-semibold min-w-[80px]">
+                    <th className={`px-3 py-2 text-center font-bold ${theme.tableHeaderText} min-w-[70px] border-b border-slate-200`}>
                       Total
                     </th>
                   </tr>
                 </thead>
                 <tbody>
-                  {/* Branch rows */}
-                  {table.branchData.map((bd, idx) => (
+                  {branchData.packages.map((pkg, idx) => (
                     <tr
-                      key={bd.branchId}
-                      className={idx % 2 === 0 ? "bg-white" : "bg-slate-50/50"}
+                      key={pkg.packageName}
+                      className={idx % 2 === 0 ? theme.rowEven : theme.rowOdd}
                     >
-                      <td className="soft-td sticky left-0 z-10 bg-inherit font-medium text-slate-900">
-                        {bd.branchLabel}
+                      <td className={`px-3 py-2 sticky left-0 z-10 font-medium text-slate-800 ${idx % 2 === 0 ? theme.rowEven : theme.rowOdd} border-b border-slate-100`}>
+                        {pkg.packageName}
                       </td>
                       {periods.map((p) => (
-                        <td key={p} className="soft-td text-center">
-                          {table.isCurrency
-                            ? formatCurrency(bd.monthlyValues[p] || 0)
-                            : table.isPercent
-                              ? formatPercent(bd.monthlyValues[p] || 0)
-                              : formatNumber(bd.monthlyValues[p] || 0)}
+                        <td key={p} className="px-2 py-2 text-center text-slate-600 border-b border-slate-100">
+                          {formatNumber(pkg.monthlyValues[p] || 0)}
                         </td>
                       ))}
-                      <td className="soft-td text-center font-semibold">
-                        {table.isCurrency
-                          ? formatCurrency(bd.total)
-                          : table.isPercent
-                            ? formatPercent(bd.total)
-                            : formatNumber(bd.total)}
+                      <td className="px-3 py-2 text-center font-semibold text-slate-700 border-b border-slate-100">
+                        {formatNumber(pkg.total)}
                       </td>
                     </tr>
                   ))}
-                  {/* Total row */}
-                  <tr className="bg-slate-100 font-semibold">
-                    <td className="soft-td sticky left-0 z-10 bg-slate-100">
-                      Total
-                    </td>
-                    {periods.map((p) => (
-                      <td key={p} className="soft-td text-center">
-                        {table.isCurrency
-                          ? formatCurrency(table.totals[p])
-                          : table.isPercent
-                            ? formatPercent(table.totals[p])
-                            : formatNumber(table.totals[p])}
-                      </td>
-                    ))}
-                    <td className="soft-td text-center">
-                      {table.isCurrency
-                        ? formatCurrency(table.grandTotal)
-                        : table.isPercent
-                          ? formatPercent(table.grandTotal)
-                          : formatNumber(table.grandTotal)}
-                    </td>
-                  </tr>
-                  {/* Monthly Average row */}
-                  <tr className="bg-slate-50">
-                    <td className="soft-td sticky left-0 z-10 bg-slate-50 font-medium">
-                      Monthly Average
-                    </td>
-                    {periods.map((p) => (
-                      <td key={p} className="soft-td text-center">
-                        -
-                      </td>
-                    ))}
-                    <td className="soft-td text-center font-semibold">
-                      {table.isCurrency
-                        ? formatCurrency(table.monthlyAverage)
-                        : table.isPercent
-                          ? formatPercent(table.monthlyAverage)
-                          : formatNumber(table.monthlyAverage)}
-                    </td>
-                  </tr>
                 </tbody>
               </table>
             </div>
