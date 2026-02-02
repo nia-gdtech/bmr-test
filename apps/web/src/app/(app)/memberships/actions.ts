@@ -1,6 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/db";
+import { recomputeCustomerGlobalStatus } from "@/lib/customerStatus";
 import { redirect } from "next/navigation";
 
 function parseOptionalDate(value: FormDataEntryValue | null): Date | null {
@@ -22,7 +23,7 @@ export async function createMembershipAction(formData: FormData) {
   const allowed = new Set(["active", "inactive", "withdrawn", "notRenewed"]);
   const status = allowed.has(statusRaw) ? statusRaw : "active";
 
-  await prisma.membership.create({
+  const membership = await prisma.membership.create({
     data: {
       customerId,
       branchId,
@@ -30,6 +31,9 @@ export async function createMembershipAction(formData: FormData) {
       notes,
     },
   });
+
+  // Recompute customer global status after membership change
+  await recomputeCustomerGlobalStatus(prisma, membership.customerId);
 
   redirect("/memberships");
 }
@@ -45,7 +49,7 @@ export async function updateMembershipAction(
   const allowed = new Set(["active", "inactive", "withdrawn", "notRenewed"]);
   const status = allowed.has(statusRaw) ? statusRaw : "active";
 
-  await prisma.membership.update({
+  const membership = await prisma.membership.update({
     where: { id: membershipId },
     data: {
       status: status as "active" | "inactive" | "withdrawn" | "notRenewed",
@@ -53,6 +57,9 @@ export async function updateMembershipAction(
       notes,
     },
   });
+
+  // Recompute customer global status after membership change
+  await recomputeCustomerGlobalStatus(prisma, membership.customerId);
 
   redirect("/memberships");
 }

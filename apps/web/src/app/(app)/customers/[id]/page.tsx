@@ -6,13 +6,7 @@ import Link from "next/link";
 import { deleteCustomerAction, uploadAssessmentImageAction } from "./actions";
 import { DeleteCustomerButton } from "./_components/DeleteCustomerButton";
 import { getLocale, t } from "@/lib/i18n";
-
-const statusLabel: Record<string, string> = {
-  trialFree: "Trial Free",
-  trialPaid: "Trial Paid",
-  memberActive: "Member Active",
-  memberInactive: "Member Inactive",
-};
+import { GLOBAL_STATUS_LABELS } from "@/lib/customerLabels";
 
 function isExpired(expiresAt: Date | null | undefined): boolean {
   if (!expiresAt) return false;
@@ -193,7 +187,7 @@ export default async function CustomerDetailPage({
             <dt className="col-span-1 text-slate-600">Global status</dt>
             <dd className="col-span-2 text-slate-900">
               <span className="soft-badge">
-                {statusLabel[String(customer.globalStatus)] ??
+                {GLOBAL_STATUS_LABELS[customer.globalStatus as keyof typeof GLOBAL_STATUS_LABELS] ??
                   String(customer.globalStatus)}
               </span>
             </dd>

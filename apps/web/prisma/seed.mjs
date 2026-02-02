@@ -47,8 +47,9 @@ const BRANCHES = [
   { name: "Pantai Indah Kapuk", code: "PIK" },
 ];
 const DEMO_TAG = "Demo";
-const CUSTOMER_COUNT_PER_BRANCH = 8;
-const MAX_SALES_PER_CUSTOMER = 2;
+const CUSTOMER_COUNT_PER_BRANCH = 40; // 40 x 3 branches = 120 customers
+const MAX_SALES_PER_CUSTOMER = 3;
+const TRAINERS_PER_BRANCH = 10;
 
 const shouldSeedDemo =
   process.env.BEMORE_DB_MODE === "dummy" ||
@@ -56,43 +57,18 @@ const shouldSeedDemo =
   process.env.SEED_DEMO === "true";
 
 const FIRST_NAMES = [
-  "Alya",
-  "Bima",
-  "Citra",
-  "Dimas",
-  "Eka",
-  "Fajar",
-  "Gita",
-  "Hadi",
-  "Intan",
-  "Joko",
-  "Kirana",
-  "Laras",
-  "Maya",
-  "Nadia",
-  "Oka",
-  "Putri",
-  "Rama",
-  "Sari",
-  "Tio",
-  "Vina",
+  "Alya", "Bima", "Citra", "Dimas", "Eka", "Fajar", "Gita", "Hadi", "Intan", "Joko",
+  "Kirana", "Laras", "Maya", "Nadia", "Oka", "Putri", "Rama", "Sari", "Tio", "Vina",
+  "Andi", "Bella", "Chandra", "Dewi", "Erwin", "Fitri", "Galih", "Hana", "Irfan", "Julia",
+  "Kevin", "Lina", "Mario", "Nina", "Oscar", "Petra", "Qori", "Rini", "Surya", "Tara",
+  "Umar", "Vera", "Wawan", "Xena", "Yudi", "Zara", "Agus", "Bunga", "Cahya", "Dian",
 ];
 
 const LAST_NAMES = [
-  "Pratama",
-  "Wijaya",
-  "Saputra",
-  "Santoso",
-  "Kusuma",
-  "Utami",
-  "Mahendra",
-  "Halim",
-  "Syahputra",
-  "Firmansyah",
-  "Wulandari",
-  "Handayani",
-  "Kurniawan",
-  "Lestari",
+  "Pratama", "Wijaya", "Saputra", "Santoso", "Kusuma", "Utami", "Mahendra", "Halim",
+  "Syahputra", "Firmansyah", "Wulandari", "Handayani", "Kurniawan", "Lestari",
+  "Nugroho", "Permata", "Setiawan", "Widodo", "Hartono", "Budiman", "Suryadi", "Kristianto",
+  "Sanjaya", "Gunawan", "Hidayat", "Purnomo", "Susanto", "Rachman", "Hakim", "Putra",
 ];
 
 const databaseUrl = process.env.DATABASE_URL;
@@ -632,6 +608,29 @@ async function main() {
   // Used later for scheduling + trial reservations.
   const createdCustomersByBranch = new Map();
 
+  // Helper for random date of birth (ages 20-65)
+  function randomDateOfBirth() {
+    const now = new Date();
+    const minAge = 20;
+    const maxAge = 65;
+    const age = minAge + Math.floor(Math.random() * (maxAge - minAge));
+    const year = now.getFullYear() - age;
+    const month = Math.floor(Math.random() * 12);
+    const day = 1 + Math.floor(Math.random() * 28);
+    return new Date(year, month, day);
+  }
+
+  // Helper for random date within past year (for sales distributed across months)
+  function randomDateWithinYear() {
+    const now = new Date();
+    const start = new Date(now.getFullYear(), 0, 1);
+    const daysIntoYear = Math.floor(Math.random() * 365);
+    const result = new Date(start);
+    result.setDate(result.getDate() + daysIntoYear);
+    // Don't go past today
+    return result > now ? now : result;
+  }
+
   for (const branch of branchRows) {
     createdCustomersByBranch.set(branch.id, []);
     for (let i = 0; i < CUSTOMER_COUNT_PER_BRANCH; i += 1) {
@@ -642,6 +641,10 @@ async function main() {
         `member-${branch.name.toLowerCase().replace(/\s+/g, "-")}-${seedTimestamp}-${i}`,
       );
 
+      // Randomize gender more realistically (60% female for pilates studio)
+      const gender = Math.random() < 0.6 ? "female" : "male";
+      const dob = randomDateOfBirth();
+
       const customer = await prisma.customer.create({
         data: {
           fullName,
@@ -649,8 +652,8 @@ async function main() {
           email,
           branchId: branch.id,
           status: "active",
-          dateOfBirth: new Date(1990, i % 12, (i % 28) + 1),
-          gender: i % 2 === 0 ? "female" : "male",
+          dateOfBirth: dob,
+          gender,
           address: `${branch.name} Area`,
         },
       });
@@ -731,7 +734,8 @@ async function main() {
           : 1 + Math.floor(Math.random() * MAX_SALES_PER_CUSTOMER);
 
       for (let s = 0; s < salesToCreate; s += 1) {
-        const date = randomDateWithin(60);
+        // Use dates distributed across the year for better dashboard data
+        const date = randomDateWithinYear();
 
         let pkg;
         if (scenario === 1) {
@@ -855,95 +859,100 @@ async function main() {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
+    // Generate reservations across multiple days (past 7 days + next 7 days)
+    const reservationDays = [];
+    for (let d = -7; d <= 7; d++) {
+      const resDay = new Date(today);
+      resDay.setDate(resDay.getDate() + d);
+      reservationDays.push(resDay);
+    }
+
     // Generate reservations across multiple time slots and trainers
     const trialBaseHours = [7, 8, 9, 10, 11, 13, 14, 15, 16, 17, 18, 19];
     const memberBaseHours = [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19];
 
-    for (let ti = 0; ti < branchTrainers.length; ti += 1) {
-      const trainer = branchTrainers[ti];
-      const trainerId = trainer.id;
-      const minute = ti % 2 === 0 ? 0 : 30;
+    for (const resDay of reservationDays) {
+      for (let ti = 0; ti < branchTrainers.length; ti += 1) {
+        const trainer = branchTrainers[ti];
+        const trainerId = trainer.id;
+        const minute = ti % 2 === 0 ? 0 : 30;
 
-      // Create trial reservations at various hours
-      for (let k = 0; k < trialBaseHours.length; k += 1) {
-        // Skip some slots to make it more realistic
-        if ((ti + k) % 3 === 1) continue;
+        // Create trial reservations at various hours (fewer per day per trainer)
+        for (let k = 0; k < trialBaseHours.length; k += 1) {
+          // Skip more slots to reduce total count but still have good coverage
+          if ((ti + k + resDay.getDate()) % 4 !== 0) continue;
 
-        const hour = trialBaseHours[k];
-        const trialAt = new Date(today);
-        trialAt.setHours(hour, minute, 0, 0);
+          const hour = trialBaseHours[k];
+          const trialAt = new Date(resDay);
+          trialAt.setHours(hour, minute, 0, 0);
 
-        const statusRandom = (ti + k) % 5;
-        const status =
-          statusRandom === 0
-            ? "rescheduled"
-            : statusRandom === 1
-              ? "done"
-              : statusRandom === 2
-                ? "canceled"
-                : "scheduled";
-        const trialType = (ti + k) % 3 === 0 ? "paid" : "free";
-        const customerId =
-          branchCustomers.length > 0
-            ? branchCustomers[(ti + k) % branchCustomers.length].id
-            : null;
+          const isPast = resDay < today;
+          const statusRandom = (ti + k) % 5;
+          const status = isPast
+            ? (statusRandom === 0 ? "done" : statusRandom === 1 ? "noShow" : "done")
+            : (statusRandom === 0 ? "rescheduled" : statusRandom === 1 ? "canceled" : "scheduled");
+          const trialType = (ti + k) % 3 === 0 ? "paid" : "free";
+          const customerId =
+            branchCustomers.length > 0
+              ? branchCustomers[(ti + k) % branchCustomers.length].id
+              : null;
 
-        await prisma.trialReservation.create({
-          data: {
-            bookingDate: today,
-            whatsapp: `08${Math.floor(100000000 + Math.random() * 900000000)}`,
-            fullName: `${pick(FIRST_NAMES)} ${pick(LAST_NAMES)}`,
-            age: 20 + ((ti + k) % 10),
-            gender: (ti + k) % 2 === 0 ? "female" : "male",
-            branchId: branch.id,
-            trialAt,
-            trialType,
-            whyBooking: "Ingin mencoba",
-            status,
-            notes: `Trial ${trialType} - ${trainer.name}`,
-            trainerId,
-            customerId,
-          },
-        });
-        trialReservationsCreated++;
-      }
+          await prisma.trialReservation.create({
+            data: {
+              bookingDate: resDay,
+              whatsapp: `08${Math.floor(100000000 + Math.random() * 900000000)}`,
+              fullName: `${pick(FIRST_NAMES)} ${pick(LAST_NAMES)}`,
+              age: 20 + ((ti + k) % 40),
+              gender: (ti + k) % 3 === 0 ? "male" : "female",
+              branchId: branch.id,
+              trialAt,
+              trialType,
+              whyBooking: "Ingin mencoba",
+              status,
+              buyTicket: isPast && status === "done" ? Math.random() < 0.35 : null,
+              notes: `Trial ${trialType} - ${trainer.name}`,
+              trainerId,
+              customerId,
+            },
+          });
+          trialReservationsCreated++;
+        }
 
-      const pool = memberCustomers.length ? memberCustomers : branchCustomers;
-      for (let k = 0; k < memberBaseHours.length; k += 1) {
-        if (!pool.length) break;
-        // Skip some slots to make it more realistic
-        if ((ti + k) % 4 === 2) continue;
+        const pool = memberCustomers.length ? memberCustomers : branchCustomers;
+        for (let k = 0; k < memberBaseHours.length; k += 1) {
+          if (!pool.length) break;
+          // Skip more slots to reduce count
+          if ((ti + k + resDay.getDate()) % 3 !== 0) continue;
 
-        const hour = memberBaseHours[k];
-        const customer = pool[(ti + k) % pool.length];
-        const start = new Date(1970, 0, 1, hour, minute, 0, 0);
-        const end = new Date(1970, 0, 1, hour + 1, minute, 0, 0);
+          const hour = memberBaseHours[k];
+          const customer = pool[(ti + k) % pool.length];
+          const start = new Date(1970, 0, 1, hour, minute, 0, 0);
+          const end = new Date(1970, 0, 1, hour + 1, minute, 0, 0);
 
-        const memberStatusRandom = (ti + k) % 4;
-        const memberStatus =
-          memberStatusRandom === 0
-            ? "done"
-            : memberStatusRandom === 1
-              ? "canceled"
-              : "scheduled";
+          const isPast = resDay < today;
+          const memberStatusRandom = (ti + k) % 4;
+          const memberStatus = isPast
+            ? (memberStatusRandom === 0 ? "done" : memberStatusRandom === 1 ? "noShow" : "done")
+            : (memberStatusRandom === 0 ? "canceled" : "scheduled");
 
-        await prisma.memberReservation.create({
-          data: {
-            branchId: branch.id,
-            customerId: customer.id,
-            trainerId,
-            date: today,
-            startTime: start,
-            endTime: end,
-            status: memberStatus,
-            notes: `Member session - ${trainer.name}`,
-          },
-        });
+          await prisma.memberReservation.create({
+            data: {
+              branchId: branch.id,
+              customerId: customer.id,
+              trainerId,
+              date: resDay,
+              startTime: start,
+              endTime: end,
+              status: memberStatus,
+              notes: `Member session - ${trainer.name}`,
+            },
+          });
+        }
       }
     }
   }
 
-  // KPI targets + snapshots (DB-backed numbers for KPI page).
+  // KPI targets + snapshots - now calculated from actual seeded data
   const seedYear = new Date().getFullYear();
   const defaultTargets = {
     trialDone: 60,
@@ -957,14 +966,73 @@ async function main() {
     oneSessionUnitPrice: 500_000,
   };
 
-  function randInt(min, max) {
-    return Math.floor(Math.random() * (max - min + 1)) + min;
-  }
-
   for (const branch of branchRows) {
     for (let month = 1; month <= 12; month += 1) {
       const period = `${seedYear}-${String(month).padStart(2, "0")}`;
+      const monthStart = new Date(seedYear, month - 1, 1);
+      const monthEnd = new Date(seedYear, month, 0, 23, 59, 59);
 
+      // Calculate actual data from seeded records
+      // Trial done count for this branch/month
+      const trialDoneCount = await prisma.trialReservation.count({
+        where: {
+          branchId: branch.id,
+          status: "done",
+          trialAt: { gte: monthStart, lte: monthEnd },
+        },
+      });
+
+      // Ticket buyers (trial with buyTicket = true)
+      const ticketBuyersNewCount = await prisma.trialReservation.count({
+        where: {
+          branchId: branch.id,
+          status: "done",
+          buyTicket: true,
+          trialAt: { gte: monthStart, lte: monthEnd },
+        },
+      });
+
+      // Sales in this month for this branch
+      const monthSales = await prisma.sale.findMany({
+        where: {
+          branchId: branch.id,
+          date: { gte: monthStart, lte: monthEnd },
+        },
+        select: { saleType: true, finalPrice: true },
+      });
+
+      const ticketBuyersRenewCount = monthSales.filter(s => s.saleType === "renewal").length;
+      const totalSalesAmount = monthSales.reduce((sum, s) => sum + s.finalPrice, 0);
+
+      // Active members for this branch
+      const activeMembersCount = await prisma.customer.count({
+        where: {
+          branchId: branch.id,
+          globalStatus: "memberActive",
+          status: "active",
+        },
+      });
+
+      // Member reservations done (conduct hours proxy - each session ~1 hour)
+      const memberSessionsDone = await prisma.memberReservation.count({
+        where: {
+          branchId: branch.id,
+          status: "done",
+          date: { gte: monthStart, lte: monthEnd },
+        },
+      });
+      const conductHours = memberSessionsDone; // 1 hour per session
+
+      // Withdrawals/not renewed (inactive memberships ended this month)
+      const withdrawalsCount = await prisma.membership.count({
+        where: {
+          branchId: branch.id,
+          status: { in: ["inactive", "withdrawn", "notRenewed"] },
+          endedAt: { gte: monthStart, lte: monthEnd },
+        },
+      });
+
+      // Create target
       const target = await prisma.businessKpiTarget.upsert({
         where: { branchId_period: { branchId: branch.id, period } },
         create: { branchId: branch.id, period, ...defaultTargets },
@@ -972,70 +1040,47 @@ async function main() {
       });
       if (target) businessKpiTargetsUpserted += 1;
 
-      const trialDone = Math.max(0, target.trialDone + randInt(-12, 12));
-      const ticketBuyersNew = Math.max(
-        0,
-        Math.round(
-          trialDone * (target.ticketBuyRatePct / 100) + randInt(-2, 3),
-        ),
-      );
-      const ticketBuyersRenew = Math.max(0, randInt(0, 5));
-      const activeMembers = Math.max(
-        0,
-        target.activeMembers + randInt(-10, 10),
-      );
-      const conductHours = Math.max(0, target.conductHours + randInt(-40, 40));
-      const withdrawalsNotRenewed = Math.max(
-        0,
-        target.withdrawalsNotRenewed + randInt(-2, 3),
-      );
-
-      const averageVisitsPerMonth = Math.max(
-        0,
-        target.avgVisitsPerMonth + randInt(-10, 10) / 10,
-      );
-      const customerUnitPrice = Math.max(
-        0,
-        target.customerUnitPrice + randInt(-800_000, 800_000),
-      );
-      const oneSessionUnitPrice = Math.max(
-        0,
-        target.oneSessionUnitPrice + randInt(-120_000, 120_000),
-      );
-
-      const totalSalesAmount = Math.max(0, activeMembers * customerUnitPrice);
+      // Calculate derived metrics
+      const ticketBuyRateNew = trialDoneCount > 0 
+        ? (ticketBuyersNewCount / trialDoneCount) * 100 
+        : null;
+      const avgVisitsPerMonth = activeMembersCount > 0 
+        ? memberSessionsDone / activeMembersCount 
+        : 0;
+      const customerUnitPrice = activeMembersCount > 0 
+        ? Math.round(totalSalesAmount / activeMembersCount) 
+        : 0;
+      const oneSessionUnitPrice = memberSessionsDone > 0 
+        ? Math.round(totalSalesAmount / memberSessionsDone) 
+        : 0;
 
       const snap = await prisma.businessKpiSnapshot.upsert({
         where: { branchId_period: { branchId: branch.id, period } },
         create: {
           branchId: branch.id,
           period,
-          trialDone,
-          ticketBuyersNew,
-          ticketBuyersRenew,
-          activeMembers,
+          trialDone: trialDoneCount,
+          ticketBuyersNew: ticketBuyersNewCount,
+          ticketBuyersRenew: ticketBuyersRenewCount,
+          activeMembers: activeMembersCount,
           conductHours,
-          withdrawalsNotRenewed,
+          withdrawalsNotRenewed: withdrawalsCount,
           totalSalesAmount,
-          ticketBuyRateNew: trialDone
-            ? (ticketBuyersNew / trialDone) * 100
-            : null,
-          averageVisitsPerMonth,
+          ticketBuyRateNew,
+          averageVisitsPerMonth: avgVisitsPerMonth,
           customerUnitPrice,
           oneSessionUnitPrice,
         },
         update: {
-          trialDone,
-          ticketBuyersNew,
-          ticketBuyersRenew,
-          activeMembers,
+          trialDone: trialDoneCount,
+          ticketBuyersNew: ticketBuyersNewCount,
+          ticketBuyersRenew: ticketBuyersRenewCount,
+          activeMembers: activeMembersCount,
           conductHours,
-          withdrawalsNotRenewed,
+          withdrawalsNotRenewed: withdrawalsCount,
           totalSalesAmount,
-          ticketBuyRateNew: trialDone
-            ? (ticketBuyersNew / trialDone) * 100
-            : null,
-          averageVisitsPerMonth,
+          ticketBuyRateNew,
+          averageVisitsPerMonth: avgVisitsPerMonth,
           customerUnitPrice,
           oneSessionUnitPrice,
         },

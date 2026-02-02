@@ -70,6 +70,56 @@ export async function createTrialReservationAction(formData: FormData) {
 
   if (!fullName) redirect("/trial-reservations?error=missing_name");
 
+  // Determine the customer globalStatus based on trial type
+  const nextGlobalStatus = trialType === "paid" ? "trialPaid" : "trialFree";
+  let customerId: string | null = null;
+
+  // Try to find existing customer by phone/whatsapp
+  if (whatsapp) {
+    const existingCustomer = await prisma.customer.findFirst({
+      where: { phone: whatsapp },
+      select: { id: true, globalStatus: true, branchId: true },
+      orderBy: { updatedAt: "desc" },
+    });
+    customerId = existingCustomer?.id ?? null;
+
+    if (customerId) {
+      // Update existing customer if needed
+      const canUpdateGlobalStatus =
+        existingCustomer?.globalStatus === "trialFree" ||
+        existingCustomer?.globalStatus === "trialPaid";
+      const canUpdateBranch = !existingCustomer?.branchId;
+
+      await prisma.customer.update({
+        where: { id: customerId },
+        data: {
+          ...(gender ? { gender } : {}),
+          ...(canUpdateBranch && branchId ? { branchId } : {}),
+          ...(canUpdateGlobalStatus
+            ? { globalStatus: nextGlobalStatus as never }
+            : {}),
+        },
+      });
+    }
+  }
+
+  // Create customer if not found (auto-create for consistency with scheduling)
+  if (!customerId) {
+    const created = await prisma.customer.create({
+      data: {
+        fullName,
+        phone: whatsapp,
+        gender: gender || null,
+        age,
+        branchId,
+        status: "active",
+        globalStatus: nextGlobalStatus as never,
+      },
+      select: { id: true },
+    });
+    customerId = created.id;
+  }
+
   await prisma.trialReservation.create({
     data: {
       bookingDate,
@@ -84,6 +134,7 @@ export async function createTrialReservationAction(formData: FormData) {
       notes,
       trainerId,
       status: "scheduled",
+      customerId,
     },
   });
 

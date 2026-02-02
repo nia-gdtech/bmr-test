@@ -9,6 +9,7 @@ import {
   updateTrialStatusAction,
 } from "@/app/(app)/trial-reservations/actions";
 import { getLocale, t } from "@/lib/i18n";
+import { getRole } from "@/lib/auth";
 
 function toDateInput(d: Date): string {
   const y = d.getFullYear();
@@ -23,6 +24,8 @@ export default async function TrialReservationsPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const locale = await getLocale();
+  const role = await getRole();
+  const canEdit = role !== "management";
   const sp = await searchParams;
   const q = typeof sp.q === "string" ? sp.q.trim() : "";
   const error = typeof sp.error === "string" ? sp.error : null;
@@ -68,6 +71,7 @@ export default async function TrialReservationsPage({
       ) : null}
 
       <div className="soft-panel">
+        {canEdit && (
         <form
           action={createTrialReservationAction}
           className="grid gap-3 md:grid-cols-6"
@@ -185,6 +189,7 @@ export default async function TrialReservationsPage({
             Add Trial
           </button>
         </form>
+        )}
 
         <div className="mt-5 flex items-center justify-between gap-3">
           <AutoRefreshQueryForm
@@ -245,6 +250,7 @@ export default async function TrialReservationsPage({
                       )}
                     </td>
                     <td className="soft-td">
+                      {canEdit ? (
                       <form
                         action={updateTrialStatusAction.bind(null, tr.id)}
                         className="flex items-center gap-2"
@@ -264,6 +270,9 @@ export default async function TrialReservationsPage({
                           Save
                         </button>
                       </form>
+                      ) : (
+                        <span className="text-sm text-slate-500">{tr.status}</span>
+                      )}
                     </td>
                     <td className="soft-td">
                       <div className="flex flex-wrap gap-2">
@@ -274,7 +283,7 @@ export default async function TrialReservationsPage({
                           >
                             View Member
                           </Link>
-                        ) : (
+                        ) : canEdit ? (
                           <form
                             action={convertTrialToCustomerAction.bind(
                               null,
@@ -288,6 +297,8 @@ export default async function TrialReservationsPage({
                               Create Member
                             </button>
                           </form>
+                        ) : (
+                          <span className="text-sm text-slate-500">—</span>
                         )}
                       </div>
                     </td>

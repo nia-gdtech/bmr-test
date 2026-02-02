@@ -3,6 +3,48 @@
 import { prisma } from "@/lib/db";
 import { revalidatePath } from "next/cache";
 import { requireBranchId, requireRole } from "@/lib/auth";
+import { recomputeCustomerGlobalStatus } from "@/lib/customerStatus";
+
+/**
+ * Decrements the remaining sessions for a customer's active pass.
+ * Uses the earliest expiring active pass first (FIFO).
+ * Updates pass status to "exhausted" when remaining = 0.
+ * Also recomputes customer globalStatus after deduction.
+ */
+async function deductSessionFromCustomerPass(
+  tx: typeof prisma,
+  customerId: string,
+): Promise<boolean> {
+  // Find the earliest expiring active pass with remaining sessions
+  const activePass = await tx.customerPass.findFirst({
+    where: {
+      customerId,
+      status: "active",
+      remainingSessions: { gt: 0 },
+    },
+    orderBy: [{ expiresAt: "asc" }, { createdAt: "asc" }],
+    select: { id: true, remainingSessions: true },
+  });
+
+  if (!activePass) {
+    return false; // No active pass to deduct from
+  }
+
+  const newRemaining = activePass.remainingSessions - 1;
+
+  await tx.customerPass.update({
+    where: { id: activePass.id },
+    data: {
+      remainingSessions: newRemaining,
+      status: newRemaining === 0 ? "exhausted" : "active",
+    },
+  });
+
+  // Recompute customer status after session deduction
+  await recomputeCustomerGlobalStatus(tx, customerId);
+
+  return true;
+}
 
 function normalizeWhatsapp(value: string | null | undefined): string | null {
   const raw = String(value ?? "").trim();
@@ -493,19 +535,30 @@ export async function updateMemberStatusFromGridAction(
   if (!reservationId) throw new Error("missing_reservation");
   if (!allowed.has(status)) throw new Error("invalid_status");
 
-  if (scopedBranchId) {
-    const mr = await prisma.memberReservation.findUnique({
-      where: { id: reservationId },
-      select: { branchId: true },
-    });
-    if (mr?.branchId && mr.branchId !== scopedBranchId)
-      throw new Error("branch_forbidden");
+  const mr = await prisma.memberReservation.findUnique({
+    where: { id: reservationId },
+    select: { branchId: true, customerId: true, status: true },
+  });
+
+  if (!mr) throw new Error("reservation_not_found");
+
+  if (scopedBranchId && mr.branchId !== scopedBranchId) {
+    throw new Error("branch_forbidden");
   }
 
-  await prisma.memberReservation.update({
-    where: { id: reservationId },
-    data: { status: status as never },
-    select: { id: true },
+  // Only deduct session if transitioning TO "done" from a non-done status
+  const shouldDeductSession = status === "done" && mr.status !== "done";
+
+  await prisma.$transaction(async (tx) => {
+    await tx.memberReservation.update({
+      where: { id: reservationId },
+      data: { status: status as never },
+    });
+
+    // Deduct session from customer's pass when marked as done
+    if (shouldDeductSession) {
+      await deductSessionFromCustomerPass(tx as typeof prisma, mr.customerId);
+    }
   });
 
   revalidatePath("/scheduling");

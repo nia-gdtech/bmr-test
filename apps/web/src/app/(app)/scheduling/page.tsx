@@ -96,7 +96,8 @@ export default async function SchedulingPage({
   const role = await getRole();
   const branchId = await getBranchId();
   const scopedBranchId = role === "cs" && branchId ? branchId : null;
-  const canEditStatus = role === "admin" || role === "cs";
+  const canEditStatus = role === "admin" || role === "cs" || role === "trainer";
+  const canAdd = role !== "management";
 
   const sp = searchParams ? await searchParams : {};
   const dateParam = typeof sp.date === "string" ? sp.date.trim() : "";
@@ -514,6 +515,7 @@ export default async function SchedulingPage({
             />
           </div>
 
+          {canAdd && (
           <div className="flex flex-col items-end">
             <a
               href={addHref}
@@ -535,6 +537,7 @@ export default async function SchedulingPage({
               Add
             </a>
           </div>
+          )}
         </div>
       </div>
 

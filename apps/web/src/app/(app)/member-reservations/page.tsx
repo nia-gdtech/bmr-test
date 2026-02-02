@@ -9,6 +9,7 @@ import {
 } from "@/app/(app)/member-reservations/actions";
 import { getLocale, t } from "@/lib/i18n";
 import { getBranchId, getRole } from "@/lib/auth";
+import { GLOBAL_STATUS_LABELS } from "@/lib/customerLabels";
 
 function toDateInput(d: Date): string {
   const y = d.getFullYear();
@@ -61,14 +62,8 @@ export default async function MemberReservationsPage({
 
   const today = toDateInput(new Date());
 
-  const statusLabel: Record<string, string> = {
-    trialFree: "Trial Free",
-    trialPaid: "Trial Paid",
-    memberActive: "Member",
-    memberInactive: "Member Inactive",
-  };
-
   const canPickBranch = !(role === "cs" || role === "trainer");
+  const canEdit = role !== "management";
 
   return (
     <div>
@@ -103,6 +98,7 @@ export default async function MemberReservationsPage({
           </Link>
         </div>
 
+        {canEdit && (
         <div className="soft-panel-muted mt-4 p-4">
           <div className="text-sm font-medium text-slate-900">
             Add member reservation
@@ -130,7 +126,7 @@ export default async function MemberReservationsPage({
                 {customers.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.fullName} ·{" "}
-                    {statusLabel[String(c.globalStatus)] ??
+                    {GLOBAL_STATUS_LABELS[c.globalStatus as keyof typeof GLOBAL_STATUS_LABELS] ??
                       String(c.globalStatus)}
                   </option>
                 ))}
@@ -215,6 +211,7 @@ export default async function MemberReservationsPage({
             </button>
           </form>
         </div>
+        )}
 
         <div className="soft-table-wrap mt-4">
           <table className="w-full border-separate border-spacing-0">
@@ -256,7 +253,7 @@ export default async function MemberReservationsPage({
                         {r.customer.fullName}
                       </td>
                       <td className="soft-td">
-                        {statusLabel[String(r.customer.globalStatus)] ??
+                        {GLOBAL_STATUS_LABELS[r.customer.globalStatus as keyof typeof GLOBAL_STATUS_LABELS] ??
                           String(r.customer.globalStatus)}
                       </td>
                       <td className="soft-td">
@@ -264,6 +261,7 @@ export default async function MemberReservationsPage({
                       </td>
                       <td className="soft-td">{r.notes ?? "—"}</td>
                       <td className="soft-td">
+                        {canEdit ? (
                         <form
                           action={updateMemberReservationStatusAction.bind(
                             null,
@@ -285,6 +283,9 @@ export default async function MemberReservationsPage({
                             Update
                           </button>
                         </form>
+                        ) : (
+                          <span className="text-sm text-slate-500">{r.status}</span>
+                        )}
                       </td>
                     </tr>
                   );

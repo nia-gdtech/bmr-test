@@ -5,6 +5,7 @@ import { BranchPill } from "@/components/BranchPill";
 import { prisma } from "@/lib/db";
 import { getBranchId, getRole } from "@/lib/auth";
 import { getLocale, t } from "@/lib/i18n";
+import { GLOBAL_STATUS_LABELS, type GlobalStatusKey } from "@/lib/customerLabels";
 
 export const dynamic = "force-dynamic";
 
@@ -35,14 +36,7 @@ function passActiveFromExpiry(expiresAt: Date | null | undefined): boolean {
   return end.getTime() >= now.getTime();
 }
 
-const statusLabel: Record<string, string> = {
-  trialFree: "Trial Free",
-  trialPaid: "Trial Paid",
-  memberActive: "Member Active",
-  memberInactive: "Member Inactive",
-};
-
-function statusBadgeClass(status: keyof typeof statusLabel): string {
+function statusBadgeClass(status: GlobalStatusKey): string {
   if (status === "memberActive") {
     return "border-emerald-200 bg-emerald-50 text-emerald-800";
   }
@@ -63,7 +57,7 @@ function deriveCustomerGlobalStatus(args: {
         remainingSessions: number;
       }
     | undefined;
-}): keyof typeof statusLabel {
+}): GlobalStatusKey {
   const { storedGlobalStatus, pass } = args;
   if (
     storedGlobalStatus === "trialFree" ||
@@ -337,8 +331,7 @@ export default async function CustomersPage({
                     <span
                       className={`soft-badge ${statusBadgeClass(derivedStatus)}`}
                     >
-                      {statusLabel[String(derivedStatus)] ??
-                        String(derivedStatus)}
+                      {GLOBAL_STATUS_LABELS[derivedStatus] ?? String(derivedStatus)}
                     </span>
                   </td>
                   <td className="soft-td text-xs">

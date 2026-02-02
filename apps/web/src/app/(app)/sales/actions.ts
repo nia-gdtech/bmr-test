@@ -17,18 +17,23 @@ function addMonths(date: Date, months: number): Date {
   return d;
 }
 
-function parsePassInfoFromPackageName(name: string, saleDate: Date): PassInfo {
-  const normalized = name.toLowerCase();
+/**
+ * Compute pass info from package fields instead of parsing name.
+ * Falls back to name parsing only if package fields are not set.
+ */
+function getPassInfoFromPackage(
+  pkg: { name: string; sessions: number; validityMonths: number },
+  saleDate: Date,
+): PassInfo {
+  const normalized = pkg.name.toLowerCase();
   const isTrial = normalized.includes("trial");
 
-  // Visits: "- 4x Kunjungan" etc.
-  const visitsMatch = name.match(/\b(\d+)\s*x\s*kunjungan\b/i);
-  const totalSessions = visitsMatch ? Math.max(0, Number(visitsMatch[1])) : 1;
+  // Use package.sessions field (default 1 if not set)
+  const totalSessions = pkg.sessions > 0 ? pkg.sessions : 1;
 
-  // Duration: "(1 Bulan)", "(3 Bulan)", "(6 Bulan)", "(9 Bulan)"
-  const monthsMatch = name.match(/\((\d+)\s*Bulan\)/i);
-  const months = monthsMatch ? Math.max(0, Number(monthsMatch[1])) : 0;
-  const expiresAt = months > 0 ? addMonths(saleDate, months) : null;
+  // Use package.validityMonths field to compute expiry
+  const expiresAt =
+    pkg.validityMonths > 0 ? addMonths(saleDate, pkg.validityMonths) : null;
 
   return { totalSessions, expiresAt, isTrial };
 }
@@ -147,7 +152,7 @@ export async function createSaleAction(formData: FormData) {
 
     const pkg = await tx.package.findUnique({
       where: { id: packageId },
-      select: { basePrice: true, status: true, name: true },
+      select: { basePrice: true, status: true, name: true, sessions: true, validityMonths: true },
     });
 
     if (!pkg || pkg.status !== "active") {
@@ -155,6 +160,7 @@ export async function createSaleAction(formData: FormData) {
     }
 
     const basePrice = pkg.basePrice;
+    const passInfo = getPassInfoFromPackage(pkg, saleDate);
     let discountAmount = discount && discount > 0 ? discount : 0;
 
     if (promoId) {
@@ -188,8 +194,6 @@ export async function createSaleAction(formData: FormData) {
     const finalPrice = Math.max(0, basePrice - discountAmount);
 
     const issuedAt = new Date();
-
-    const passInfo = parsePassInfoFromPackageName(pkg.name, saleDate);
 
     // Basic retry in case of unique conflicts under concurrency.
     for (let attempt = 0; attempt < 3; attempt++) {

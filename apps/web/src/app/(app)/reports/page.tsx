@@ -5,6 +5,7 @@ import { getBranchId, getRole } from "@/lib/auth";
 import { AutoRefreshQueryForm } from "@/components/AutoRefreshQueryForm";
 import { ReportsCharts, type MonthlyRow } from "./_components/ReportsCharts";
 import { DemographicsCharts } from "./_components/DemographicsCharts";
+import { ExportPDFButton } from "./_components/ExportPDFButton";
 
 function ym(d: Date): string {
   const y = d.getFullYear();
@@ -77,6 +78,16 @@ function sumRows(rows: MonthlyRow[]) {
   );
 }
 
+// Generate year options (current year and 5 years back)
+function getYearOptions(): number[] {
+  const currentYear = new Date().getFullYear();
+  const years: number[] = [];
+  for (let y = currentYear; y >= currentYear - 5; y--) {
+    years.push(y);
+  }
+  return years;
+}
+
 export const dynamic = "force-dynamic";
 
 const ALL_BRANCHES = "__all__";
@@ -94,9 +105,13 @@ export default async function ReportsPage({
 
   const sp = searchParams ? await searchParams : {};
   const branchParam = typeof sp.branchId === "string" ? sp.branchId : undefined;
+  const yearParam = typeof sp.year === "string" ? parseInt(sp.year, 10) : NaN;
 
   const now = new Date();
-  const year = now.getFullYear();
+  const currentYear = now.getFullYear();
+  const year = !isNaN(yearParam) && yearParam >= 2000 && yearParam <= currentYear + 1 ? yearParam : currentYear;
+  const yearOptions = getYearOptions();
+
   const start = monthStart(year, 1);
   const endExclusive = monthStart(year + 1, 1);
 
@@ -337,9 +352,117 @@ export default async function ReportsPage({
       gender: true,
       dateOfBirth: true,
       age: true,
+      createdAt: true,
     },
     take: 200_000,
   });
+
+  // Monthly demographics breakdown (for time-series charts)
+  type MonthlyDemographic = {
+    month: string;
+    male: number;
+    female: number;
+    under30: number;
+    "30to39": number;
+    "40to49": number;
+    "50plus": number;
+  };
+  const monthlyDemoMap = new Map<string, MonthlyDemographic>();
+  
+  // Initialize all months for the year
+  for (let m = 1; m <= 12; m += 1) {
+    const month = `${year}-${String(m).padStart(2, "0")}`;
+    monthlyDemoMap.set(month, {
+      month,
+      male: 0,
+      female: 0,
+      under30: 0,
+      "30to39": 0,
+      "40to49": 0,
+      "50plus": 0,
+    });
+  }
+
+  // Count new members per month by gender and age
+  for (const c of customerDemographics) {
+    if (!c.createdAt) continue;
+    const createdYear = c.createdAt.getFullYear();
+    if (createdYear !== year) continue; // Only count members created in selected year
+    
+    const month = ym(c.createdAt);
+    const md = monthlyDemoMap.get(month);
+    if (!md) continue;
+    
+    // Gender
+    const g = (c.gender ?? "").toLowerCase();
+    if (g === "male" || g === "m" || g === "laki-laki") md.male += 1;
+    else if (g === "female" || g === "f" || g === "perempuan") md.female += 1;
+    
+    // Age
+    let age = c.age ?? null;
+    if (age === null && c.dateOfBirth) {
+      const dob = new Date(c.dateOfBirth);
+      const diff = now.getTime() - dob.getTime();
+      age = Math.floor(diff / (365.25 * 24 * 60 * 60 * 1000));
+    }
+    if (age !== null) {
+      if (age < 30) md.under30 += 1;
+      else if (age < 40) md["30to39"] += 1;
+      else if (age < 50) md["40to49"] += 1;
+      else md["50plus"] += 1;
+    }
+  }
+  
+  const monthlyDemographics = Array.from(monthlyDemoMap.values());
+
+  // Per-branch monthly demographics
+  const monthlyDemoByBranch: Record<string, MonthlyDemographic[]> = {};
+  if (branches.length > 0) {
+    for (const branch of branches) {
+      const branchMonthlyMap = new Map<string, MonthlyDemographic>();
+      for (let m = 1; m <= 12; m += 1) {
+        const month = `${year}-${String(m).padStart(2, "0")}`;
+        branchMonthlyMap.set(month, {
+          month,
+          male: 0,
+          female: 0,
+          under30: 0,
+          "30to39": 0,
+          "40to49": 0,
+          "50plus": 0,
+        });
+      }
+      
+      for (const c of customerDemographics) {
+        if (c.branchId !== branch.id || !c.createdAt) continue;
+        const createdYear = c.createdAt.getFullYear();
+        if (createdYear !== year) continue;
+        
+        const month = ym(c.createdAt);
+        const md = branchMonthlyMap.get(month);
+        if (!md) continue;
+        
+        const g = (c.gender ?? "").toLowerCase();
+        if (g === "male" || g === "m" || g === "laki-laki") md.male += 1;
+        else if (g === "female" || g === "f" || g === "perempuan") md.female += 1;
+        
+        let age = c.age ?? null;
+        if (age === null && c.dateOfBirth) {
+          const dob = new Date(c.dateOfBirth);
+          const diff = now.getTime() - dob.getTime();
+          age = Math.floor(diff / (365.25 * 24 * 60 * 60 * 1000));
+        }
+        if (age !== null) {
+          if (age < 30) md.under30 += 1;
+          else if (age < 40) md["30to39"] += 1;
+          else if (age < 50) md["40to49"] += 1;
+          else md["50plus"] += 1;
+        }
+      }
+      
+      monthlyDemoByBranch[branch.id] = Array.from(branchMonthlyMap.values());
+    }
+  }
 
   // Gender counts
   const genderCounts = { male: 0, female: 0 };
@@ -427,18 +550,47 @@ export default async function ReportsPage({
   branchDemographicsList.sort((a, b) => a.code.localeCompare(b.code));
 
   return (
-    <div>
+    <>
       <PageTitle
         title={t(locale, "page.reports.title")}
         description={t(locale, "page.reports.desc")}
+        right={
+          <ExportPDFButton
+            targetId="analysis-dashboard-content"
+            filename={`analysis-dashboard-${year}`}
+          />
+        }
       />
 
-      {/* Branch Filter */}
+      {/* Filters: Year and Branch */}
       <div className="mb-6">
         <AutoRefreshQueryForm
           action="/reports"
           className="flex flex-wrap items-end gap-3"
         >
+          {/* Year Filter */}
+          <div>
+            <label
+              htmlFor="year"
+              className="mb-1 block text-sm font-medium text-slate-700"
+            >
+              Year
+            </label>
+            <select
+              id="year"
+              name="year"
+              defaultValue={year}
+              className="rounded-md border border-slate-300 px-3 py-1.5 text-sm"
+            >
+              {yearOptions.map((y) => (
+                <option key={y} value={y}>
+                  {y}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Branch Filter */}
           <div>
             <label
               htmlFor="branchId"
@@ -463,6 +615,7 @@ export default async function ReportsPage({
               ))}
             </select>
           </div>
+
           {selectedBranch && (
             <div className="text-sm text-slate-600">
               Viewing: <span className="font-medium">{selectedBranch.code || selectedBranch.name}</span>
@@ -471,62 +624,72 @@ export default async function ReportsPage({
         </AutoRefreshQueryForm>
       </div>
 
-      {!hasRealData ? (
-        <div className="mb-4 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-          Demo data is shown because no transactions were found for {year}.
-        </div>
-      ) : null}
+      {/* Content to export as PDF */}
+      <div id="analysis-dashboard-content">
+        {!hasRealData ? (
+          <div className="mb-4 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+            Demo data is shown because no transactions were found for {year}.
+          </div>
+        ) : null}
 
-      <div className="mb-6 grid grid-cols-1 gap-3 md:grid-cols-3">
-        <div className="soft-panel">
-          <div className="text-xs text-slate-600">New Clients (Total)</div>
-          <div className="mt-1 text-2xl font-semibold">
-            {totals.newSenior + totals.newNonSenior}
+        {/* Year indicator */}
+        <div className="mb-4 text-lg font-semibold text-slate-700">
+          Analysis for Year {year}
+        </div>
+
+        <div className="mb-6 grid grid-cols-1 gap-3 md:grid-cols-3">
+          <div className="soft-panel">
+            <div className="text-xs text-slate-600">New Clients (Total)</div>
+            <div className="mt-1 text-2xl font-semibold">
+              {totals.newSenior + totals.newNonSenior}
+            </div>
+            <div className="mt-1 text-xs text-slate-600">
+              Senior: {totals.newSenior} · Non-senior: {totals.newNonSenior}
+            </div>
           </div>
-          <div className="mt-1 text-xs text-slate-600">
-            Senior: {totals.newSenior} · Non-senior: {totals.newNonSenior}
+          <div className="soft-panel">
+            <div className="text-xs text-slate-600">Renewals (Total)</div>
+            <div className="mt-1 text-2xl font-semibold">
+              {totals.renewalSenior + totals.renewalNonSenior}
+            </div>
+            <div className="mt-1 text-xs text-slate-600">
+              Senior: {totals.renewalSenior} · Non-senior:{" "}
+              {totals.renewalNonSenior}
+            </div>
+          </div>
+          <div className="soft-panel">
+            <div className="text-xs text-slate-600">
+              Not Renew (Approx, Total)
+            </div>
+            <div className="mt-1 text-2xl font-semibold">
+              {totals.notRenewSenior + totals.notRenewNonSenior}
+            </div>
+            <div className="mt-1 text-xs text-slate-600">
+              Senior: {totals.notRenewSenior} · Non-senior:{" "}
+              {totals.notRenewNonSenior}
+            </div>
           </div>
         </div>
-        <div className="soft-panel">
-          <div className="text-xs text-slate-600">Renewals (Total)</div>
-          <div className="mt-1 text-2xl font-semibold">
-            {totals.renewalSenior + totals.renewalNonSenior}
-          </div>
-          <div className="mt-1 text-xs text-slate-600">
-            Senior: {totals.renewalSenior} · Non-senior:{" "}
-            {totals.renewalNonSenior}
-          </div>
+
+        <div className="mb-6">
+          <ReportsCharts rows={monthlyRows} branches={branches} rowsByBranch={rowsByBranch} />
         </div>
-        <div className="soft-panel">
-          <div className="text-xs text-slate-600">
-            Not Renew (Approx, Total)
-          </div>
-          <div className="mt-1 text-2xl font-semibold">
-            {totals.notRenewSenior + totals.notRenewNonSenior}
-          </div>
-          <div className="mt-1 text-xs text-slate-600">
-            Senior: {totals.notRenewSenior} · Non-senior:{" "}
-            {totals.notRenewNonSenior}
-          </div>
+
+        {/* Demographics Charts Section */}
+        <div className="mt-8">
+          <DemographicsCharts
+            genderCounts={genderCounts}
+            ageGroups={ageGroups}
+            totalGender={totalGender}
+            totalAge={totalAge}
+            branches={branches}
+            branchDemographicsList={branchDemographicsList}
+            monthlyDemographics={monthlyDemographics}
+            monthlyDemoByBranch={monthlyDemoByBranch}
+            hasRealData={customerDemographics.length > 0}
+          />
         </div>
       </div>
-
-      <div className="mb-6">
-        <ReportsCharts rows={monthlyRows} branches={branches} rowsByBranch={rowsByBranch} />
-      </div>
-
-      {/* Demographics Charts Section */}
-      <div className="mt-8">
-        <DemographicsCharts
-          genderCounts={genderCounts}
-          ageGroups={ageGroups}
-          totalGender={totalGender}
-          totalAge={totalAge}
-          branches={branches}
-          branchDemographicsList={branchDemographicsList}
-          hasRealData={customerDemographics.length > 0}
-        />
-      </div>
-    </div>
+    </>
   );
 }

@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import { getBranchId, getRole } from "@/lib/auth";
 import { getLocale, t, type Locale } from "@/lib/i18n";
 import { createSessionWithOptionalBookingAction } from "../actions";
+import { GLOBAL_STATUS_LABELS } from "@/lib/customerLabels";
 
 function toDateInput(d: Date): string {
   const y = d.getFullYear();
@@ -115,6 +116,7 @@ export default async function BranchSchedulingPage({
 }) {
   const locale = await getLocale();
   const role = await getRole();
+  const canAdd = role !== "management";
   const scopedBranchId = role === "cs" ? await getBranchId() : null;
   const resolvedParams = (await params) ?? {};
   const branchCode =
@@ -337,13 +339,6 @@ export default async function BranchSchedulingPage({
     },
   };
 
-  const statusLabel: Record<string, string> = {
-    trialFree: "Trial Free",
-    trialPaid: "Trial Paid",
-    memberActive: "Member",
-    memberInactive: "Member Inactive",
-  };
-
   const sessionsByTrainer = new Map<string, typeof daySessions>();
   for (const s of daySessions) {
     const key = s.trainerId ?? "__unassigned__";
@@ -417,6 +412,7 @@ export default async function BranchSchedulingPage({
               <span className="text-xs text-slate-500">
                 Slots: 08:00–20:00 · 30-min
               </span>
+              {canAdd && (
               <a
                 href="#add-schedule-form"
                 className="btn-primary flex items-center gap-1 text-xs"
@@ -436,6 +432,7 @@ export default async function BranchSchedulingPage({
                 </svg>
                 Add Schedule
               </a>
+              )}
             </div>
           </div>
 
@@ -501,7 +498,7 @@ export default async function BranchSchedulingPage({
                     const title =
                       primaryCustomer?.fullName ?? s.groupName ?? s.title;
                     const customerStatus = primaryCustomer?.globalStatus
-                      ? (statusLabel[String(primaryCustomer.globalStatus)] ??
+                      ? (GLOBAL_STATUS_LABELS[primaryCustomer.globalStatus as keyof typeof GLOBAL_STATUS_LABELS] ??
                         String(primaryCustomer.globalStatus))
                       : null;
                     return {
@@ -705,6 +702,7 @@ export default async function BranchSchedulingPage({
             })()}
           </div>
 
+          {canAdd && (
           <div id="add-schedule-form" className="soft-panel-muted mt-4">
             <div className="text-sm font-medium text-slate-900">
               Add schedule item
@@ -758,7 +756,7 @@ export default async function BranchSchedulingPage({
                     <optgroup label="Member reservations">
                       {memberReservations.map((r) => {
                         const label =
-                          statusLabel[String(r.customer.globalStatus)] ??
+                          GLOBAL_STATUS_LABELS[r.customer.globalStatus as keyof typeof GLOBAL_STATUS_LABELS] ??
                           String(r.customer.globalStatus);
                         const time = r.startTime
                           ? `${String(r.startTime.getHours()).padStart(2, "0")}:${String(r.startTime.getMinutes()).padStart(2, "0")}`
@@ -852,6 +850,7 @@ export default async function BranchSchedulingPage({
               </button>
             </form>
           </div>
+          )}
         </div>
 
         <div className="space-y-4">

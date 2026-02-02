@@ -227,7 +227,7 @@ export default async function KpiPage({
   const fyStartDate = periodsToShow[0].startDate;
   const fyEndDate = periodsToShow[periodsToShow.length - 1].endDate;
 
-  const canEditTargets = role === "admin";
+  const canEditTargets = role === "admin" || role === "management";
   const canEditYearTarget =
     canEditTargets &&
     !isAllBranches &&

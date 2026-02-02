@@ -1,19 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  Legend,
-  Pie,
-  PieChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { useState, useMemo } from "react";
+import { AnalysisCard } from "./AnalysisCard";
 
 type Branch = {
   id: string;
@@ -46,6 +34,16 @@ type BranchDemographic = {
   total: number;
 };
 
+type MonthlyDemographic = {
+  month: string;
+  male: number;
+  female: number;
+  under30: number;
+  "30to39": number;
+  "40to49": number;
+  "50plus": number;
+};
+
 type Props = {
   genderCounts: GenderCounts;
   ageGroups: AgeGroups;
@@ -53,6 +51,8 @@ type Props = {
   totalAge: number;
   branches: Branch[];
   branchDemographicsList: BranchDemographic[];
+  monthlyDemographics: MonthlyDemographic[];
+  monthlyDemoByBranch: Record<string, MonthlyDemographic[]>;
   hasRealData: boolean;
 };
 
@@ -70,13 +70,30 @@ const AGE_COLORS = {
   "50plus": "#ef4444",
 };
 
-// Generate demo data if no real data
-function generateDemoGenderData(): GenderCounts {
-  return { male: 145, female: 178 };
-}
+// Generate demo data if no real data - memoized outside component to avoid recreation
+const DEMO_GENDER: GenderCounts = { male: 145, female: 178 };
+const DEMO_AGE: AgeGroups = { under30: 67, "30to39": 89, "40to49": 112, "50plus": 67 };
 
-function generateDemoAgeGroups(): AgeGroups {
-  return { under30: 67, "30to39": 89, "40to49": 112, "50plus": 67 };
+function generateDemoMonthlyDemographics(): MonthlyDemographic[] {
+  let seed = 42;
+  const rand = (min: number, max: number) => {
+    seed = (seed * 9301 + 49297) % 233280;
+    return Math.floor(min + (seed / 233280) * (max - min + 1));
+  };
+  const year = new Date().getFullYear();
+  const months: MonthlyDemographic[] = [];
+  for (let m = 1; m <= 12; m++) {
+    months.push({
+      month: `${year}-${String(m).padStart(2, "0")}`,
+      male: rand(8, 20),
+      female: rand(10, 25),
+      under30: rand(4, 12),
+      "30to39": rand(5, 15),
+      "40to49": rand(6, 18),
+      "50plus": rand(3, 10),
+    });
+  }
+  return months;
 }
 
 function generateDemoBranchDemographics(branches: Branch[]): BranchDemographic[] {
@@ -108,126 +125,177 @@ function generateDemoBranchDemographics(branches: Branch[]): BranchDemographic[]
   });
 }
 
-function ChartBranchFilter({
-  branches,
-  selectedBranchId,
-  onBranchChange,
-}: {
-  branches: Branch[];
-  selectedBranchId: string;
-  onBranchChange: (branchId: string) => void;
-}) {
-  return (
-    <select
-      value={selectedBranchId}
-      onChange={(e) => onBranchChange(e.target.value)}
-      className="rounded border border-slate-300 px-2 py-1 text-xs"
-    >
-      <option value={ALL_BRANCHES}>All Branches</option>
-      {branches.map((b) => (
-        <option key={b.id} value={b.id}>
-          {b.code || b.name}
-        </option>
-      ))}
-    </select>
-  );
-}
-
 export function DemographicsCharts({
   genderCounts: realGenderCounts,
   ageGroups: realAgeGroups,
   branches,
   branchDemographicsList: realBranchDemographics,
+  monthlyDemographics: realMonthlyDemographics,
+  monthlyDemoByBranch: realMonthlyDemoByBranch,
   hasRealData,
 }: Props) {
-  const [genderChartBranch, setGenderChartBranch] = useState<string>(ALL_BRANCHES);
-  const [ageChartBranch, setAgeChartBranch] = useState<string>(ALL_BRANCHES);
+  // Branch filter states for each chart
+  const [genderBranch, setGenderBranch] = useState<string>(ALL_BRANCHES);
+  const [ageBranch, setAgeBranch] = useState<string>(ALL_BRANCHES);
+  const [genderAgeBranch, setGenderAgeBranch] = useState<string>(ALL_BRANCHES);
+  const [youngSeniorBranch, setYoungSeniorBranch] = useState<string>(ALL_BRANCHES);
 
   // Use demo data if no real data
-  const demoGender = generateDemoGenderData();
-  const demoAge = generateDemoAgeGroups();
-  const demoBranchDemographics = generateDemoBranchDemographics(branches);
-
-  const branchDemographicsList = hasRealData ? realBranchDemographics : demoBranchDemographics;
+  const demoBranchDemographics = useMemo(
+    () => generateDemoBranchDemographics(branches),
+    [branches]
+  );
+  const demoMonthlyDemographics = useMemo(() => generateDemoMonthlyDemographics(), []);
   
-  // Get gender data based on selected branch
-  const getGenderData = (branchId: string) => {
-    if (branchId === ALL_BRANCHES) {
-      return hasRealData ? realGenderCounts : demoGender;
-    }
-    const bd = branchDemographicsList.find((b) => b.branchId === branchId);
-    if (!bd) return hasRealData ? realGenderCounts : demoGender;
-    return { male: bd.male, female: bd.female };
+  const branchDemographicsList = hasRealData ? realBranchDemographics : demoBranchDemographics;
+  const globalGender = hasRealData ? realGenderCounts : DEMO_GENDER;
+  const globalAge = hasRealData ? realAgeGroups : DEMO_AGE;
+  const monthlyDemographics = hasRealData ? realMonthlyDemographics : demoMonthlyDemographics;
+  const monthlyDemoByBranch = realMonthlyDemoByBranch;
+
+  // Get monthly data for a specific branch
+  const getMonthlyForBranch = (branchId: string): MonthlyDemographic[] => {
+    if (branchId === ALL_BRANCHES) return monthlyDemographics;
+    return monthlyDemoByBranch[branchId] ?? monthlyDemographics;
   };
 
-  // Get age data based on selected branch
-  const getAgeData = (branchId: string) => {
-    if (branchId === ALL_BRANCHES) {
-      return hasRealData ? realAgeGroups : demoAge;
-    }
+  // Helper to get data for a specific branch - pure function with explicit deps
+  const getGenderForBranch = (branchId: string): GenderCounts => {
+    if (branchId === ALL_BRANCHES) return globalGender;
     const bd = branchDemographicsList.find((b) => b.branchId === branchId);
-    if (!bd) return hasRealData ? realAgeGroups : demoAge;
-    return {
-      under30: bd.under30,
-      "30to39": bd["30to39"],
-      "40to49": bd["40to49"],
-      "50plus": bd["50plus"],
-    };
+    return bd ? { male: bd.male, female: bd.female } : globalGender;
   };
 
-  const genderData = getGenderData(genderChartBranch);
-  const ageData = getAgeData(ageChartBranch);
+  const getAgeForBranch = (branchId: string): AgeGroups => {
+    if (branchId === ALL_BRANCHES) return globalAge;
+    const bd = branchDemographicsList.find((b) => b.branchId === branchId);
+    return bd
+      ? { under30: bd.under30, "30to39": bd["30to39"], "40to49": bd["40to49"], "50plus": bd["50plus"] }
+      : globalAge;
+  };
 
+  // Gender data for current branch
+  const genderData = getGenderForBranch(genderBranch);
   const genderTotal = genderData.male + genderData.female;
-  const ageTotal = ageData.under30 + ageData["30to39"] + ageData["40to49"] + ageData["50plus"];
 
-  // Pie chart data
-  const genderPieData = [
-    { name: "Male", value: genderData.male, fill: GENDER_COLORS.male },
-    { name: "Female", value: genderData.female, fill: GENDER_COLORS.female },
+  // Age data for current branch
+  const ageDataForChart = getAgeForBranch(ageBranch);
+  const ageTotal = ageDataForChart.under30 + ageDataForChart["30to39"] + ageDataForChart["40to49"] + ageDataForChart["50plus"];
+
+  // Gender x Age data for current branch
+  const genderAgeGender = getGenderForBranch(genderAgeBranch);
+  const genderAgeAge = getAgeForBranch(genderAgeBranch);
+
+  // Young vs Senior data for current branch
+  const youngSeniorAge = getAgeForBranch(youngSeniorBranch);
+
+  const genderDataKeys = [
+    { key: "Male", label: "Male", color: GENDER_COLORS.male },
+    { key: "Female", label: "Female", color: GENDER_COLORS.female },
   ];
 
-  const agePieData = [
-    { name: "<30", value: ageData.under30, fill: AGE_COLORS.under30 },
-    { name: "30-39", value: ageData["30to39"], fill: AGE_COLORS["30to39"] },
-    { name: "40-49", value: ageData["40to49"], fill: AGE_COLORS["40to49"] },
-    { name: "50+", value: ageData["50plus"], fill: AGE_COLORS["50plus"] },
+  const ageDataKeys = [
+    { key: "<30", label: "<30", color: AGE_COLORS.under30 },
+    { key: "30-39", label: "30-39", color: AGE_COLORS["30to39"] },
+    { key: "40-49", label: "40-49", color: AGE_COLORS["40to49"] },
+    { key: "50+", label: "50+", color: AGE_COLORS["50plus"] },
   ];
 
-  // Bar chart data for gender by branch
-  const genderByBranchData = branchDemographicsList.map((bd) => ({
-    branch: bd.code || bd.name,
-    male: bd.male,
-    female: bd.female,
+  // Gender composition data - MONTHLY for line/bar, aggregate for pie
+  const genderMonthlyData = getMonthlyForBranch(genderBranch).map((m) => ({
+    month: m.month,
+    Male: m.male,
+    Female: m.female,
   }));
 
-  // Bar chart data for age by branch
-  const ageByBranchData = branchDemographicsList.map((bd) => ({
-    branch: bd.code || bd.name,
-    under30: bd.under30,
-    "30-39": bd["30to39"],
-    "40-49": bd["40to49"],
-    "50+": bd["50plus"],
+  // Age composition data - MONTHLY for line/bar, aggregate for pie
+  const ageMonthlyData = getMonthlyForBranch(ageBranch).map((m) => ({
+    month: m.month,
+    "<30": m.under30,
+    "30-39": m["30to39"],
+    "40-49": m["40to49"],
+    "50+": m["50plus"],
   }));
 
-  // Stacked bar for gender distribution per branch
-  const genderStackedData = branchDemographicsList.map((bd) => ({
-    branch: bd.code || bd.name,
-    male: bd.total > 0 ? (bd.male / bd.total) * 100 : 0,
-    female: bd.total > 0 ? (bd.female / bd.total) * 100 : 0,
-  }));
-
-  // Stacked bar for age distribution per branch
-  const ageStackedData = branchDemographicsList.map((bd) => {
-    const ageTotal = bd.under30 + bd["30to39"] + bd["40to49"] + bd["50plus"];
+  // Gender x Age monthly data
+  const genderAgeMonthlyData = getMonthlyForBranch(genderAgeBranch).map((m) => {
+    const total = m.male + m.female;
+    const mRatio = total > 0 ? m.male / total : 0.5;
+    const fRatio = total > 0 ? m.female / total : 0.5;
     return {
-      branch: bd.code || bd.name,
-      under30: ageTotal > 0 ? (bd.under30 / ageTotal) * 100 : 0,
-      "30-39": ageTotal > 0 ? (bd["30to39"] / ageTotal) * 100 : 0,
-      "40-49": ageTotal > 0 ? (bd["40to49"] / ageTotal) * 100 : 0,
-      "50+": ageTotal > 0 ? (bd["50plus"] / ageTotal) * 100 : 0,
+      month: m.month,
+      Male: Math.round((m.under30 + m["30to39"] + m["40to49"] + m["50plus"]) * mRatio),
+      Female: Math.round((m.under30 + m["30to39"] + m["40to49"] + m["50plus"]) * fRatio),
     };
   });
+
+  // Young vs Senior monthly data
+  const youngSeniorMonthlyData = getMonthlyForBranch(youngSeniorBranch).map((m) => ({
+    month: m.month,
+    "Under 40": m.under30 + m["30to39"],
+    "40 and Above": m["40to49"] + m["50plus"],
+  }));
+
+  // Aggregate data for pie charts
+  const genderCompositionData = [
+    { category: "Total", Male: genderData.male, Female: genderData.female },
+  ];
+
+  // Age composition data for pie chart
+  const ageCompositionData = [
+    {
+      category: "Total",
+      "<30": ageDataForChart.under30,
+      "30-39": ageDataForChart["30to39"],
+      "40-49": ageDataForChart["40to49"],
+      "50+": ageDataForChart["50plus"],
+    },
+  ];
+
+  // Gender x Age Cross Analysis - stacked bar: age groups by gender
+  const genderAgeTotal = genderAgeGender.male + genderAgeGender.female;
+  const maleRatio = genderAgeTotal > 0 ? genderAgeGender.male / genderAgeTotal : 0.5;
+  const femaleRatio = genderAgeTotal > 0 ? genderAgeGender.female / genderAgeTotal : 0.5;
+
+  const genderAgeData = [
+    {
+      group: "<30",
+      Male: Math.round(genderAgeAge.under30 * maleRatio),
+      Female: Math.round(genderAgeAge.under30 * femaleRatio),
+    },
+    {
+      group: "30-39",
+      Male: Math.round(genderAgeAge["30to39"] * maleRatio),
+      Female: Math.round(genderAgeAge["30to39"] * femaleRatio),
+    },
+    {
+      group: "40-49",
+      Male: Math.round(genderAgeAge["40to49"] * maleRatio),
+      Female: Math.round(genderAgeAge["40to49"] * femaleRatio),
+    },
+    {
+      group: "50+",
+      Male: Math.round(genderAgeAge["50plus"] * maleRatio),
+      Female: Math.round(genderAgeAge["50plus"] * femaleRatio),
+    },
+  ];
+
+  // Young vs Senior Analysis - useful for marketing
+  const youngSeniorData = [
+    {
+      category: "Age Groups",
+      "Under 40": youngSeniorAge.under30 + youngSeniorAge["30to39"],
+      "40 and Above": youngSeniorAge["40to49"] + youngSeniorAge["50plus"],
+    },
+  ];
+
+  const youngSeniorDataKeys = [
+    { key: "Under 40", label: "Under 40", color: "#22c55e" },
+    { key: "40 and Above", label: "40 and Above", color: "#f97316" },
+  ];
+
+  // Overall totals for summary cards (always show all branches)
+  const overallGenderTotal = globalGender.male + globalGender.female;
 
   return (
     <div className="space-y-6">
@@ -241,193 +309,87 @@ export function DemographicsCharts({
         Demographics Analysis (Active Members)
       </h2>
 
-      {/* Row 1: Gender Pie + Age Pie */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <div className="soft-panel">
-          <div className="mb-3 flex items-center justify-between">
-            <div className="text-sm font-medium text-slate-900">
-              Gender Distribution
-            </div>
-            <ChartBranchFilter
-              branches={branches}
-              selectedBranchId={genderChartBranch}
-              onBranchChange={setGenderChartBranch}
-            />
-          </div>
-          <div className="text-xs text-slate-600 mb-2">
-            Total: {genderTotal}
-          </div>
-          <div className="h-[280px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={genderPieData}
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={60}
-                  outerRadius={100}
-                  paddingAngle={2}
-                  dataKey="value"
-                  label={({ name, percent }) =>
-                    `${name} ${((percent ?? 0) * 100).toFixed(0)}%`
-                  }
-                >
-                  {genderPieData.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={entry.fill} />
-                  ))}
-                </Pie>
-                <Tooltip />
-                <Legend />
-              </PieChart>
-            </ResponsiveContainer>
+      {/* Summary Stats */}
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <div className="soft-panel text-center">
+          <div className="text-xs text-slate-600">Total Members</div>
+          <div className="mt-1 text-2xl font-semibold">{overallGenderTotal}</div>
+        </div>
+        <div className="soft-panel text-center">
+          <div className="text-xs text-slate-600">Male / Female</div>
+          <div className="mt-1 text-lg font-semibold">
+            <span style={{ color: GENDER_COLORS.male }}>{globalGender.male}</span>
+            {" / "}
+            <span style={{ color: GENDER_COLORS.female }}>{globalGender.female}</span>
           </div>
         </div>
-
-        <div className="soft-panel">
-          <div className="mb-3 flex items-center justify-between">
-            <div className="text-sm font-medium text-slate-900">
-              Age Distribution
-            </div>
-            <ChartBranchFilter
-              branches={branches}
-              selectedBranchId={ageChartBranch}
-              onBranchChange={setAgeChartBranch}
-            />
+        <div className="soft-panel text-center">
+          <div className="text-xs text-slate-600">Under 40</div>
+          <div className="mt-1 text-2xl font-semibold">
+            {globalAge.under30 + globalAge["30to39"]}
           </div>
-          <div className="text-xs text-slate-600 mb-2">
-            Total: {ageTotal}
-          </div>
-          <div className="h-[280px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={agePieData}
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={60}
-                  outerRadius={100}
-                  paddingAngle={2}
-                  dataKey="value"
-                  label={({ name, percent }) =>
-                    `${name} ${((percent ?? 0) * 100).toFixed(0)}%`
-                  }
-                >
-                  {agePieData.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={entry.fill} />
-                  ))}
-                </Pie>
-                <Tooltip />
-                <Legend />
-              </PieChart>
-            </ResponsiveContainer>
+        </div>
+        <div className="soft-panel text-center">
+          <div className="text-xs text-slate-600">40 and Above</div>
+          <div className="mt-1 text-2xl font-semibold">
+            {globalAge["40to49"] + globalAge["50plus"]}
           </div>
         </div>
       </div>
 
-      {/* Row 2: Gender by Branch Bar + Age by Branch Bar */}
+      {/* Charts Row 1: Gender & Age Composition */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <div className="soft-panel">
-          <div className="mb-3 text-sm font-medium text-slate-900">
-            Gender Count by Branch
-          </div>
-          <div className="h-[280px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart
-                data={genderByBranchData}
-                margin={{ top: 8, right: 12, left: 0, bottom: 0 }}
-              >
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(148, 163, 184, 0.55)" />
-                <XAxis dataKey="branch" tick={{ fontSize: 11, fill: "#475569" }} />
-                <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: "#475569" }} />
-                <Tooltip />
-                <Legend />
-                <Bar dataKey="male" fill={GENDER_COLORS.male} name="Male" />
-                <Bar dataKey="female" fill={GENDER_COLORS.female} name="Female" />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
+        <AnalysisCard
+          title={`Gender Composition (Total: ${genderTotal})`}
+          data={genderCompositionData}
+          monthlyData={genderMonthlyData}
+          dataKeys={genderDataKeys}
+          xAxisKey="category"
+          branches={branches}
+          selectedBranch={genderBranch}
+          onBranchChange={setGenderBranch}
+          defaultChartType="pie"
+        />
 
-        <div className="soft-panel">
-          <div className="mb-3 text-sm font-medium text-slate-900">
-            Age Count by Branch
-          </div>
-          <div className="h-[280px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart
-                data={ageByBranchData}
-                margin={{ top: 8, right: 12, left: 0, bottom: 0 }}
-              >
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(148, 163, 184, 0.55)" />
-                <XAxis dataKey="branch" tick={{ fontSize: 11, fill: "#475569" }} />
-                <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: "#475569" }} />
-                <Tooltip />
-                <Legend />
-                <Bar dataKey="under30" fill={AGE_COLORS.under30} name="<30" />
-                <Bar dataKey="30-39" fill={AGE_COLORS["30to39"]} name="30-39" />
-                <Bar dataKey="40-49" fill={AGE_COLORS["40to49"]} name="40-49" />
-                <Bar dataKey="50+" fill={AGE_COLORS["50plus"]} name="50+" />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
+        <AnalysisCard
+          title={`Age Distribution (Total: ${ageTotal})`}
+          data={ageCompositionData}
+          monthlyData={ageMonthlyData}
+          dataKeys={ageDataKeys}
+          xAxisKey="category"
+          branches={branches}
+          selectedBranch={ageBranch}
+          onBranchChange={setAgeBranch}
+          defaultChartType="pie"
+        />
       </div>
 
-      {/* Row 3: Gender % Stacked + Age % Stacked */}
+      {/* Charts Row 2: Cross Analysis */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <div className="soft-panel">
-          <div className="mb-3 text-sm font-medium text-slate-900">
-            Gender Distribution % by Branch
-          </div>
-          <div className="h-[280px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart
-                data={genderStackedData}
-                margin={{ top: 8, right: 12, left: 0, bottom: 0 }}
-              >
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(148, 163, 184, 0.55)" />
-                <XAxis dataKey="branch" tick={{ fontSize: 11, fill: "#475569" }} />
-                <YAxis
-                  tick={{ fontSize: 12, fill: "#475569" }}
-                  tickFormatter={(v) => `${v}%`}
-                  domain={[0, 100]}
-                />
-                <Tooltip formatter={(value) => `${Number(value ?? 0).toFixed(1)}%`} />
-                <Legend />
-                <Bar dataKey="male" stackId="a" fill={GENDER_COLORS.male} name="Male" />
-                <Bar dataKey="female" stackId="a" fill={GENDER_COLORS.female} name="Female" />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
+        <AnalysisCard
+          title="New Members by Gender (Monthly)"
+          data={genderAgeData}
+          monthlyData={genderAgeMonthlyData}
+          dataKeys={genderDataKeys}
+          xAxisKey="group"
+          branches={branches}
+          selectedBranch={genderAgeBranch}
+          onBranchChange={setGenderAgeBranch}
+          defaultChartType="bar"
+          stackedBar={true}
+        />
 
-        <div className="soft-panel">
-          <div className="mb-3 text-sm font-medium text-slate-900">
-            Age Distribution % by Branch
-          </div>
-          <div className="h-[280px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart
-                data={ageStackedData}
-                margin={{ top: 8, right: 12, left: 0, bottom: 0 }}
-              >
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(148, 163, 184, 0.55)" />
-                <XAxis dataKey="branch" tick={{ fontSize: 11, fill: "#475569" }} />
-                <YAxis
-                  tick={{ fontSize: 12, fill: "#475569" }}
-                  tickFormatter={(v) => `${v}%`}
-                  domain={[0, 100]}
-                />
-                <Tooltip formatter={(value) => `${Number(value ?? 0).toFixed(1)}%`} />
-                <Legend />
-                <Bar dataKey="under30" stackId="a" fill={AGE_COLORS.under30} name="<30" />
-                <Bar dataKey="30-39" stackId="a" fill={AGE_COLORS["30to39"]} name="30-39" />
-                <Bar dataKey="40-49" stackId="a" fill={AGE_COLORS["40to49"]} name="40-49" />
-                <Bar dataKey="50+" stackId="a" fill={AGE_COLORS["50plus"]} name="50+" />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
+        <AnalysisCard
+          title="Young vs Senior"
+          data={youngSeniorData}
+          monthlyData={youngSeniorMonthlyData}
+          dataKeys={youngSeniorDataKeys}
+          xAxisKey="category"
+          branches={branches}
+          selectedBranch={youngSeniorBranch}
+          onBranchChange={setYoungSeniorBranch}
+          defaultChartType="pie"
+        />
       </div>
     </div>
   );
