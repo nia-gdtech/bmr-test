@@ -1,11 +1,11 @@
 import { getBranchId, getRole } from "@/lib/auth";
 import { roleLabels } from "@/lib/roles";
-import { NavLink } from "@/components/NavLink";
 import { logoutAction } from "@/app/(auth)/login/actions";
 import { isAllowed } from "@/lib/routeAccess";
 import { getLocale, t } from "@/lib/i18n";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { ResponsiveNav } from "@/components/ResponsiveNav";
+import { prisma } from "@/lib/db";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -15,6 +15,16 @@ export default async function AppLayout({
   const role = await getRole();
   const branchId = await getBranchId();
   const locale = await getLocale();
+
+  // Fetch branch code if branchId is set
+  let branchCode: string | null = null;
+  if (branchId) {
+    const branch = await prisma.branch.findUnique({
+      where: { id: branchId },
+      select: { code: true, name: true },
+    });
+    branchCode = branch?.code || branch?.name || branchId.slice(0, 8);
+  }
 
   const navItems: Array<{ href: string; label: string }> = [
     { href: "/customers", label: t(locale, "nav.customers") },
@@ -62,7 +72,7 @@ export default async function AppLayout({
             </span>
             {role === "cs" || role === "trainer" ? (
               <span className="hidden text-xs text-slate-200 lg:inline">
-                Branch: {branchId ? branchId.slice(0, 8) : "(not set)"}
+                Branch: {branchCode || "(not set)"}
               </span>
             ) : null}
             <form action={logoutAction}>

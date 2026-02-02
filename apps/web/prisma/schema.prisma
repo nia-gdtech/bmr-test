@@ -168,6 +168,7 @@ model Customer {
   phone        String?
   email        String?
   dateOfBirth  DateTime?
+  age          Int?
   gender       String?
   address      String?
   branchId     String?
@@ -277,6 +278,13 @@ model TrialReservation {
 
   trainerId   String?
 
+  // Additional fields from Excel sync
+  buyTicket          Boolean?
+  whyKnowBeMore      String?
+  contentInterest    String?
+  whyBuyTicket       String?
+  whyNoBuyTicket     String?
+
   customerId  String?
   customer    Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
   branch      Branch?   @relation(fields: [branchId], references: [id], onDelete: SetNull)
@@ -300,6 +308,10 @@ model Membership {
   startedAt   DateTime         @default(now())
   endedAt     DateTime?
   notes       String?
+
+  // Additional fields from Excel sync
+  whyNotRenew        String?
+  whyNotRenewRemarks String?
 
   customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
   branch   Branch?  @relation(fields: [branchId], references: [id], onDelete: SetNull)
@@ -367,11 +379,16 @@ model AssessmentItem {
 }
 
 model Package {
-  id        String      @id @default(cuid())
-  name      String      @unique
-  type      PackageType
-  basePrice Int
-  status    RecordStatus @default(active)
+  id              String       @id @default(cuid())
+  code            String?      @unique
+  name            String       @unique
+  type            PackageType
+  basePrice       Int
+  sessions        Int          @default(1)
+  sessionMinutes  Int          @default(60)
+  validityMonths  Int          @default(1)
+  pricePerSession Int?
+  status          RecordStatus @default(active)
 
   sales Sale[]
 
@@ -393,6 +410,11 @@ model Sale {
   paymentStatus PaymentStatus @default(paid)
   paymentMethod String?
   notes         String?
+
+  // Additional fields from Excel sync
+  sessionMinutes       Int?
+  whyBuySession        String?
+  whyBuySessionRemarks String?
 
   branch   Branch   @relation(fields: [branchId], references: [id])
   customer Customer @relation(fields: [customerId], references: [id])

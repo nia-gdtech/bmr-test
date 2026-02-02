@@ -77,7 +77,7 @@ function getPrismaForUrl(databaseUrl: string): PrismaClient {
   const schema = getSchemaFromDatabaseUrl(databaseUrl);
   // NOTE: Cache key includes a version to bust stale dev Pools/clients when
   // connection config changes (Next.js dev can preserve globals across HMR).
-  const cacheKey = `${databaseUrl}#schema=${schema ?? ""}#v3`;
+  const cacheKey = `${databaseUrl}#schema=${schema ?? ""}#v4`;
 
   const cachedPool = globalForPrisma.pgPoolByUrl[cacheKey];
   const pool =
@@ -100,6 +100,16 @@ function getPrismaForUrl(databaseUrl: string): PrismaClient {
 
     pool.on("connect", (client) => {
       if (!schema) return;
+
+      // Hard-set search_path on every connection.
+      // This prevents accidental resolution to `public` when the same table
+      // name exists in multiple schemas (e.g. `public."Package"` vs `sync."Package"`).
+      if (/^[A-Za-z_][A-Za-z0-9_]*$/.test(schema)) {
+        void client.query(`set search_path to ${schema},public`).catch(() => {
+          // Ignore diagnostics failures.
+        });
+      }
+
       void client
         .query("show search_path")
         .then((res) => {
@@ -120,7 +130,7 @@ function getPrismaForUrl(databaseUrl: string): PrismaClient {
     return cachedPrisma;
   }
 
-  const adapter = new PrismaPg(pool);
+  const adapter = schema ? new PrismaPg(pool, { schema }) : new PrismaPg(pool);
   const client = new PrismaClient({ log: ["warn", "error"], adapter });
   if (process.env.NODE_ENV !== "production") {
     globalForPrisma.prismaByUrl[cacheKey] = client;

@@ -2,101 +2,22 @@ import "dotenv/config";
 import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { Pool } from "pg";
+import fs from "node:fs";
+import path from "node:path";
 
 /**
  * Idempotent seed for BeMore pricelist packages.
  * Source: Pricelist BeMore (Jan 2026)
  * Notes in image: "harga reguler belum termasuk potongan diskon".
  */
-const PACKAGES = [
-  // Visitor
-  {
-    name: "Visitor - Trial (First Time) - 1x 60 Menit",
-    type: "voucher",
-    basePrice: 400_000,
-    status: "active",
-  },
-  {
-    name: "Visitor - 1x Kunjungan - Sesi 30 Menit",
-    type: "voucher",
-    basePrice: 500_000,
-    status: "active",
-  },
-  {
-    name: "Visitor - 1x Kunjungan - Sesi 60 Menit",
-    type: "voucher",
-    basePrice: 800_000,
-    status: "active",
-  },
+const PACKAGES_PATH = path.join(
+  process.cwd(),
+  "src",
+  "lib",
+  "packageCatalog.json",
+);
 
-  // Membership (1 month)
-  {
-    name: "Membership (1 Bulan) - 4x Kunjungan - Sesi 30 Menit",
-    type: "package",
-    basePrice: 1_600_000,
-    status: "active",
-  },
-  {
-    name: "Membership (1 Bulan) - 4x Kunjungan - Sesi 60 Menit",
-    type: "package",
-    basePrice: 2_600_000,
-    status: "active",
-  },
-  {
-    name: "Membership (1 Bulan) - 8x Kunjungan - Sesi 30 Menit",
-    type: "package",
-    basePrice: 3_200_000,
-    status: "active",
-  },
-  {
-    name: "Membership (1 Bulan) - 8x Kunjungan - Sesi 60 Menit",
-    type: "package",
-    basePrice: 5_200_000,
-    status: "active",
-  },
-
-  // Membership (3 months)
-  {
-    name: "Membership (3 Bulan) - 16x Kunjungan - Sesi 30 Menit",
-    type: "package",
-    basePrice: 6_000_000,
-    status: "active",
-  },
-  {
-    name: "Membership (3 Bulan) - 16x Kunjungan - Sesi 60 Menit",
-    type: "package",
-    basePrice: 10_000_000,
-    status: "active",
-  },
-
-  // Membership (9 months)
-  {
-    name: "Membership (9 Bulan) - 36x Kunjungan - Sesi 30 Menit",
-    type: "package",
-    basePrice: 11_700_000,
-    status: "active",
-  },
-  {
-    name: "Membership (9 Bulan) - 36x Kunjungan - Sesi 60 Menit",
-    type: "package",
-    basePrice: 20_700_000,
-    status: "active",
-  },
-
-  // Membership (12 months)
-  {
-    name: "Membership (12 Bulan) - 48x Kunjungan - Sesi 30 Menit",
-    type: "package",
-    basePrice: 14_400_000,
-    status: "active",
-  },
-  {
-    name: "Membership (12 Bulan) - 48x Kunjungan - Sesi 60 Menit",
-    type: "package",
-    basePrice: 26_400_000,
-    status: "active",
-  },
-];
+const PACKAGES = JSON.parse(fs.readFileSync(PACKAGES_PATH, "utf-8"));
 
 const PROMOS = [
   {
@@ -446,25 +367,101 @@ async function main() {
   let updated = 0;
 
   for (const pkg of PACKAGES) {
-    const existing = await prisma.package.findUnique({
+    const byName = await prisma.package.findUnique({
       where: { name: pkg.name },
-      select: { id: true, type: true, basePrice: true, status: true },
-    });
-
-    await prisma.package.upsert({
-      where: { name: pkg.name },
-      create: pkg,
-      update: {
-        type: pkg.type,
-        basePrice: pkg.basePrice,
-        status: pkg.status,
+      select: {
+        id: true,
+        code: true,
+        name: true,
+        type: true,
+        basePrice: true,
+        status: true,
+        sessions: true,
+        sessionMinutes: true,
+        validityMonths: true,
+        pricePerSession: true,
       },
     });
 
+    const byCode = pkg.code
+      ? await prisma.package.findUnique({
+          where: { code: pkg.code },
+          select: {
+            id: true,
+            code: true,
+            name: true,
+            type: true,
+            basePrice: true,
+            status: true,
+            sessions: true,
+            sessionMinutes: true,
+            validityMonths: true,
+            pricePerSession: true,
+          },
+        })
+      : null;
+
+    // Prefer updating an existing row found by name (avoids name-unique conflicts).
+    // If it doesn't exist, upsert by code (stable key).
+    const existing = byName ?? byCode;
+
+    if (byName) {
+      await prisma.package.update({
+        where: { name: pkg.name },
+        data: {
+          code: pkg.code,
+          type: pkg.type,
+          basePrice: pkg.basePrice,
+          sessions: pkg.sessions,
+          sessionMinutes: pkg.sessionMinutes,
+          validityMonths: pkg.validityMonths,
+          pricePerSession: pkg.pricePerSession,
+          status: pkg.status,
+        },
+        select: { id: true },
+      });
+    } else if (pkg.code) {
+      await prisma.package.upsert({
+        where: { code: pkg.code },
+        create: pkg,
+        update: {
+          name: pkg.name,
+          type: pkg.type,
+          basePrice: pkg.basePrice,
+          sessions: pkg.sessions,
+          sessionMinutes: pkg.sessionMinutes,
+          validityMonths: pkg.validityMonths,
+          pricePerSession: pkg.pricePerSession,
+          status: pkg.status,
+        },
+      });
+    } else {
+      // Shouldn't happen for our catalog, but keep seed resilient.
+      await prisma.package.upsert({
+        where: { name: pkg.name },
+        create: pkg,
+        update: {
+          type: pkg.type,
+          basePrice: pkg.basePrice,
+          sessions: pkg.sessions,
+          sessionMinutes: pkg.sessionMinutes,
+          validityMonths: pkg.validityMonths,
+          pricePerSession: pkg.pricePerSession,
+          status: pkg.status,
+        },
+      });
+    }
+
     if (!existing) created++;
     else if (
+      existing.code !== pkg.code ||
+      existing.name !== pkg.name ||
       existing.type !== pkg.type ||
       existing.basePrice !== pkg.basePrice ||
+      existing.sessions !== pkg.sessions ||
+      existing.sessionMinutes !== pkg.sessionMinutes ||
+      existing.validityMonths !== pkg.validityMonths ||
+      existing.pricePerSession !== pkg.pricePerSession ||
       existing.status !== pkg.status
     ) {
       updated++;

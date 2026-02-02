@@ -1,0 +1,118 @@
+================================================================================
+                         PRICELIST BE MORE INDONESIA
+                            Personal Gym Indonesia
+================================================================================
+
+Satu harga per sesi untuk semua (Body Assessment, Latihan, dan Terapi)
+bersama Personal Trainer.
+
+*harga reguler belum termasuk potongan diskon
+
+--------------------------------------------------------------------------------
+                                  VISITOR
+--------------------------------------------------------------------------------
+
+1. First Time (TRIAL)
+   - Harga: Rp 400.000
+   - Durasi: 60 Menit
+   - Kunjungan: 1x
+
+2. Single Visit - 30 Menit
+   - Harga: Rp 500.000
+   - Durasi: 30 Menit
+   - Kunjungan: 1x
+
+3. Single Visit - 60 Menit
+   - Harga: Rp 800.000
+   - Durasi: 60 Menit
+   - Kunjungan: 1x
+
+--------------------------------------------------------------------------------
+                            MEMBERSHIP PACKAGE
+--------------------------------------------------------------------------------
+
+ONE-MONTH PACKAGE (1 Bulan)
+---------------------------
+
+1. 4x Kunjungan - Sesi 30 Menit
+   - Harga per sesi: Rp 400.000
+   - Total: Rp 1.600.000
+   - Validitas: 1 bulan
+
+2. 4x Kunjungan - Sesi 60 Menit
+   - Harga per sesi: Rp 650.000
+   - Total: Rp 2.600.000
+   - Validitas: 1 bulan
+
+3. 8x Kunjungan - Sesi 30 Menit
+   - Harga per sesi: Rp 400.000
+   - Total: Rp 3.200.000
+   - Validitas: 1 bulan
+
+4. 8x Kunjungan - Sesi 60 Menit
+   - Harga per sesi: Rp 650.000
+   - Total: Rp 5.200.000
+   - Validitas: 1 bulan
+
+THREE-MONTHS PACKAGE (3 Bulan)
+------------------------------
+
+5. 16x Kunjungan - Sesi 30 Menit
+   - Harga per sesi: Rp 375.000
+   - Total: Rp 6.000.000
+   - Validitas: 3 bulan
+
+6. 16x Kunjungan - Sesi 60 Menit
+   - Harga per sesi: Rp 625.000
+   - Total: Rp 10.000.000
+   - Validitas: 3 bulan
+
+SIX-MONTHS PACKAGE (6 Bulan)
+----------------------------
+
+7. 24x Kunjungan - Sesi 30 Menit
+   - Harga per sesi: Rp 350.000
+   - Total: Rp 8.400.000
+   - Validitas: 6 bulan
+
+8. 24x Kunjungan - Sesi 60 Menit
+   - Harga per sesi: Rp 600.000
+   - Total: Rp 14.400.000
+   - Validitas: 6 bulan
+
+NINE-MONTHS PACKAGE (9 Bulan)
+-----------------------------
+
+9. 36x Kunjungan - Sesi 30 Menit
+   - Harga per sesi: Rp 325.000
+   - Total: Rp 11.700.000
+   - Validitas: 9 bulan
+
+10. 36x Kunjungan - Sesi 60 Menit
+    - Harga per sesi: Rp 565.000
+    - Total: Rp 20.700.000 (note: actual = Rp 20.340.000, rounded up)
+    - Validitas: 9 bulan
+
+================================================================================
+                              SUMMARY TABLE
+================================================================================
+
+| Code          | Package Name                                   | Sessions | Minutes | Months | Price/Session | Total Price   |
+|---------------|------------------------------------------------|----------|---------|--------|--------------|--------------|
+| VIS-TRIAL-60  | Visitor - Trial (First Time) - 60 Menit         | 1        | 60      | 1      | Rp 400.000    | Rp 400.000    |
+| VIS-1X-30     | Visitor - 1x Kunjungan - 30 Menit               | 1        | 30      | 1      | Rp 500.000    | Rp 500.000    |
+| VIS-1X-60     | Visitor - 1x Kunjungan - 60 Menit               | 1        | 60      | 1      | Rp 800.000    | Rp 800.000    |
+| MEM-1M-4-30   | Membership (1 Bulan) - 4x Kunjungan - 30 Menit  | 4        | 30      | 1      | Rp 400.000    | Rp 1.600.000  |
+| MEM-1M-4-60   | Membership (1 Bulan) - 4x Kunjungan - 60 Menit  | 4        | 60      | 1      | Rp 650.000    | Rp 2.600.000  |
+| MEM-1M-8-30   | Membership (1 Bulan) - 8x Kunjungan - 30 Menit  | 8        | 30      | 1      | Rp 400.000    | Rp 3.200.000  |
+| MEM-1M-8-60   | Membership (1 Bulan) - 8x Kunjungan - 60 Menit  | 8        | 60      | 1      | Rp 650.000    | Rp 5.200.000  |
+| MEM-3M-16-30  | Membership (3 Bulan) - 16x Kunjungan - 30 Menit | 16       | 30      | 3      | Rp 375.000    | Rp 6.000.000  |
+| MEM-3M-16-60  | Membership (3 Bulan) - 16x Kunjungan - 60 Menit | 16       | 60      | 3      | Rp 625.000    | Rp 10.000.000 |
+| MEM-6M-24-30  | Membership (6 Bulan) - 24x Kunjungan - 30 Menit | 24       | 30      | 6      | Rp 350.000    | Rp 8.400.000  |
+| MEM-6M-24-60  | Membership (6 Bulan) - 24x Kunjungan - 60 Menit | 24       | 60      | 6      | Rp 600.000    | Rp 14.400.000 |
+| MEM-9M-36-30  | Membership (9 Bulan) - 36x Kunjungan - 30 Menit | 36       | 30      | 9      | Rp 325.000    | Rp 11.700.000 |
+| MEM-9M-36-60  | Membership (9 Bulan) - 36x Kunjungan - 60 Menit | 36       | 60      | 9      | Rp 565.000    | Rp 20.700.000 |
+
+================================================================================
+                              @bemoreindonesia
+================================================================================

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { Fragment, useCallback, useMemo, useState } from "react";
+import { Fragment, useCallback, useMemo, useState, useTransition } from "react";
 import type { BookingSlot, ScheduleManagerDay } from "./types";
 import { tryNormalizeBranchCode } from "@/lib/branchColors";
 import {
@@ -43,6 +43,9 @@ function generateTimeSlots(): string[] {
 }
 
 const TIME_SLOTS = generateTimeSlots();
+
+/** Grid columns: 07:00 to 19:30 (last column before closing at 20:00) */
+const DISPLAY_TIME_SLOTS = TIME_SLOTS.slice(0, -1);
 
 function displayBranchCode(value: string | null | undefined): string {
   return tryNormalizeBranchCode(value ?? null) ?? (value ? value : "—");
@@ -172,15 +175,38 @@ function CreateReservationModal({
   const [customerId, setCustomerId] = useState("");
   const [notes, setNotes] = useState("");
 
+  const [error, setError] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
+
+  // Build a set of branch IDs that match the selected branch code
+  const matchingBranchIds = useMemo(() => {
+    const selectedBranch = branches.find((b) => b.id === branchId);
+    const selectedCode = selectedBranch
+      ? tryNormalizeBranchCode(selectedBranch.code ?? selectedBranch.name)
+      : null;
+    if (!selectedCode) return new Set([branchId]);
+    // Include all branch IDs that have the same normalized code
+    return new Set(
+      branches
+        .filter(
+          (b) =>
+            tryNormalizeBranchCode(b.code ?? b.name) === selectedCode,
+        )
+        .map((b) => b.id),
+    );
+  }, [branches, branchId]);
+
   const filteredTrainers = useMemo(
-    () => trainers.filter((t) => t.branchId === branchId),
-    [trainers, branchId],
+    () => trainers.filter((t) => matchingBranchIds.has(t.branchId)),
+    [trainers, matchingBranchIds],
   );
 
   const filteredMembers = useMemo(() => {
-    const list = members.filter((m) => (m.branchId ?? "") === branchId);
-    return list.length > 0 ? list : members;
-  }, [members, branchId]);
+    // Filter members by matching branch IDs - only show members from selected branch
+    return members.filter(
+      (m) => m.branchId && matchingBranchIds.has(m.branchId),
+    );
+  }, [members, matchingBranchIds]);
 
   const startTimeOptions = useMemo(() => {
     // Ensure endTime can always be after startTime.
@@ -255,13 +281,60 @@ function CreateReservationModal({
           </button>
         </div>
 
+        {error && (
+          <div className="mb-4 rounded border border-red-200 bg-red-50 p-3">
+            <div className="flex items-start gap-2">
+              <svg
+                className="mt-0.5 h-5 w-5 flex-shrink-0 text-red-500"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                />
+              </svg>
+              <div>
+                <p className="text-sm font-medium text-red-800">
+                  Failed to create reservation
+                </p>
+                <p className="mt-1 text-sm text-red-600">{error}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setError(null)}
+                className="ml-auto text-red-400 hover:text-red-600"
+              >
+                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        )}
+
         <form
-          action={
-            mode === "trial"
-              ? createTrialFromGridAction
-              : createMemberFromGridAction
-          }
-          onSubmit={() => onClose()}
+          onSubmit={async (e) => {
+            e.preventDefault();
+            setError(null);
+            const formData = new FormData(e.currentTarget);
+            startTransition(async () => {
+              try {
+                const action = mode === "trial" ? createTrialFromGridAction : createMemberFromGridAction;
+                const result = await action(formData);
+                if (result && "error" in result && result.error) {
+                  setError(result.error);
+                } else {
+                  onClose();
+                }
+              } catch (err) {
+                setError(err instanceof Error ? err.message : "An unexpected error occurred");
+              }
+            });
+          }}
           className="space-y-4"
         >
           <input type="hidden" name="branchId" value={branchId} />
@@ -567,15 +640,17 @@ function CreateReservationModal({
             <button
               type="button"
               onClick={onClose}
-              className="rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
+              disabled={isPending}
+              className="rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="bg-primary hover:bg-primary-hover rounded px-3 py-2 text-sm font-medium text-white"
+              disabled={isPending}
+              className="bg-primary hover:bg-primary-hover rounded px-3 py-2 text-sm font-medium text-white disabled:opacity-50"
             >
-              Create
+              {isPending ? "Creating..." : "Create"}
             </button>
           </div>
         </form>
@@ -892,15 +967,35 @@ function EditReservationModal({
 
   const [customerId, setCustomerId] = useState(slot.customerId ?? "");
 
+  // Build a set of branch IDs that match the selected branch code
+  const matchingBranchIds = useMemo(() => {
+    const selectedBranch = branches.find((b) => b.id === branchId);
+    const selectedCode = selectedBranch
+      ? tryNormalizeBranchCode(selectedBranch.code ?? selectedBranch.name)
+      : null;
+    if (!selectedCode) return new Set([branchId]);
+    // Include all branch IDs that have the same normalized code
+    return new Set(
+      branches
+        .filter(
+          (b) =>
+            tryNormalizeBranchCode(b.code ?? b.name) === selectedCode,
+        )
+        .map((b) => b.id),
+    );
+  }, [branches, branchId]);
+
   const filteredTrainers = useMemo(
-    () => trainers.filter((t) => t.branchId === branchId),
-    [trainers, branchId],
+    () => trainers.filter((t) => matchingBranchIds.has(t.branchId)),
+    [trainers, matchingBranchIds],
   );
 
   const filteredMembers = useMemo(() => {
-    const list = members.filter((m) => (m.branchId ?? "") === branchId);
-    return list.length > 0 ? list : members;
-  }, [members, branchId]);
+    // Filter members by matching branch IDs - only show members from selected branch
+    return members.filter(
+      (m) => m.branchId && matchingBranchIds.has(m.branchId),
+    );
+  }, [members, matchingBranchIds]);
 
   const startTimeOptions = useMemo(() => {
     const base = TIME_SLOTS.slice(0, Math.max(0, TIME_SLOTS.length - 1));
@@ -1378,8 +1473,10 @@ export function ScheduleGridView({
         });
       }
 
-      // Always include an Unassigned lane for quick adds
-      if (!activeBranchLabel || activeBranchLabel === fallbackBranchCode) {
+      // Only include an Unassigned lane if there are trainers (for quick adds)
+      // When no trainers exist, don't show empty Unassigned rows
+      const hasTrainersInBranch = rows.length > 0;
+      if (hasTrainersInBranch && (!activeBranchLabel || activeBranchLabel === fallbackBranchCode)) {
         rows.unshift({
           trainerName: "Unassigned",
           trainerId: null,
@@ -1471,7 +1568,8 @@ export function ScheduleGridView({
     const cells: (ProcessedSlot | "skip" | null)[] = [];
     let skipUntil = -1;
 
-    for (let i = 0; i < TIME_SLOTS.length; i++) {
+    // Only render columns up to 19:30 (DISPLAY_TIME_SLOTS)
+    for (let i = 0; i < DISPLAY_TIME_SLOTS.length; i++) {
       if (i < skipUntil) {
         cells.push("skip");
         continue;
@@ -1479,8 +1577,10 @@ export function ScheduleGridView({
 
       const slot = row.slots.get(i);
       if (slot) {
-        cells.push(slot);
-        skipUntil = i + slot.span;
+        // Clamp span so it doesn't exceed the display grid
+        const clampedSpan = Math.min(slot.span, DISPLAY_TIME_SLOTS.length - i);
+        cells.push({ ...slot, span: clampedSpan });
+        skipUntil = i + clampedSpan;
       } else {
         cells.push(null);
       }
@@ -1555,7 +1655,7 @@ export function ScheduleGridView({
               <th className="sticky left-0 z-10 w-[140px] min-w-[140px] border-r border-b border-slate-200 bg-slate-100 px-2 py-1.5 text-left font-semibold text-slate-600">
                 Trainer
               </th>
-              {TIME_SLOTS.map((time) => (
+              {DISPLAY_TIME_SLOTS.map((time) => (
                 <th
                   key={time}
                   className="w-[48px] min-w-[48px] border-r border-b border-slate-200 px-0.5 py-1.5 text-center font-medium text-slate-500"
@@ -1579,7 +1679,7 @@ export function ScheduleGridView({
                   {/* Date header row */}
                   <tr className="bg-slate-100">
                     <td
-                      colSpan={TIME_SLOTS.length + 1}
+                      colSpan={DISPLAY_TIME_SLOTS.length + 1}
                       className="border-b border-slate-200 px-3 py-2 text-xs font-bold text-slate-700"
                     >
                       <div className="flex flex-wrap items-center gap-2">
@@ -1650,7 +1750,7 @@ export function ScheduleGridView({
                                   onClick={() =>
                                     handleEmptyCellClick(
                                       row,
-                                      TIME_SLOTS[cellIndex],
+                                      DISPLAY_TIME_SLOTS[cellIndex],
                                     )
                                   }
                                   className="h-full w-full px-1 py-2 text-[10px] text-transparent hover:bg-slate-100/60 hover:text-slate-500 focus:ring-1 focus:ring-blue-400 focus:outline-none focus:ring-inset"

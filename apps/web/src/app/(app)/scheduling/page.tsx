@@ -126,6 +126,7 @@ export default async function SchedulingPage({
     typeof sp.trainerId === "string" ? sp.trainerId.trim() : "";
   const effectiveTrainerId = trainerIdParam || null;
 
+  // Fetch active branches for UI display
   const branches = await prisma.branch.findMany({
     where: {
       status: "active",
@@ -136,7 +137,17 @@ export default async function SchedulingPage({
     take: 500,
   });
 
+  // Also fetch ALL branches (including inactive) to build complete idsByCode mapping.
+  // This is needed because some members may be linked to legacy/inactive branch records.
+  const allBranches = await prisma.branch.findMany({
+    where: scopedBranchId ? { id: scopedBranchId } : {},
+    orderBy: [{ code: "asc" }, { name: "asc" }],
+    select: { id: true, name: true, code: true },
+    take: 500,
+  });
+
   // Only 3 branch codes are supported: KG / PI / PIK.
+  // Build mapping using ALL branches to include legacy branch IDs
   const idsByCode = new Map<string, string[]>();
   const primaryByCode = new Map<
     string,
@@ -145,12 +156,18 @@ export default async function SchedulingPage({
   const score = (b: { id: string; name: string; code: string | null }) =>
     (b.code ? 1 : 0) + (b.code && b.name === b.code ? 1 : 0);
 
-  for (const b of branches) {
+  // Use allBranches to build the complete mapping (includes inactive legacy branches)
+  for (const b of allBranches) {
     const code = tryNormalizeBranchCode(b.code ?? b.name);
     if (!code) continue;
     if (!idsByCode.has(code)) idsByCode.set(code, []);
     idsByCode.get(code)?.push(b.id);
+  }
 
+  // Use active branches only for determining the primary (displayed) branch per code
+  for (const b of branches) {
+    const code = tryNormalizeBranchCode(b.code ?? b.name);
+    if (!code) continue;
     const existing = primaryByCode.get(code);
     if (!existing || score(b) > score(existing)) {
       primaryByCode.set(code, b);
@@ -524,7 +541,7 @@ export default async function SchedulingPage({
       <div id="schedule-grid">
         <ScheduleGridView
           days={days}
-          branches={branches}
+          branches={allBranches}
           trainers={trainers}
           members={members}
           lockedBranchId={scopedBranchId}

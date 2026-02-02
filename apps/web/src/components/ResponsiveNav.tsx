@@ -7,14 +7,9 @@ import { NavLink } from "@/components/NavLink";
 
 type NavItem = { href: string; label: string };
 
-function useIsomorphicLayoutEffect(
-  effect: React.EffectCallback,
-  deps: React.DependencyList,
-) {
-  // Avoid SSR warnings; measurements only run in the browser.
-  // eslint-disable-next-line react-hooks/rules-of-hooks
-  return typeof window === "undefined" ? useEffect(effect, deps) : useLayoutEffect(effect, deps);
-}
+// Avoid SSR warnings; measurements only run in the browser.
+const useIsomorphicLayoutEffect =
+  typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 function pxToNumber(value: string): number {
   const n = Number.parseFloat(value);

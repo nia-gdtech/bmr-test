@@ -251,20 +251,21 @@ export async function updateMemberFromGridAction(
   revalidatePath("/scheduling");
 }
 
-export async function createTrialFromGridAction(formData: FormData) {
+export async function createTrialFromGridAction(formData: FormData): Promise<{ error?: string }> {
+  try {
   const role = await requireRole();
   assertSchedulingWriteRole(role);
   const scopedBranchId = role === "cs" ? await requireBranchId() : null;
 
   const rawBranchId = String(formData.get("branchId") ?? "").trim() || null;
   const branchId = scopedBranchId ?? rawBranchId;
-  if (!branchId) throw new Error("missing_branch");
+  if (!branchId) return { error: "Branch is required" };
   if (scopedBranchId && rawBranchId && rawBranchId !== scopedBranchId) {
-    throw new Error("branch_forbidden");
+    return { error: "You are not allowed to create reservations for this branch" };
   }
 
   const fullName = String(formData.get("fullName") ?? "").trim();
-  if (!fullName) throw new Error("missing_name");
+  if (!fullName) return { error: "Name is required" };
 
   const whatsapp = normalizeWhatsapp(
     String(formData.get("whatsapp") ?? "").trim() || null,
@@ -304,7 +305,7 @@ export async function createTrialFromGridAction(formData: FormData) {
       select: { id: true },
     });
     if (existingTrial) {
-      throw new Error("trial_already_exists");
+      return { error: "This WhatsApp number already has a trial reservation" };
     }
   }
 
@@ -378,28 +379,34 @@ export async function createTrialFromGridAction(formData: FormData) {
   });
 
   revalidatePath("/scheduling");
+  return {};
+  } catch (err) {
+    console.error("createTrialFromGridAction error:", err);
+    return { error: err instanceof Error ? err.message : "An unexpected error occurred" };
+  }
 }
 
-export async function createMemberFromGridAction(formData: FormData) {
+export async function createMemberFromGridAction(formData: FormData): Promise<{ error?: string }> {
+  try {
   const role = await requireRole();
   assertSchedulingWriteRole(role);
   const scopedBranchId = role === "cs" ? await requireBranchId() : null;
 
   const rawBranchId = String(formData.get("branchId") ?? "").trim();
   const branchId = scopedBranchId ?? rawBranchId;
-  if (!branchId) throw new Error("missing_branch");
+  if (!branchId) return { error: "Branch is required" };
   if (scopedBranchId && rawBranchId && rawBranchId !== scopedBranchId) {
-    throw new Error("branch_forbidden");
+    return { error: "You are not allowed to create reservations for this branch" };
   }
 
   const customerId = String(formData.get("customerId") ?? "").trim();
-  if (!customerId) throw new Error("missing_customer");
+  if (!customerId) return { error: "Please select a member" };
 
   const dateStr = String(formData.get("date") ?? "").trim();
   const startTimeStr = String(formData.get("startTime") ?? "").trim();
   const endTimeStr = String(formData.get("endTime") ?? "").trim();
-  if (!dateStr) throw new Error("missing_date");
-  if (!startTimeStr) throw new Error("missing_start_time");
+  if (!dateStr) return { error: "Date is required" };
+  if (!startTimeStr) return { error: "Start time is required" };
 
   const date = parseDateOnly(dateStr);
   date.setHours(0, 0, 0, 0);
@@ -409,11 +416,11 @@ export async function createMemberFromGridAction(formData: FormData) {
   if (endTimeStr) {
     const parsedEnd = parseTimeOnly(endTimeStr);
     if (parsedEnd <= startTime)
-      throw new Error("endTime must be after startTime");
+      return { error: "End time must be after start time" };
     const diff = Math.round(
       (parsedEnd.getTime() - startTime.getTime()) / (60 * 1000),
     );
-    if (diff <= 0 || diff > 12 * 60) throw new Error("invalid_duration");
+    if (diff <= 0 || diff > 12 * 60) return { error: "Invalid session duration" };
     endTime = parsedEnd;
   }
 
@@ -435,6 +442,11 @@ export async function createMemberFromGridAction(formData: FormData) {
   });
 
   revalidatePath("/scheduling");
+  return {};
+  } catch (err) {
+    console.error("createMemberFromGridAction error:", err);
+    return { error: err instanceof Error ? err.message : "An unexpected error occurred" };
+  }
 }
 
 export async function updateTrialStatusFromGridAction(

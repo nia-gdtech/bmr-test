@@ -1,0 +1,149 @@
+[
+  {
+    "code": "VIS-TRIAL-60",
+    "name": "Visitor - Trial (First Time) - 60 Menit",
+    "type": "voucher",
+    "basePrice": 400000,
+    "sessions": 1,
+    "sessionMinutes": 60,
+    "validityMonths": 1,
+    "pricePerSession": 400000,
+    "status": "active"
+  },
+  {
+    "code": "VIS-1X-30",
+    "name": "Visitor - 1x Kunjungan - 30 Menit",
+    "type": "voucher",
+    "basePrice": 500000,
+    "sessions": 1,
+    "sessionMinutes": 30,
+    "validityMonths": 1,
+    "pricePerSession": 500000,
+    "status": "active"
+  },
+  {
+    "code": "VIS-1X-60",
+    "name": "Visitor - 1x Kunjungan - 60 Menit",
+    "type": "voucher",
+    "basePrice": 800000,
+    "sessions": 1,
+    "sessionMinutes": 60,
+    "validityMonths": 1,
+    "pricePerSession": 800000,
+    "status": "active"
+  },
+
+  {
+    "code": "MEM-1M-4-30",
+    "name": "Membership (1 Bulan) - 4x Kunjungan - 30 Menit",
+    "type": "package",
+    "basePrice": 1600000,
+    "sessions": 4,
+    "sessionMinutes": 30,
+    "validityMonths": 1,
+    "pricePerSession": 400000,
+    "status": "active"
+  },
+  {
+    "code": "MEM-1M-4-60",
+    "name": "Membership (1 Bulan) - 4x Kunjungan - 60 Menit",
+    "type": "package",
+    "basePrice": 2600000,
+    "sessions": 4,
+    "sessionMinutes": 60,
+    "validityMonths": 1,
+    "pricePerSession": 650000,
+    "status": "active"
+  },
+  {
+    "code": "MEM-1M-8-30",
+    "name": "Membership (1 Bulan) - 8x Kunjungan - 30 Menit",
+    "type": "package",
+    "basePrice": 3200000,
+    "sessions": 8,
+    "sessionMinutes": 30,
+    "validityMonths": 1,
+    "pricePerSession": 400000,
+    "status": "active"
+  },
+  {
+    "code": "MEM-1M-8-60",
+    "name": "Membership (1 Bulan) - 8x Kunjungan - 60 Menit",
+    "type": "package",
+    "basePrice": 5200000,
+    "sessions": 8,
+    "sessionMinutes": 60,
+    "validityMonths": 1,
+    "pricePerSession": 650000,
+    "status": "active"
+  },
+
+  {
+    "code": "MEM-3M-16-30",
+    "name": "Membership (3 Bulan) - 16x Kunjungan - 30 Menit",
+    "type": "package",
+    "basePrice": 6000000,
+    "sessions": 16,
+    "sessionMinutes": 30,
+    "validityMonths": 3,
+    "pricePerSession": 375000,
+    "status": "active"
+  },
+  {
+    "code": "MEM-3M-16-60",
+    "name": "Membership (3 Bulan) - 16x Kunjungan - 60 Menit",
+    "type": "package",
+    "basePrice": 10000000,
+    "sessions": 16,
+    "sessionMinutes": 60,
+    "validityMonths": 3,
+    "pricePerSession": 625000,
+    "status": "active"
+  },
+
+  {
+    "code": "MEM-6M-24-30",
+    "name": "Membership (6 Bulan) - 24x Kunjungan - 30 Menit",
+    "type": "package",
+    "basePrice": 8400000,
+    "sessions": 24,
+    "sessionMinutes": 30,
+    "validityMonths": 6,
+    "pricePerSession": 350000,
+    "status": "active"
+  },
+  {
+    "code": "MEM-6M-24-60",
+    "name": "Membership (6 Bulan) - 24x Kunjungan - 60 Menit",
+    "type": "package",
+    "basePrice": 14400000,
+    "sessions": 24,
+    "sessionMinutes": 60,
+    "validityMonths": 6,
+    "pricePerSession": 600000,
+    "status": "active"
+  },
+
+  {
+    "code": "MEM-9M-36-30",
+    "name": "Membership (9 Bulan) - 36x Kunjungan - 30 Menit",
+    "type": "package",
+    "basePrice": 11700000,
+    "sessions": 36,
+    "sessionMinutes": 30,
+    "validityMonths": 9,
+    "pricePerSession": 325000,
+    "status": "active"
+  },
+  {
+    "code": "MEM-9M-36-60",
+    "name": "Membership (9 Bulan) - 36x Kunjungan - 60 Menit",
+    "type": "package",
+    "basePrice": 20700000,
+    "sessions": 36,
+    "sessionMinutes": 60,
+    "validityMonths": 9,
+    "pricePerSession": 565000,
+    "status": "active"
+  }
+]
