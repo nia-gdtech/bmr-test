@@ -4,13 +4,17 @@ export function PageTitle({
   title,
   description,
   right,
+  className,
 }: {
   title: string;
   description?: string;
   right?: ReactNode;
+  className?: string;
 }) {
   return (
-    <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
+    <div
+      className={`mb-6 flex flex-wrap items-start justify-between gap-3${className ? ` ${className}` : ""}`}
+    >
       <div>
         <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
           {title}

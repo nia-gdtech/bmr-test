@@ -140,6 +140,14 @@ export default async function CustomersPage({
   const customers = await prisma.customer.findMany({
     where: {
       status: "active",
+      AND: [
+        {
+          OR: [
+            { branchId: null },
+            { branch: { is: { status: "active" } } },
+          ],
+        },
+      ],
       ...(selectedBranchIdForList ? { branchId: selectedBranchIdForList } : {}),
       ...(globalStatusFilter
         ? { globalStatus: { in: [...globalStatusFilter] } }
@@ -169,7 +177,7 @@ export default async function CustomersPage({
       fullName: true,
       globalStatus: true,
       phone: true,
-      branch: { select: { name: true, code: true } },
+      branch: { select: { name: true, code: true, color: true, status: true } },
       passes: {
         where: { status: { in: ["active", "expired", "exhausted"] } },
         orderBy: { createdAt: "desc" },
@@ -352,7 +360,12 @@ export default async function CustomersPage({
                   </td>
                   <td className="soft-td text-xs">
                     {c.branch ? (
-                      <BranchPill code={c.branch.code} name={c.branch.name} />
+                      <BranchPill
+                        code={c.branch.code}
+                        name={c.branch.name}
+                        color={c.branch.color}
+                        status={c.branch.status}
+                      />
                     ) : (
                       "—"
                     )}

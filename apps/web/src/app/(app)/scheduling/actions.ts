@@ -500,7 +500,7 @@ export async function updateTrialStatusFromGridAction(
   const scopedBranchId = role === "cs" ? await requireBranchId() : null;
 
   const status = String(formData.get("status") ?? "").trim();
-  const allowed = new Set(["done", "rescheduled", "canceled"]);
+  const allowed = new Set(["scheduled", "done", "rescheduled", "noShow", "canceled"]);
   if (!trialId) throw new Error("missing_trial");
   if (!allowed.has(status)) throw new Error("invalid_status");
 
@@ -531,7 +531,7 @@ export async function updateMemberStatusFromGridAction(
   const scopedBranchId = role === "cs" ? await requireBranchId() : null;
 
   const status = String(formData.get("status") ?? "").trim();
-  const allowed = new Set(["done", "canceled"]);
+  const allowed = new Set(["scheduled", "done", "canceled"]);
   if (!reservationId) throw new Error("missing_reservation");
   if (!allowed.has(status)) throw new Error("invalid_status");
 

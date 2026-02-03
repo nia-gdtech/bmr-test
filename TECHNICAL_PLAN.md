@@ -9,6 +9,9 @@ This document defines the intended system architecture, technology stack, user e
 - Local database: Postgres via docker-compose
 - Business modules: implemented (Customers, Employees, Sales/Invoices, Scheduling, KPI, Analysis Dashboard, Settings)
 - Data Sync: implemented (Excel/ZIP import for all core entities)
+- Branch master data: implemented full CRUD incl. `color` (hex) + `status` (Settings > Branches)
+- Dev DB modes: `dummy` (dev) vs `sync` (prod) with schema-based separation
+- Prisma Studio/CLI: configured to follow the same schema mode as the app (see apps/web/prisma.config.ts)
 
 ## Scope
 - Project name: BeMore
@@ -47,6 +50,21 @@ RBAC is mandatory and enforced both in the UI and on the server.
 - Persistence layer: relational schema for master data and transactions
 - Reporting layer: derived queries for dashboards/reports
 - PDF renderer: produces printable documents with stable numbering
+
+### Database Modes & Schema Selection (Implementation)
+
+The app supports two logical database modes:
+
+- `sync`: integration/synced dataset (intended for production)
+- `dummy`: local integrated dummy dataset (intended for development)
+
+Mode selection is controlled by `BEMORE_DB_MODE`.
+
+Implementation notes:
+
+- Runtime DB access uses a Postgres `search_path` of `<schema>,public` so queries resolve consistently even if similarly-named tables exist in multiple schemas.
+- Prisma Studio/CLI are kept aligned with runtime mode via apps/web/prisma.config.ts (datasource URL forces `?schema=<mode>`).
+- For local cleanup, apps/web/scripts/reset-dummy-db.mjs can drop/recreate `dummy` + `sync`, then run push/generate/seed for a clean integrated dataset.
 
 ## Data & Pipelines
 - Data sources
@@ -187,7 +205,7 @@ The Scheduling page (`/scheduling`) displays a weekly calendar grid showing all 
 2. CS clicks "Add Schedule" button → opens the Add Schedule modal
 3. CS selects tab: **Member**
 4. CS fills the form:
-   - **Customer**: Select from dropdown (only shows customers with `memberActive` or `memberInactive` status)
+   - **Customer**: Select from dropdown (shows active customers who are members OR have an active pass with remaining sessions)
    - **Trainer**: Select from dropdown (optional)
    - **Branch**: Select branch *(CS scoped to their branch)*
    - **Date**: Reservation date (e.g., `2025-01-15`)
@@ -642,6 +660,19 @@ Options:
 	- database: bemore
 	- user: bemore
 	- password: bemore
+
+- Recommended one-command startup (from repo root):
+   - `npm start` (alias: `npm run dev:all`)
+   - This starts DB (Docker), runs Prisma `db:sync` + `db:seed`, then starts Next.js dev.
+   - Script: [scripts/dev-all.ps1](scripts/dev-all.ps1)
+
+- Useful helpers (from repo root):
+   - `npm run db:up` / `npm run db:down`
+   - If dev ports/locks get stuck: `npm run dev:all -- -KillBlockingProcesses -ForceUnlock`
+
+- Notes:
+   - Docker Desktop UI may be closed while the Docker engine + containers continue running in the background.
+   - The web app depends on Postgres for most pages (e.g., login branch list), so DB must be reachable unless using a remote `DATABASE_URL`.
 
 ### Prisma
 - Prisma ORM v7 uses prisma.config.ts to configure the database connection URL.

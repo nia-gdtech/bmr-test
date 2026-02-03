@@ -27,15 +27,18 @@ export default async function MembershipsPage({
     prisma.branch.findMany({
       where: { status: "active" },
       orderBy: { name: "asc" },
-      select: { id: true, name: true, code: true },
+      select: { id: true, name: true, code: true, color: true },
       take: 200,
     }),
     prisma.membership.findMany({
+      where: {
+        OR: [{ branchId: null }, { branch: { is: { status: "active" } } }],
+      },
       orderBy: { createdAt: "desc" },
       take: 200,
       include: {
         customer: { select: { id: true, fullName: true } },
-        branch: { select: { name: true, code: true } },
+        branch: { select: { name: true, code: true, color: true, status: true } },
       },
     }),
   ]);
@@ -157,7 +160,12 @@ export default async function MembershipsPage({
                     </td>
                     <td className="soft-td text-slate-700">
                       {m.branch ? (
-                        <BranchPill code={m.branch.code} name={m.branch.name} />
+                        <BranchPill
+                          code={m.branch.code}
+                          name={m.branch.name}
+                          color={m.branch.color}
+                          status={m.branch.status}
+                        />
                       ) : (
                         "—"
                       )}

@@ -25,6 +25,7 @@ export default async function EmployeesPage({
   const employees = await prisma.employee.findMany({
     where: q
       ? {
+          branch: { is: { status: "active" } },
           OR: [
             { name: { contains: q, mode: "insensitive" } },
             { email: { contains: q, mode: "insensitive" } },
@@ -33,9 +34,10 @@ export default async function EmployeesPage({
           ],
           ...(scopedBranchId ? { branchId: scopedBranchId } : {}),
         }
-      : scopedBranchId
-        ? { branchId: scopedBranchId }
-        : undefined,
+      : {
+          branch: { is: { status: "active" } },
+          ...(scopedBranchId ? { branchId: scopedBranchId } : {}),
+        },
     orderBy: { createdAt: "desc" },
     take: 50,
     select: {
@@ -46,7 +48,7 @@ export default async function EmployeesPage({
       phone: true,
       email: true,
       createdAt: true,
-      branch: { select: { name: true, code: true } },
+      branch: { select: { name: true, code: true, color: true, status: true } },
     },
   });
 
@@ -112,7 +114,12 @@ export default async function EmployeesPage({
                     <td className="soft-td">{e.roleLabel}</td>
                     <td className="soft-td">
                       {e.branch ? (
-                        <BranchPill code={e.branch.code} name={e.branch.name} />
+                        <BranchPill
+                          code={e.branch.code}
+                          name={e.branch.name}
+                          color={e.branch.color}
+                          status={e.branch.status}
+                        />
                       ) : (
                         "—"
                       )}

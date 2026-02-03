@@ -1,11 +1,8 @@
 import { PageTitle } from "@/components/PageTitle";
 import { prisma } from "@/lib/db";
-import {
-  createBranchAction,
-  updateBranchCodeAction,
-} from "@/app/(app)/settings/branches/actions";
 import { getRole } from "@/lib/auth";
 import { getLocale, t } from "@/lib/i18n";
+import { BranchesManagerClient } from "@/app/(app)/settings/branches/BranchesManagerClient";
 
 export default async function BranchSettingsPage({
   searchParams,
@@ -13,7 +10,7 @@ export default async function BranchSettingsPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const role = await getRole();
-  const canCreate = role === "admin";
+  const canManage = role === "admin";
   const locale = await getLocale();
 
   const sp = await searchParams;
@@ -22,8 +19,21 @@ export default async function BranchSettingsPage({
   const branches = await prisma.branch.findMany({
     orderBy: { createdAt: "desc" },
     take: 100,
-    select: { id: true, name: true, code: true, status: true, createdAt: true },
+    select: {
+      id: true,
+      name: true,
+      code: true,
+      color: true,
+      status: true,
+      createdAt: true,
+    },
   });
+
+  // Use branch color directly from DB
+  const effectiveBranches = branches.map((b) => ({
+    ...b,
+    createdAt: b.createdAt.toISOString().slice(0, 10),
+  }));
 
   return (
     <div>
@@ -38,101 +48,43 @@ export default async function BranchSettingsPage({
           {error === "invalid_branch_name" && "Branch name is too long."}
           {error === "invalid_branch_code" &&
             "Branch code must be 1-10 chars (A-Z / 0-9)."}
+          {error === "invalid_branch_color" &&
+            "Branch color must be a hex value like #RRGGBB."}
           {error === "duplicate" &&
             "Duplicate branch name or code. Please choose another."}
+          {error === "in_use" &&
+            "This branch is still referenced by other records and cannot be deleted."}
           {error === "unknown" && "Something went wrong. Please try again."}
           {error !== "missing_branch_name" &&
           error !== "invalid_branch_name" &&
           error !== "invalid_branch_code" &&
+          error !== "invalid_branch_color" &&
           error !== "duplicate" &&
+          error !== "in_use" &&
           error !== "unknown"
             ? `Failed to save: ${error}`
             : null}
         </div>
       ) : null}
 
-      <div className="soft-panel">
-        {canCreate ? (
-          <form action={createBranchAction} className="flex flex-wrap gap-2">
-            <input
-              name="name"
-              placeholder="Branch name (e.g. BeMore BSD)"
-              className="soft-input w-full max-w-[320px]"
-              required
-            />
-            <input
-              name="code"
-              placeholder="Code (e.g. BSD)"
-              className="soft-input w-full max-w-[220px]"
-            />
-            <select
-              name="status"
-              className="soft-input w-full max-w-[180px]"
-              defaultValue="active"
-            >
-              <option value="active">Active</option>
-              <option value="inactive">Inactive</option>
-            </select>
-            <button type="submit" className="btn-primary">
-              {t(locale, "branches.add")}
-            </button>
-          </form>
-        ) : null}
-
-        <div className="soft-table-wrap mt-4">
-          <table className="w-full border-separate border-spacing-0">
-            <thead className="soft-thead">
-              <tr>
-                <th className="soft-th">{t(locale, "common.name")}</th>
-                <th className="soft-th">Code</th>
-                <th className="soft-th">{t(locale, "common.status")}</th>
-                <th className="soft-th">{t(locale, "common.created")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {branches.length === 0 ? (
-                <tr>
-                  <td colSpan={4} className="py-6 text-sm text-slate-600">
-                    {t(locale, "branches.empty")}
-                  </td>
-                </tr>
-              ) : (
-                branches.map((b) => (
-                  <tr key={b.id}>
-                    <td className="soft-td font-medium text-slate-900">
-                      {b.name}
-                    </td>
-                    <td className="soft-td">
-                      {canCreate ? (
-                        <form
-                          action={updateBranchCodeAction.bind(null, b.id)}
-                          className="flex items-center gap-2"
-                        >
-                          <input
-                            name="code"
-                            defaultValue={b.code ?? ""}
-                            placeholder="(optional)"
-                            className="soft-input-compact w-[120px] text-sm"
-                          />
-                          <button type="submit" className="soft-button-compact">
-                            Save
-                          </button>
-                        </form>
-                      ) : (
-                        (b.code ?? "-")
-                      )}
-                    </td>
-                    <td className="soft-td">{b.status}</td>
-                    <td className="soft-td">
-                      {new Date(b.createdAt).toLocaleDateString()}
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      <BranchesManagerClient
+        branches={effectiveBranches}
+        canManage={canManage}
+        labels={{
+          add: t(locale, "branches.add"),
+          empty: t(locale, "branches.empty"),
+          name: t(locale, "common.name"),
+          code: "Code",
+          color: "Color",
+          status: t(locale, "common.status"),
+          created: t(locale, "common.created"),
+          actions: t(locale, "table.actions"),
+          save: "Save",
+          edit: "Edit",
+          delete: "Delete",
+          cancel: t(locale, "common.cancel"),
+        }}
+      />
     </div>
   );
 }

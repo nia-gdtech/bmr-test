@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState } from "react";
 import { AnalysisCard, type AnalysisCardLabels } from "./AnalysisCard";
 
 type Branch = {
@@ -91,61 +91,6 @@ const AGE_COLORS = {
   "50plus": "#ef4444",
 };
 
-// Generate demo data if no real data - memoized outside component to avoid recreation
-const DEMO_GENDER: GenderCounts = { male: 145, female: 178 };
-const DEMO_AGE: AgeGroups = { under30: 67, "30to39": 89, "40to49": 112, "50plus": 67 };
-
-function generateDemoMonthlyDemographics(): MonthlyDemographic[] {
-  let seed = 42;
-  const rand = (min: number, max: number) => {
-    seed = (seed * 9301 + 49297) % 233280;
-    return Math.floor(min + (seed / 233280) * (max - min + 1));
-  };
-  const year = new Date().getFullYear();
-  const months: MonthlyDemographic[] = [];
-  for (let m = 1; m <= 12; m++) {
-    months.push({
-      month: `${year}-${String(m).padStart(2, "0")}`,
-      male: rand(8, 20),
-      female: rand(10, 25),
-      under30: rand(4, 12),
-      "30to39": rand(5, 15),
-      "40to49": rand(6, 18),
-      "50plus": rand(3, 10),
-    });
-  }
-  return months;
-}
-
-function generateDemoBranchDemographics(branches: Branch[]): BranchDemographic[] {
-  let seed = 42;
-  const rand = (min: number, max: number) => {
-    seed = (seed * 9301 + 49297) % 233280;
-    return Math.floor(min + (seed / 233280) * (max - min + 1));
-  };
-
-  return branches.map((b) => {
-    const male = rand(20, 60);
-    const female = rand(25, 65);
-    const under30 = rand(10, 30);
-    const t30to39 = rand(15, 35);
-    const t40to49 = rand(20, 45);
-    const t50plus = rand(10, 25);
-    return {
-      branchId: b.id,
-      code: b.code || "",
-      name: b.name,
-      male,
-      female,
-      under30,
-      "30to39": t30to39,
-      "40to49": t40to49,
-      "50plus": t50plus,
-      total: male + female,
-    };
-  });
-}
-
 export function DemographicsCharts({
   genderCounts: realGenderCounts,
   ageGroups: realAgeGroups,
@@ -163,17 +108,10 @@ export function DemographicsCharts({
   const [genderAgeBranch, setGenderAgeBranch] = useState<string>(ALL_BRANCHES);
   const [youngSeniorBranch, setYoungSeniorBranch] = useState<string>(ALL_BRANCHES);
 
-  // Use demo data if no real data
-  const demoBranchDemographics = useMemo(
-    () => generateDemoBranchDemographics(branches),
-    [branches]
-  );
-  const demoMonthlyDemographics = useMemo(() => generateDemoMonthlyDemographics(), []);
-  
-  const branchDemographicsList = hasRealData ? realBranchDemographics : demoBranchDemographics;
-  const globalGender = hasRealData ? realGenderCounts : DEMO_GENDER;
-  const globalAge = hasRealData ? realAgeGroups : DEMO_AGE;
-  const monthlyDemographics = hasRealData ? realMonthlyDemographics : demoMonthlyDemographics;
+  const branchDemographicsList = realBranchDemographics;
+  const globalGender = realGenderCounts;
+  const globalAge = realAgeGroups;
+  const monthlyDemographics = realMonthlyDemographics;
   const monthlyDemoByBranch = realMonthlyDemoByBranch;
 
   // Get monthly data for a specific branch
@@ -181,6 +119,17 @@ export function DemographicsCharts({
     if (branchId === ALL_BRANCHES) return monthlyDemographics;
     return monthlyDemoByBranch[branchId] ?? monthlyDemographics;
   };
+
+  if (!hasRealData) {
+    return (
+      <div className="soft-panel">
+        <div className="text-sm font-semibold text-slate-800">
+          {labels.demographicsTitle}
+        </div>
+        <div className="mt-2 text-sm text-slate-600">{labels.demoNoDemographics}</div>
+      </div>
+    );
+  }
 
   // Helper to get data for a specific branch - pure function with explicit deps
   const getGenderForBranch = (branchId: string): GenderCounts => {
@@ -322,12 +271,6 @@ export function DemographicsCharts({
 
   return (
     <div className="space-y-6">
-      {!hasRealData && (
-        <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-          {labels.demoNoDemographics}
-        </div>
-      )}
-
       <h2 className="text-lg font-semibold text-slate-900">
         {labels.demographicsTitle}
       </h2>

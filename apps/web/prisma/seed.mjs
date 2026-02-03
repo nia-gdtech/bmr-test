@@ -42,19 +42,43 @@ const PROMOS = [
 
 // Standard BeMore branches with short codes.
 const BRANCHES = [
-  { name: "Pondok Indah", code: "PI" },
-  { name: "Kelapa Gading", code: "KG" },
-  { name: "Pantai Indah Kapuk", code: "PIK" },
+  { name: "Pondok Indah", code: "PI", color: "#9FC5E8" },
+  { name: "Kelapa Gading", code: "KG", color: "#FFD966" },
+  { name: "Pantai Indah Kapuk", code: "PIK", color: "#EA9999" },
 ];
 const DEMO_TAG = "Demo";
 const CUSTOMER_COUNT_PER_BRANCH = 40; // 40 x 3 branches = 120 customers
 const MAX_SALES_PER_CUSTOMER = 3;
-const TRAINERS_PER_BRANCH = 10;
 
 const shouldSeedDemo =
   process.env.BEMORE_DB_MODE === "dummy" ||
   process.env.SEED_DEMO === "1" ||
   process.env.SEED_DEMO === "true";
+
+function getMode() {
+  const defaultMode = process.env.NODE_ENV === "production" ? "sync" : "dummy";
+  const raw = (process.env.BEMORE_DB_MODE ?? defaultMode).toLowerCase().trim();
+  return raw === "dummy" ? "dummy" : "sync";
+}
+
+function ensureSchemaParam(databaseUrl, mode) {
+  try {
+    const url = new URL(databaseUrl);
+    url.searchParams.set("schema", mode);
+    return url.toString();
+  } catch {
+    return databaseUrl;
+  }
+}
+
+function resolveDatabaseUrl() {
+  const mode = getMode();
+  const syncUrl = process.env.DATABASE_URL_SYNC ?? process.env.DATABASE_URL;
+  const dummyUrl = process.env.DATABASE_URL_DUMMY ?? process.env.DATABASE_URL;
+  const selected = mode === "dummy" ? dummyUrl : syncUrl;
+  if (!selected) throw new Error("DATABASE_URL is not set");
+  return ensureSchemaParam(selected, mode);
+}
 
 const FIRST_NAMES = [
   "Alya", "Bima", "Citra", "Dimas", "Eka", "Fajar", "Gita", "Hadi", "Intan", "Joko",
@@ -71,7 +95,7 @@ const LAST_NAMES = [
   "Sanjaya", "Gunawan", "Hidayat", "Purnomo", "Susanto", "Rachman", "Hakim", "Putra",
 ];
 
-const databaseUrl = process.env.DATABASE_URL;
+const databaseUrl = resolveDatabaseUrl();
 
 if (!databaseUrl) {
   throw new Error("DATABASE_URL is not set");
@@ -332,8 +356,13 @@ async function main() {
 
     await prisma.branch.upsert({
       where: { name: branch.name },
-      create: { name: branch.name, code: branch.code, status: "active" },
-      update: { code: branch.code },
+      create: {
+        name: branch.name,
+        code: branch.code,
+        color: branch.color,
+        status: "active",
+      },
+      update: { code: branch.code, color: branch.color, status: "active" },
     });
 
     if (!existing) branchesCreated++;

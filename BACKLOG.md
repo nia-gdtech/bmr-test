@@ -2,10 +2,12 @@
 
 ## In Progress
 - Define booking/session creation workflow inside the new Scheduling grid (replacement for legacy reservation-driven scheduling)
+- Stabilize monorepo tooling: eliminate intermittent Tailwind module resolution noise in tasks (ensure commands run from `apps/web` consistently)
 
 ## Next Up (High Priority)
 - Implement real authentication (replace role-cookie scaffold)
 - Decide Prisma migration strategy for team workflows (migrations vs db push)
+- Confirm Prisma Studio always uses the same schema mode as the app (`dummy` in dev) and document the expected run commands
 
 ## Upcoming (Medium Priority)
 - Draft additional analysis queries (marketing/management)
@@ -16,6 +18,11 @@
 - Internationalization/localization strategy
 
 ## Done
+- 2026-02-03 Implement Branch master data full CRUD (name/code/color/status) + popup notifications for save/delete
+- 2026-02-03 Standardize branch color rendering from DB (`Branch.color`) across UI (Branch pills + Scheduling)
+- 2026-02-03 Align Prisma Studio/CLI schema selection with app mode via apps/web/prisma.config.ts (avoid querying `public` by accident)
+- 2026-02-03 Add dummy DB reset tooling (drop/recreate schemas + push/generate/seed)
+- 2026-02-03 Remove UI demo/fallback data from Analysis Dashboard (reports reflect actual DB)
 - 2026-01-23 Replace legacy Scheduling/Reservations pages with reference-style weekly Scheduling grid (remove /reservations and /scheduling/[branch])
 - 2026-01-22 Implement Scheduling daily grid + reservation-based conduct scheduling
 - 2026-01-22 Implement monthly KPI page and make KPI the default landing

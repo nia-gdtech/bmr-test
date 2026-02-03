@@ -34,22 +34,29 @@ export default async function TrialReservationsPage({
     prisma.branch.findMany({
       where: { status: "active" },
       orderBy: { name: "asc" },
-      select: { id: true, name: true, code: true },
+      select: { id: true, name: true, code: true, color: true },
       take: 200,
     }),
     prisma.trialReservation.findMany({
-      where: q
-        ? {
-            OR: [
-              { fullName: { contains: q, mode: "insensitive" } },
-              { whatsapp: { contains: q, mode: "insensitive" } },
-            ],
-          }
-        : undefined,
+      where: {
+        AND: [
+          { branch: { is: { status: "active" } } },
+          ...(q
+            ? [
+                {
+                  OR: [
+                    { fullName: { contains: q, mode: "insensitive" as const } },
+                    { whatsapp: { contains: q, mode: "insensitive" as const } },
+                  ],
+                },
+              ]
+            : []),
+        ],
+      },
       orderBy: { bookingDate: "desc" },
       take: 200,
       include: {
-        branch: { select: { name: true, code: true } },
+        branch: { select: { name: true, code: true, color: true, status: true } },
         customer: { select: { id: true } },
       },
     }),
@@ -244,6 +251,8 @@ export default async function TrialReservationsPage({
                         <BranchPill
                           code={tr.branch.code}
                           name={tr.branch.name}
+                          color={tr.branch.color}
+                          status={tr.branch.status}
                         />
                       ) : (
                         "—"

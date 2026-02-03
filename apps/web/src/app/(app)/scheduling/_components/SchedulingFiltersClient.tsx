@@ -8,13 +8,15 @@ type TrainerOption = { id: string; name: string };
 
 export function SchedulingFiltersClient(props: {
   selectedDateIso: string;
-  rangeDisplayShort: string;
+  prevHref: string;
+  nextHref: string;
   branchId: string;
   trainerId: string;
   scopedBranchId?: string | null;
   branchOptions: BranchOption[];
   trainerOptions: TrainerOption[];
   labels: {
+    date: string;
     branch: string;
     trainer: string;
     all: string;
@@ -56,8 +58,17 @@ export function SchedulingFiltersClient(props: {
 
   return (
     <>
-      <label className="block">
-        <div className="mt-1 flex flex-wrap items-center gap-2">
+      <div className="flex items-end gap-2">
+        <a
+          href={props.prevHref}
+          className="soft-button-compact w-8 text-center"
+          aria-label="Previous"
+        >
+          &lt;
+        </a>
+
+        <label className="block">
+          <div className="text-xs text-slate-600">{props.labels.date}</div>
           <input
             type="date"
             value={dateIso}
@@ -66,13 +77,18 @@ export function SchedulingFiltersClient(props: {
               setDateIso(nextDate);
               navigate({ dateIso: nextDate, branchId, trainerId });
             }}
-            className="soft-input-compact w-36"
+            className="soft-input-compact mt-1 w-36"
           />
-          <span className="text-xs whitespace-nowrap text-slate-500">
-            {props.rangeDisplayShort}
-          </span>
-        </div>
-      </label>
+        </label>
+
+        <a
+          href={props.nextHref}
+          className="soft-button-compact w-8 text-center"
+          aria-label="Next"
+        >
+          &gt;
+        </a>
+      </div>
 
       <label className="block">
         <div className="text-xs text-slate-600">{props.labels.branch}</div>

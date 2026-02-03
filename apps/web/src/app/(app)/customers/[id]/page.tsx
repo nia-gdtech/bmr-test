@@ -32,8 +32,11 @@ export default async function CustomerDetailPage({
   // Keep the stored globalStatus in sync with tickets/expiry.
   await recomputeCustomerGlobalStatus(prisma, id);
 
-  const customer = await prisma.customer.findUnique({
-    where: { id },
+  const customer = await prisma.customer.findFirst({
+    where: {
+      id,
+      OR: [{ branchId: null }, { branch: { is: { status: "active" } } }],
+    },
     include: {
       counseling: true,
       assessments: {
@@ -54,7 +57,9 @@ export default async function CustomerDetailPage({
         include: {
           invoice: { select: { number: true, issuedAt: true } },
           package: { select: { name: true } },
-          branch: { select: { id: true, name: true, code: true } },
+          branch: {
+            select: { id: true, name: true, code: true, color: true, status: true },
+          },
           pass: {
             select: {
               expiresAt: true,
@@ -70,7 +75,9 @@ export default async function CustomerDetailPage({
         take: 20,
         include: {
           trainer: { select: { id: true, name: true } },
-          branch: { select: { id: true, name: true, code: true } },
+          branch: {
+            select: { id: true, name: true, code: true, color: true, status: true },
+          },
         },
       },
       memberReservations: {
@@ -78,7 +85,9 @@ export default async function CustomerDetailPage({
         take: 20,
         include: {
           trainer: { select: { id: true, name: true } },
-          branch: { select: { id: true, name: true, code: true } },
+          branch: {
+            select: { id: true, name: true, code: true, color: true, status: true },
+          },
         },
       },
     },
@@ -450,6 +459,8 @@ export default async function CustomerDetailPage({
                         <BranchPill
                           code={s.branch.code ?? s.branch.name}
                           name={s.branch.name}
+                          color={s.branch.color}
+                          status={s.branch.status}
                         />
                       </td>
                       <td className="soft-td">
@@ -531,6 +542,8 @@ export default async function CustomerDetailPage({
                         <BranchPill
                           code={tr.branch.code ?? tr.branch.name}
                           name={tr.branch.name}
+                          color={tr.branch.color}
+                          status={tr.branch.status}
                         />
                       ) : (
                         "—"
@@ -586,6 +599,8 @@ export default async function CustomerDetailPage({
                         <BranchPill
                           code={mr.branch.code ?? mr.branch.name}
                           name={mr.branch.name}
+                          color={mr.branch.color}
+                          status={mr.branch.status}
                         />
                       ) : (
                         "—"

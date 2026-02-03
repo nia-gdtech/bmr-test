@@ -76,8 +76,8 @@ function getPrismaForUrl(databaseUrl: string): PrismaClient {
   // does not automatically set Postgres' search_path in node-postgres.
   const schema = getSchemaFromDatabaseUrl(databaseUrl);
   // NOTE: Cache key includes a version to bust stale dev Pools/clients when
-  // connection config changes (Next.js dev can preserve globals across HMR).
-  const cacheKey = `${databaseUrl}#schema=${schema ?? ""}#v4`;
+  // connection config changes OR Prisma Client schema changes (Next.js dev can preserve globals across HMR).
+  const cacheKey = `${databaseUrl}#schema=${schema ?? ""}#v5`;
 
   const cachedPool = globalForPrisma.pgPoolByUrl[cacheKey];
   const pool =

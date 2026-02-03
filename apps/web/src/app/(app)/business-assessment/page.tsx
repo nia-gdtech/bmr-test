@@ -2,7 +2,6 @@ import { PageTitle } from "@/components/PageTitle";
 import { AutoRefreshQueryForm } from "@/components/AutoRefreshQueryForm";
 import { prisma } from "@/lib/db";
 import { getLocale, t, type Locale } from "@/lib/i18n";
-import { BRANCH_COLOR_MAP, tryNormalizeBranchCode } from "@/lib/branchColors";
 
 export const dynamic = "force-dynamic";
 
@@ -188,15 +187,14 @@ function formatPercent(value: number | null | undefined): string {
   return `${value.toFixed(1)}%`;
 }
 
-// Branch badge component with predefined colors
-function BranchBadge({ branchLabel }: { branchLabel: string }) {
-  const branchCode = tryNormalizeBranchCode(branchLabel);
-  const color = branchCode ? BRANCH_COLOR_MAP[branchCode] : "#E5E7EB";
+// Branch badge component with color from DB
+function BranchBadge({ branchLabel, color }: { branchLabel: string; color?: string }) {
+  const bgColor = color && /^#[0-9A-Fa-f]{6}$/.test(color) ? color : "#E2E8F0";
 
   return (
     <span
       className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold border"
-      style={{ backgroundColor: color, borderColor: "rgba(15, 23, 42, 0.12)", color: "#0F172A" }}
+      style={{ backgroundColor: bgColor, borderColor: "rgba(15, 23, 42, 0.12)", color: "#0F172A" }}
     >
       {branchLabel}
     </span>
@@ -228,6 +226,7 @@ function getTableDescription(title: string): string {
 type BranchMetricData = {
   branchId: string;
   branchLabel: string;
+  branchColor: string;
   monthlyValues: Record<string, number>;
   total: number;
 };
@@ -251,6 +250,7 @@ type TicketDetailData = {
 
 type TicketDetailTableData = {
   branchLabel: string;
+  branchColor: string;
   packages: TicketDetailData[];
 };
 
@@ -279,7 +279,7 @@ export default async function BusinessAssessmentPage({
   const branches = await prisma.branch.findMany({
     where: { status: "active" },
     orderBy: [{ code: "asc" }, { name: "asc" }],
-    select: { id: true, name: true, code: true },
+    select: { id: true, name: true, code: true, color: true },
     take: 500,
   });
 
@@ -553,6 +553,7 @@ export default async function BusinessAssessmentPage({
       return {
         branchId: branch.id,
         branchLabel: branch.code || branch.name,
+        branchColor: branch.color ?? "#E2E8F0",
         monthlyValues,
         total,
       };
@@ -661,6 +662,7 @@ export default async function BusinessAssessmentPage({
     
     return {
       branchLabel: branch.code || branch.name,
+      branchColor: branch.color ?? "#E2E8F0",
       packages: packagesList,
     };
   });
@@ -736,7 +738,7 @@ export default async function BusinessAssessmentPage({
                   className={idx % 2 === 0 ? theme.rowEven : theme.rowOdd}
                 >
                   <td className={`px-3 py-2 sticky left-0 z-10 ${idx % 2 === 0 ? theme.rowEven : theme.rowOdd} border-b border-slate-100`}>
-                    <BranchBadge branchLabel={bd.branchLabel} />
+                    <BranchBadge branchLabel={bd.branchLabel} color={bd.branchColor} />
                   </td>
                   {periods.map((p) => (
                     <td key={p} className="px-2 py-2 text-center text-slate-600 border-b border-slate-100">
@@ -995,7 +997,7 @@ export default async function BusinessAssessmentPage({
         {ticketDetailsPerBranch.filter(b => b.packages.length > 0).map((branchData, bIdx) => (
           <div key={branchData.branchLabel} className="overflow-x-auto pb-6">
             <div className="mb-1 text-sm font-semibold text-slate-800">
-              {getTitleEmoji("Monthly Ticket Details")} {tables.length + 2 + bIdx}. Monthly Ticket Details (<BranchBadge branchLabel={branchData.branchLabel} />)
+              {getTitleEmoji("Monthly Ticket Details")} {tables.length + 2 + bIdx}. Monthly Ticket Details (<BranchBadge branchLabel={branchData.branchLabel} color={branchData.branchColor} />)
             </div>
             <p className="mb-2 text-xs text-slate-500 italic">
               Ticket sales details per package for branch {branchData.branchLabel}. Data from Sales with packageId.

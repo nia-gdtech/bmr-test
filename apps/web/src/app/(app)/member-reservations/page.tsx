@@ -36,24 +36,36 @@ export default async function MemberReservationsPage({
     prisma.branch.findMany({
       where: { status: "active" },
       orderBy: { name: "asc" },
-      select: { id: true, name: true, code: true },
+      select: { id: true, name: true, code: true, color: true },
       take: 200,
     }),
     prisma.customer.findMany({
-      where: q
-        ? { status: "active", fullName: { contains: q, mode: "insensitive" } }
-        : { status: "active" },
+      where: {
+        status: "active",
+        AND: [
+          {
+            OR: [
+              { branchId: null },
+              { branch: { is: { status: "active" } } },
+            ],
+          },
+          ...(q
+            ? [{ fullName: { contains: q, mode: "insensitive" as const } }]
+            : []),
+        ],
+      },
       orderBy: { createdAt: "desc" },
       select: { id: true, fullName: true, globalStatus: true, branchId: true },
       take: 300,
     }),
     prisma.memberReservation.findMany({
       where: {
+        branch: { is: { status: "active" } },
         ...(scopedBranchId ? { branchId: scopedBranchId } : {}),
       },
       orderBy: [{ date: "desc" }, { startTime: "asc" }, { createdAt: "desc" }],
       include: {
-        branch: { select: { name: true, code: true } },
+        branch: { select: { name: true, code: true, color: true, status: true } },
         customer: { select: { id: true, fullName: true, globalStatus: true } },
       },
       take: 200,
@@ -257,7 +269,12 @@ export default async function MemberReservationsPage({
                           String(r.customer.globalStatus)}
                       </td>
                       <td className="soft-td">
-                        <BranchPill code={r.branch.code} name={r.branch.name} />
+                        <BranchPill
+                          code={r.branch.code}
+                          name={r.branch.name}
+                          color={r.branch.color}
+                          status={r.branch.status}
+                        />
                       </td>
                       <td className="soft-td">{r.notes ?? "—"}</td>
                       <td className="soft-td">

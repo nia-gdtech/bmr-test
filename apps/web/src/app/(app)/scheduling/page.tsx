@@ -2,10 +2,6 @@ import { PageTitle } from "@/components/PageTitle";
 import { prisma } from "@/lib/db";
 import { getBranchId, getRole } from "@/lib/auth";
 import { getLocale, t } from "@/lib/i18n";
-import {
-  normalizeBranchCode,
-  tryNormalizeBranchCode,
-} from "@/lib/branchColors";
 import { ScheduleGridView } from "./_components/ScheduleGridView";
 import { SchedulingFiltersClient } from "./_components/SchedulingFiltersClient";
 import type { BookingSlot, ScheduleManagerDay } from "./_components/types";
@@ -69,22 +65,18 @@ function formatDayLabel(d: Date): string {
   return d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 }
 
+function getBranchLabel(branch?: { code: string | null; name: string } | null): string {
+  if (!branch) return "—";
+  const code = String(branch.code ?? "").trim();
+  if (code) return code.toUpperCase();
+  const name = String(branch.name ?? "").trim();
+  return name || "—";
+}
+
 function addMinutes(d: Date, minutes: number): Date {
   const next = new Date(d);
   next.setMinutes(next.getMinutes() + minutes);
   return next;
-}
-
-function formatWeekRangeLabel(locale: string, start: Date, end: Date): string {
-  const dtf = new Intl.DateTimeFormat(locale, { dateStyle: "medium" });
-  // formatRange isn't available everywhere
-  const anyDtf = dtf as Intl.DateTimeFormat & {
-    formatRange?: (startDate: Date, endDate: Date) => string;
-  };
-  if (typeof anyDtf.formatRange === "function") {
-    return anyDtf.formatRange(start, end);
-  }
-  return `${dtf.format(start)} - ${dtf.format(end)}`;
 }
 
 export default async function SchedulingPage({
@@ -101,6 +93,7 @@ export default async function SchedulingPage({
 
   const sp = searchParams ? await searchParams : {};
   const dateParam = typeof sp.date === "string" ? sp.date.trim() : "";
+  const createRequested = sp.create === "1";
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   const selectedDate = parseIsoDateOnly(dateParam) ?? today;
@@ -121,11 +114,8 @@ export default async function SchedulingPage({
 
   const branchIdParam =
     typeof sp.branchId === "string" ? sp.branchId.trim() : "";
-  const effectiveBranchId = scopedBranchId ?? (branchIdParam || null);
-
   const trainerIdParam =
     typeof sp.trainerId === "string" ? sp.trainerId.trim() : "";
-  const effectiveTrainerId = trainerIdParam || null;
 
   // Fetch active branches for UI display
   const branches = await prisma.branch.findMany({
@@ -134,7 +124,7 @@ export default async function SchedulingPage({
       ...(scopedBranchId ? { id: scopedBranchId } : {}),
     },
     orderBy: [{ code: "asc" }, { name: "asc" }],
-    select: { id: true, name: true, code: true },
+    select: { id: true, name: true, code: true, color: true },
     take: 500,
   });
 
@@ -143,61 +133,40 @@ export default async function SchedulingPage({
   const allBranches = await prisma.branch.findMany({
     where: scopedBranchId ? { id: scopedBranchId } : {},
     orderBy: [{ code: "asc" }, { name: "asc" }],
-    select: { id: true, name: true, code: true },
+    select: { id: true, name: true, code: true, color: true },
     take: 500,
   });
 
-  // Only 3 branch codes are supported: KG / PI / PIK.
-  // Build mapping using ALL branches to include legacy branch IDs
-  const idsByCode = new Map<string, string[]>();
-  const primaryByCode = new Map<
-    string,
-    { id: string; name: string; code: string | null }
-  >();
-  const score = (b: { id: string; name: string; code: string | null }) =>
-    (b.code ? 1 : 0) + (b.code && b.name === b.code ? 1 : 0);
+  // Validate URL params against current DB state.
+  // Invalid/stale params previously caused the schedule to show empty data.
+  const effectiveBranchId = scopedBranchId
+    ? scopedBranchId
+    : branchIdParam && branches.some((b) => b.id === branchIdParam)
+      ? branchIdParam
+      : null;
 
-  // Use allBranches to build the complete mapping (includes inactive legacy branches)
-  for (const b of allBranches) {
-    const code = tryNormalizeBranchCode(b.code ?? b.name);
-    if (!code) continue;
-    if (!idsByCode.has(code)) idsByCode.set(code, []);
-    idsByCode.get(code)?.push(b.id);
-  }
-
-  // Use active branches only for determining the primary (displayed) branch per code
-  for (const b of branches) {
-    const code = tryNormalizeBranchCode(b.code ?? b.name);
-    if (!code) continue;
-    const existing = primaryByCode.get(code);
-    if (!existing || score(b) > score(existing)) {
-      primaryByCode.set(code, b);
-    }
-  }
-
-  const effectiveBranchRow = effectiveBranchId
-    ? (branches.find((b) => b.id === effectiveBranchId) ?? null)
-    : null;
-  const effectiveBranchCode = effectiveBranchRow
-    ? tryNormalizeBranchCode(effectiveBranchRow.code ?? effectiveBranchRow.name)
+  const effectiveTrainerId = trainerIdParam
+    ? (await prisma.employee
+        .findUnique({ where: { id: trainerIdParam }, select: { id: true } })
+        .then((r) => (r ? trainerIdParam : null)))
     : null;
 
-  const effectiveBranchIds = effectiveBranchCode
-    ? (idsByCode.get(effectiveBranchCode) ?? [])
-    : effectiveBranchId
-      ? [effectiveBranchId]
-      : [];
+  // Use branch ID directly for filtering (no normalization needed)
+  const effectiveBranchIds = effectiveBranchId ? [effectiveBranchId] : [];
+  const effectiveBranchIdForUi = effectiveBranchId;
 
-  const effectiveBranchIdForUi = effectiveBranchCode
-    ? (primaryByCode.get(effectiveBranchCode)?.id ?? effectiveBranchId)
-    : effectiveBranchId;
+  // Hide inactive branches across the app: only allow active branch IDs in queries.
+  const activeBranchIds = branches.map((b) => b.id);
+  const branchIdFilter = effectiveBranchIds.length
+    ? { branchId: { in: effectiveBranchIds } }
+    : { OR: [{ branchId: null }, { branchId: { in: activeBranchIds } }] };
 
-  const branchOptions = ["KG", "PI", "PIK"]
-    .map((code) => {
-      const b = primaryByCode.get(code);
-      return b ? { id: b.id, code } : null;
-    })
-    .filter((x): x is { id: string; code: string } => Boolean(x));
+  // Build branch options from active branches directly (not normalized).
+  // This ensures all active branches appear in the dropdown.
+  const branchOptions = branches.map((b) => ({
+    id: b.id,
+    code: b.code ?? b.name,
+  }));
 
   const [
     trainers,
@@ -210,9 +179,10 @@ export default async function SchedulingPage({
       where: {
         status: "active",
         roleLabel: "Trainer",
-        ...(effectiveBranchIds.length
-          ? { branchId: { in: effectiveBranchIds } }
-          : {}),
+        branch: { is: { status: "active" } },
+        branchId: {
+          in: effectiveBranchIds.length ? effectiveBranchIds : activeBranchIds,
+        },
       },
       orderBy: [{ name: "asc" }],
       select: { id: true, name: true, branchId: true },
@@ -221,10 +191,12 @@ export default async function SchedulingPage({
     prisma.customer.findMany({
       where: {
         status: "active",
-        globalStatus: "memberActive",
-        ...(effectiveBranchIds.length
-          ? { branchId: { in: effectiveBranchIds } }
-          : {}),
+        // Include customers who are active members OR have active passes
+        OR: [
+          { globalStatus: "memberActive" },
+          { passes: { some: { status: "active", remainingSessions: { gt: 0 } } } },
+        ],
+        AND: [branchIdFilter],
       },
       orderBy: [{ fullName: "asc" }],
       select: { id: true, fullName: true, branchId: true },
@@ -233,9 +205,7 @@ export default async function SchedulingPage({
     prisma.trialReservation.findMany({
       where: {
         trialAt: { gte: dateStart, lt: dateEndExclusive },
-        ...(effectiveBranchIds.length
-          ? { branchId: { in: effectiveBranchIds } }
-          : {}),
+        AND: [branchIdFilter],
         ...(effectiveTrainerId ? { trainerId: effectiveTrainerId } : {}),
       },
       orderBy: [{ trialAt: "asc" }, { createdAt: "desc" }],
@@ -248,9 +218,9 @@ export default async function SchedulingPage({
     prisma.memberReservation.findMany({
       where: {
         date: { gte: rangeStart, lte: rangeEnd },
-        ...(effectiveBranchIds.length
-          ? { branchId: { in: effectiveBranchIds } }
-          : {}),
+        branchId: {
+          in: effectiveBranchIds.length ? effectiveBranchIds : activeBranchIds,
+        },
         ...(effectiveTrainerId
           ? { OR: [{ trainerId: effectiveTrainerId }, { trainerId: null }] }
           : {}),
@@ -266,9 +236,9 @@ export default async function SchedulingPage({
     prisma.classSession.findMany({
       where: {
         date: { gte: dateStart, lt: dateEndExclusive },
-        ...(effectiveBranchIds.length
-          ? { branchId: { in: effectiveBranchIds } }
-          : {}),
+        branchId: {
+          in: effectiveBranchIds.length ? effectiveBranchIds : activeBranchIds,
+        },
         ...(effectiveTrainerId ? { trainerId: effectiveTrainerId } : {}),
       },
       orderBy: [{ date: "asc" }, { startTime: "asc" }, { createdAt: "desc" }],
@@ -322,9 +292,7 @@ export default async function SchedulingPage({
       recordType: "trial",
       branchId: tr.branchId ?? null,
       branchCode: tr.branch?.code ?? null,
-      branchLabel: tr.branch
-        ? (tr.branch.code ?? normalizeBranchCode(tr.branch.name))
-        : "—",
+      branchLabel: getBranchLabel(tr.branch),
       trainerId: tr.trainerId ?? null,
       roomId: null,
       customerId: tr.customerId ?? null,
@@ -369,7 +337,7 @@ export default async function SchedulingPage({
       recordType: "member",
       branchId: mr.branchId,
       branchCode: mr.branch.code ?? null,
-      branchLabel: mr.branch.code ?? normalizeBranchCode(mr.branch.name),
+      branchLabel: getBranchLabel(mr.branch),
       trainerId: mr.trainerId ?? null,
       roomId: null,
       customerId: mr.customerId,
@@ -416,7 +384,7 @@ export default async function SchedulingPage({
       recordType: "session",
       branchId: cs.branchId,
       branchCode: cs.branch.code ?? null,
-      branchLabel: cs.branch.code ?? normalizeBranchCode(cs.branch.name),
+      branchLabel: getBranchLabel(cs.branch),
       trainerId: cs.trainerId ?? null,
       roomId: cs.roomId ?? null,
       customerId: null,
@@ -442,11 +410,33 @@ export default async function SchedulingPage({
     day.slots.sort((a, b) => a.startTime.localeCompare(b.startTime));
   }
 
-  const weekLabel = formatWeekRangeLabel(
-    locale,
-    new Date(`${toIsoDate(rangeStart)}T00:00:00`),
-    new Date(`${toIsoDate(rangeEnd)}T00:00:00`),
-  );
+  const statusCounts = (() => {
+    const counts = {
+      scheduled: 0,
+      done: 0,
+      rescheduled: 0,
+      canceled: 0,
+      noShow: 0,
+      other: 0,
+    };
+
+    for (const day of days) {
+      for (const slot of day.slots) {
+        const raw = String(slot.slotStatus ?? "").toLowerCase();
+        const norm = raw.replace(/[^a-z]/g, "");
+
+        if (!norm) continue;
+        if (norm.includes("done")) counts.done++;
+        else if (norm === "scheduled") counts.scheduled++;
+        else if (norm === "rescheduled") counts.rescheduled++;
+        else if (norm === "canceled" || norm === "cancelled") counts.canceled++;
+        else if (norm === "noshow") counts.noShow++;
+        else counts.other++;
+      }
+    }
+
+    return counts;
+  })();
 
   const prevAnchor = addDays(rangeStart, -1);
   const nextAnchor = addDays(rangeEnd, 1);
@@ -470,57 +460,75 @@ export default async function SchedulingPage({
     <div>
       <PageTitle
         title={t(locale, "page.scheduling.title")}
-        description={`${t(locale, "page.scheduling.desc")} · ${weekLabel}`}
+        description={t(locale, "page.scheduling.desc").replace(/[.。]\s*$/, "")}
+        className="mb-3"
       />
 
-      <div className="soft-panel mb-4">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div className="flex flex-wrap items-end gap-3">
-            <div className="flex flex-col">
-              <a
-                href={prevHref}
-                className="soft-button-compact w-8 text-center"
-                aria-label="Previous"
-              >
-                &lt;
-              </a>
-            </div>
-
-            <div className="flex flex-col">
-              <a
-                href={nextHref}
-                className="soft-button-compact w-8 text-center"
-                aria-label="Next"
-              >
-                &gt;
-              </a>
-            </div>
-
-            <SchedulingFiltersClient
-              selectedDateIso={toIsoDate(selectedDate)}
-              rangeDisplayShort={rangeDisplayShort}
-              branchId={effectiveBranchIdForUi ?? ""}
-              trainerId={effectiveTrainerId ?? ""}
-              scopedBranchId={scopedBranchId}
-              branchOptions={branchOptions}
-              trainerOptions={trainers.map((t) => ({
-                id: t.id,
-                name: t.name,
-              }))}
-              labels={{
-                branch: t(locale, "table.branch"),
-                trainer: t(locale, "table.trainer"),
-                all: t(locale, "common.all"),
-              }}
-            />
+      <div className="mb-4 flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
+        <div>
+          <div className="flex gap-2 text-sm font-semibold mb-2 leading-none text-slate-700">
+            <span aria-hidden>📅</span>
+            <span>{rangeDisplayShort}</span>
           </div>
+          <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px]">
+            <span className="inline-flex items-center gap-1 rounded-full border border-blue-200 px-2 py-0.5 text-blue-700">
+              <span className="inline-block h-1.5 w-1.5 rounded-full bg-blue-500" />
+              <span className="font-semibold tabular-nums">{statusCounts.scheduled}</span>
+              <span className="opacity-80">Scheduled</span>
+            </span>
+            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 px-2 py-0.5 text-emerald-700">
+              <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-500" />
+              <span className="font-semibold tabular-nums">{statusCounts.done}</span>
+              <span className="opacity-80">Done</span>
+            </span>
+            <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 px-2 py-0.5 text-amber-700">
+              <span className="inline-block h-1.5 w-1.5 rounded-full bg-amber-500" />
+              <span className="font-semibold tabular-nums">{statusCounts.rescheduled}</span>
+              <span className="opacity-80">Rescheduled</span>
+            </span>
+            <span className="inline-flex items-center gap-1 rounded-full border border-violet-200 px-2 py-0.5 text-violet-700">
+              <span className="inline-block h-1.5 w-1.5 rounded-full bg-violet-500" />
+              <span className="font-semibold tabular-nums">{statusCounts.noShow}</span>
+              <span className="opacity-80">No Show</span>
+            </span>
+            <span className="inline-flex items-center gap-1 rounded-full border border-rose-200 px-2 py-0.5 text-rose-700">
+              <span className="inline-block h-1.5 w-1.5 rounded-full bg-rose-500" />
+              <span className="font-semibold tabular-nums">{statusCounts.canceled}</span>
+              <span className="opacity-80">Canceled</span>
+            </span>
+            {statusCounts.other ? (
+              <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 px-2 py-0.5 text-slate-600">
+                <span className="inline-block h-1.5 w-1.5 rounded-full bg-slate-400" />
+                <span className="font-semibold tabular-nums">{statusCounts.other}</span>
+                <span className="opacity-80">Other</span>
+              </span>
+            ) : null}
+          </div>
+        </div>
+
+        <div className="flex w-full flex-wrap items-end justify-start gap-3 md:w-auto md:justify-end md:self-end">
+          <SchedulingFiltersClient
+            selectedDateIso={toIsoDate(selectedDate)}
+            prevHref={prevHref}
+            nextHref={nextHref}
+            branchId={effectiveBranchIdForUi ?? ""}
+            trainerId={effectiveTrainerId ?? ""}
+            scopedBranchId={scopedBranchId}
+            branchOptions={branchOptions}
+            trainerOptions={trainers.map((t) => ({
+              id: t.id,
+              name: t.name,
+            }))}
+            labels={{
+              date: t(locale, "table.date"),
+              branch: t(locale, "table.branch"),
+              trainer: t(locale, "table.trainer"),
+              all: t(locale, "common.all"),
+            }}
+          />
 
           {canAdd && (
-          <div className="flex flex-col items-end">
-            <a
-              href={addHref}
-              className="btn-primary flex items-center gap-1 text-xs"
-            >
+            <a href={addHref} className="btn-primary flex items-center gap-1 text-xs">
               <svg
                 className="h-4 w-4"
                 fill="none"
@@ -536,13 +544,13 @@ export default async function SchedulingPage({
               </svg>
               Add
             </a>
-          </div>
           )}
         </div>
       </div>
 
       <div id="schedule-grid">
         <ScheduleGridView
+          locale={locale}
           days={days}
           branches={allBranches}
           trainers={trainers}
@@ -551,6 +559,8 @@ export default async function SchedulingPage({
           canEditStatus={canEditStatus}
           defaultBranchId={effectiveBranchIdForUi}
           defaultTrainerId={effectiveTrainerId}
+          createRequested={createRequested}
+          defaultDraftDateIso={toIsoDate(selectedDate)}
         />
       </div>
     </div>

@@ -1,14 +1,22 @@
-import { getBranchColorHex, normalizeBranchCode } from "@/lib/branchColors";
+const DEFAULT_BG = "#E2E8F0";
 
 export function BranchPill(props: {
   code?: string | null;
   name?: string | null;
+  color?: string | null;
+  status?: "active" | "inactive" | null;
   className?: string;
 }) {
-  const raw = props.code ?? props.name ?? "";
-  const display = props.code ?? props.name ?? "—";
-  const normalized = normalizeBranchCode(raw);
-  const bg = getBranchColorHex(normalized);
+  if (props.status === "inactive") return null;
+
+  const display = String(props.code ?? props.name ?? "—").trim().toUpperCase() || "—";
+  
+  // Use color from props (branch settings) if valid hex, otherwise fallback
+  const colorFromDb =
+    typeof props.color === "string" && /^#[0-9A-Fa-f]{6}$/.test(props.color)
+      ? props.color.toUpperCase()
+      : null;
+  const bg = colorFromDb && colorFromDb !== "#E5E7EB" ? colorFromDb : DEFAULT_BG;
 
   return (
     <span
@@ -19,7 +27,7 @@ export function BranchPill(props: {
       style={{ backgroundColor: bg }}
       title={display}
     >
-      {normalized}
+      {display}
     </span>
   );
 }

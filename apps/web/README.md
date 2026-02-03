@@ -54,11 +54,19 @@ If you specifically want to use migrations, it works best on a fresh local dev d
 
 ## Development
 
+Recommended (from repo root):
+
 ```bash
-npm run dev
+npm run dev:all
 ```
 
-Open http://localhost:3000
+Open http://localhost:3002 (the script auto-picks a free port starting at 3002)
+
+If you want to run web only (from repo root):
+
+```bash
+npm run web:dev
+```
 
 ## Useful Commands
 
@@ -69,4 +77,11 @@ npm run format:check
 
 npm run db:sync
 npm run db:seed
+
+# Reset + seed integrated dummy dataset
+npm run db:reset:dummy
+
+# Prisma Studio (ensure dummy schema in dev)
+# PowerShell:
+$env:BEMORE_DB_MODE="dummy"; npm run prisma:studio
 ```

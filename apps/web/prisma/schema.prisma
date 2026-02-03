@@ -117,6 +117,7 @@ model Branch {
   id        String       @id @default(cuid())
   name      String       @unique
   code      String?      @unique
+  color     String       @default("#E5E7EB")
   status    RecordStatus @default(active)
   employees Employee[]
   customers Customer[]

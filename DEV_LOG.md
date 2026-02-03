@@ -1,5 +1,32 @@
 # Dev Log
 
+## 2026-02-03
+- Added a one-command local startup flow from repo root (DB + Prisma sync/seed + Next dev).
+- Created root-level shortcut scripts in [package.json](package.json): `npm start` / `npm run dev:all`, plus `npm run db:up` and `npm run db:down`.
+- Implemented orchestrator script [scripts/dev-all.ps1](scripts/dev-all.ps1) with:
+  - Automatic Postgres start via `docker compose up -d db`
+  - DB readiness check (`pg_isready`)
+  - Prisma `db:sync` + `db:seed`
+  - Auto port selection starting at 3002
+  - Recovery flags: `-KillBlockingProcesses` (stop port listeners) and `-ForceUnlock` (remove stale Next dev lock)
+- Clarified root cause for prior startup failures: Docker engine not reachable → Prisma DB connection refused.
+- Implemented full Branch master data management (CRUD) including `color` (hex) + `status`, with DB as the single source of truth.
+- Standardized branch color usage across the app (Branch pills + Scheduling “done” slots read from `Branch.color`, not hardcoded mapping).
+- Added Branch CRUD success/failure popup notifications via `?success=...` / `?error=...` flash params.
+- Aligned Prisma Studio/CLI with app schema mode selection (`dummy` vs `sync`) via [apps/web/prisma.config.ts](apps/web/prisma.config.ts), preventing accidental queries to `public`.
+- Added dummy DB reset tooling (drop/recreate schemas + push/generate/seed) via [apps/web/scripts/reset-dummy-db.mjs](apps/web/scripts/reset-dummy-db.mjs).
+- Removed UI-generated demo/fallback data from Analysis Dashboard pages so reports reflect actual DB state (empty state when no data).
+
+### Quickstart (local dev)
+- Run everything (DB + Prisma + web): `npm run dev:all`
+- Open web: `http://localhost:3002` (the script auto-picks a free port starting at 3002)
+- DB only:
+  - Up: `npm run db:up`
+  - Down: `npm run db:down`
+- Reset + seed integrated dummy dataset (apps/web): `cd apps/web` then `npm run db:reset:dummy`
+- Prisma Studio (same schema mode as the app):
+  - In PowerShell: `$env:BEMORE_DB_MODE="dummy"; cd apps/web; npm run prisma:studio`
+
 ## 2026-02-02
 - Implemented Business Report page (`/business-assessment`) with comprehensive monthly metrics.
 - Shortened navbar label from "Business Assessment" to "Biz Report" in all languages.

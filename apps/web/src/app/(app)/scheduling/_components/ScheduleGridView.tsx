@@ -3,7 +3,6 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { Fragment, useCallback, useMemo, useState, useTransition } from "react";
 import type { BookingSlot, ScheduleManagerDay } from "./types";
-import { tryNormalizeBranchCode } from "@/lib/branchColors";
 import {
   createMemberFromGridAction,
   createTrialFromGridAction,
@@ -14,19 +13,6 @@ import {
   updateTrialFromGridAction,
   updateTrialStatusFromGridAction,
 } from "../actions";
-
-/**
- * Branch color mapping for Done status slots
- * Colors from Color Branch Mapping.xlsx:
- * - PIK: #EA9999 (pastel red)
- * - KG: #FFD966 (pastel yellow)
- * - PI: #9FC5E8 (pastel blue)
- */
-const BRANCH_DONE_COLORS: Record<string, string> = {
-  PIK: "#EA9999",
-  KG: "#FFD966",
-  PI: "#9FC5E8",
-};
 
 /** Operating hours 07:00 - 20:00 */
 const START_HOUR = 7;
@@ -48,7 +34,9 @@ const TIME_SLOTS = generateTimeSlots();
 const DISPLAY_TIME_SLOTS = TIME_SLOTS.slice(0, -1);
 
 function displayBranchCode(value: string | null | undefined): string {
-  return tryNormalizeBranchCode(value ?? null) ?? (value ? value : "—");
+  const raw = String(value ?? "").trim();
+  if (!raw) return "—";
+  return raw.toUpperCase();
 }
 
 type ProcessedSlot = {
@@ -69,15 +57,18 @@ type TrainerRow = {
 };
 
 type ScheduleGridViewProps = {
+  locale: string;
   days: ScheduleManagerDay[];
   activeBranchLabel?: string | null;
-  branches: Array<{ id: string; name: string; code: string | null }>;
+  branches: Array<{ id: string; name: string; code: string | null; color: string }>;
   trainers: Array<{ id: string; name: string; branchId: string }>;
   members: Array<{ id: string; fullName: string; branchId: string | null }>;
   lockedBranchId?: string | null;
   canEditStatus?: boolean;
   defaultBranchId?: string | null;
   defaultTrainerId?: string | null;
+  createRequested: boolean;
+  defaultDraftDateIso: string;
 };
 
 type DraftReservation = {
@@ -113,28 +104,51 @@ function calculateSpan(startTime: string, endTime?: string | null): number {
   return Math.max(1, endIndex - startIndex);
 }
 
-function getSlotBgColor(slot: BookingSlot, isDone: boolean): string {
+function getSlotBgColor(
+  slot: BookingSlot,
+  isDone: boolean,
+  branchColorById: Map<string, string>,
+): string {
   if (!isDone) return "#FFFFFF";
-  const branchCode = slot.branchCode ?? slot.branchLabel ?? "";
-  return BRANCH_DONE_COLORS[branchCode] ?? BRANCH_DONE_COLORS.PIK ?? "#FFFFFF";
+
+  // Use color from branch settings (by ID)
+  if (slot.branchId && branchColorById.has(slot.branchId)) {
+    return branchColorById.get(slot.branchId) ?? "#E2E8F0";
+  }
+
+  return "#E2E8F0";
 }
 
-function getBranchBadgeColor(branchCode: string): string {
-  return BRANCH_DONE_COLORS[branchCode] ?? "#E2E8F0";
+function parseIsoDateToUtc(dateStr: string): Date | null {
+  const match = dateStr.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) return null;
+  const y = Number(match[1]);
+  const m = Number(match[2]);
+  const d = Number(match[3]);
+  if (!Number.isFinite(y) || !Number.isFinite(m) || !Number.isFinite(d)) {
+    return null;
+  }
+  return new Date(Date.UTC(y, m - 1, d));
 }
 
 /** Format date for display like "SAT, 25 JAN" */
-function formatDateDisplay(dateStr: string): string {
-  const date = new Date(`${dateStr}T00:00:00`);
-  if (Number.isNaN(date.getTime())) return dateStr;
+function formatDateDisplay(locale: string, dateStr: string): string {
+  const date = parseIsoDateToUtc(dateStr);
+  if (!date) return dateStr;
 
-  const dayName = date
-    .toLocaleDateString("en-US", { weekday: "short" })
+  const dayName = new Intl.DateTimeFormat(locale, {
+    weekday: "short",
+    timeZone: "UTC",
+  })
+    .format(date)
     .toUpperCase();
-  const dayNum = date.getDate();
-  const monthName = date
-    .toLocaleDateString("en-US", { month: "short" })
+  const monthName = new Intl.DateTimeFormat(locale, {
+    month: "short",
+    timeZone: "UTC",
+  })
+    .format(date)
     .toUpperCase();
+  const dayNum = date.getUTCDate();
 
   return `${dayName}, ${dayNum} ${monthName}`;
 }
@@ -143,7 +157,7 @@ type CreateReservationModalProps = {
   open: boolean;
   draft: DraftReservation;
   onClose: () => void;
-  branches: Array<{ id: string; name: string; code: string | null }>;
+  branches: Array<{ id: string; name: string; code: string | null; color: string }>;
   trainers: Array<{ id: string; name: string; branchId: string }>;
   members: Array<{ id: string; fullName: string; branchId: string | null }>;
   lockedBranchId?: string | null;
@@ -178,23 +192,10 @@ function CreateReservationModal({
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
-  // Build a set of branch IDs that match the selected branch code
+  // Use selected branch ID directly for filtering (no normalization)
   const matchingBranchIds = useMemo(() => {
-    const selectedBranch = branches.find((b) => b.id === branchId);
-    const selectedCode = selectedBranch
-      ? tryNormalizeBranchCode(selectedBranch.code ?? selectedBranch.name)
-      : null;
-    if (!selectedCode) return new Set([branchId]);
-    // Include all branch IDs that have the same normalized code
-    return new Set(
-      branches
-        .filter(
-          (b) =>
-            tryNormalizeBranchCode(b.code ?? b.name) === selectedCode,
-        )
-        .map((b) => b.id),
-    );
-  }, [branches, branchId]);
+    return new Set([branchId]);
+  }, [branchId]);
 
   const filteredTrainers = useMemo(
     () => trainers.filter((t) => matchingBranchIds.has(t.branchId)),
@@ -202,9 +203,10 @@ function CreateReservationModal({
   );
 
   const filteredMembers = useMemo(() => {
-    // Filter members by matching branch IDs - only show members from selected branch
+    // Filter members by matching branch IDs - show members from selected branch
+    // Also include members without branchId (they can be assigned to any branch)
     return members.filter(
-      (m) => m.branchId && matchingBranchIds.has(m.branchId),
+      (m) => !m.branchId || matchingBranchIds.has(m.branchId),
     );
   }, [members, matchingBranchIds]);
 
@@ -228,22 +230,13 @@ function CreateReservationModal({
   }, [endTime, endTimeOptions, startTime]);
 
   const branchSelectOptions = useMemo(() => {
-    const preferredByCode = new Map<string, (typeof branches)[number]>();
-    const score = (b: (typeof branches)[number]) =>
-      (b.code ? 1 : 0) + (b.name === b.code && b.code ? 1 : 0);
-
-    for (const b of branches) {
-      const code = tryNormalizeBranchCode(b.code ?? b.name);
-      if (!code) continue;
-      const existing = preferredByCode.get(code);
-      if (!existing || score(b) > score(existing)) {
-        preferredByCode.set(code, b);
-      }
-    }
-
-    return Array.from(preferredByCode.entries())
-      .sort((a, b) => a[0].localeCompare(b[0]))
-      .map(([code, b]) => ({ id: b.id, code }));
+    return branches
+      .map((b) => ({
+        id: b.id,
+        label: displayBranchCode(b.code ?? b.name),
+      }))
+      .filter((b) => b.label && b.label !== "—")
+      .sort((a, b) => a.label.localeCompare(b.label));
   }, [branches]);
 
   if (!open) return null;
@@ -447,7 +440,7 @@ function CreateReservationModal({
               >
                 {branchSelectOptions.map((b) => (
                   <option key={b.id} value={b.id}>
-                    {b.code}
+                    {b.label}
                   </option>
                 ))}
               </select>
@@ -473,27 +466,24 @@ function CreateReservationModal({
           </div>
 
           {mode === "member" ? (
-            <div className="grid grid-cols-2 gap-3">
-              <div />
-              <label className="block">
-                <div className="text-xs font-semibold text-slate-500 uppercase">
-                  Member
-                </div>
-                <select
-                  name="customerId"
-                  value={customerId}
-                  onChange={(e) => setCustomerId(e.target.value)}
-                  className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
-                >
-                  <option value="">Select member…</option>
-                  {filteredMembers.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.fullName}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
+            <label className="block">
+              <div className="text-xs font-semibold text-slate-500 uppercase">
+                Member
+              </div>
+              <select
+                name="customerId"
+                value={customerId}
+                onChange={(e) => setCustomerId(e.target.value)}
+                className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+              >
+                <option value="">Select member…</option>
+                {filteredMembers.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.fullName}
+                  </option>
+                ))}
+              </select>
+            </label>
           ) : (
             <>
               <div className="grid grid-cols-2 gap-3">
@@ -755,6 +745,15 @@ function SlotDetailModal({
         </div>
 
         <div className="space-y-4 text-sm">
+          {/* Customer/Member name - most important */}
+          {members.length > 0 ? (
+            <div>
+              <div className="text-lg font-bold text-slate-800">
+                {members.map((p) => p.name).join(", ")}
+              </div>
+            </div>
+          ) : null}
+
           <div className="flex items-center justify-between rounded bg-slate-50 px-3 py-2">
             <span className="font-semibold text-slate-700">
               {formatSlotTime(slot.startTime, slot.endTime)}
@@ -811,6 +810,20 @@ function SlotDetailModal({
             </div>
           ) : null}
 
+          {slot.notes ? (
+            <div>
+              <div className="text-xs font-semibold text-slate-500 uppercase">
+                Notes
+              </div>
+              <div className="mt-1 rounded bg-slate-50 px-2 py-1 whitespace-pre-wrap text-slate-600">
+                {slot.notes}
+              </div>
+            </div>
+          ) : null}
+
+          <div className="text-xs text-slate-400">Date: {slot.slotDate}</div>
+
+          {/* Update Status - at the end */}
           {canEditStatus &&
           (slot.recordType === "trial" || slot.recordType === "member") ? (
             <form
@@ -833,12 +846,15 @@ function SlotDetailModal({
                 >
                   {slot.recordType === "trial" ? (
                     <>
+                      <option value="scheduled">scheduled</option>
                       <option value="done">done</option>
                       <option value="rescheduled">rescheduled</option>
+                      <option value="noShow">no show</option>
                       <option value="canceled">canceled</option>
                     </>
                   ) : (
                     <>
+                      <option value="scheduled">scheduled</option>
                       <option value="done">done</option>
                       <option value="canceled">canceled</option>
                     </>
@@ -853,37 +869,6 @@ function SlotDetailModal({
               </div>
             </form>
           ) : null}
-
-          {members.length > 0 ? (
-            <div>
-              <div className="text-xs font-semibold text-slate-500 uppercase">
-                Members ({members.length})
-              </div>
-              <ul className="mt-2 space-y-1">
-                {members.map((p) => (
-                  <li
-                    key={p.id}
-                    className="rounded bg-slate-50 px-2 py-1 text-slate-700"
-                  >
-                    {p.name}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
-
-          {slot.notes ? (
-            <div>
-              <div className="text-xs font-semibold text-slate-500 uppercase">
-                Notes
-              </div>
-              <div className="mt-1 rounded bg-slate-50 px-2 py-1 whitespace-pre-wrap text-slate-600">
-                {slot.notes}
-              </div>
-            </div>
-          ) : null}
-
-          <div className="text-xs text-slate-400">Date: {slot.slotDate}</div>
         </div>
 
         <div className="mt-6">
@@ -917,7 +902,7 @@ type EditReservationModalProps = {
   open: boolean;
   slot: BookingSlot;
   onClose: () => void;
-  branches: Array<{ id: string; name: string; code: string | null }>;
+  branches: Array<{ id: string; name: string; code: string | null; color: string }>;
   trainers: Array<{ id: string; name: string; branchId: string }>;
   members: Array<{ id: string; fullName: string; branchId: string | null }>;
   lockedBranchId?: string | null;
@@ -967,23 +952,10 @@ function EditReservationModal({
 
   const [customerId, setCustomerId] = useState(slot.customerId ?? "");
 
-  // Build a set of branch IDs that match the selected branch code
+  // Use selected branch ID directly for filtering (no normalization)
   const matchingBranchIds = useMemo(() => {
-    const selectedBranch = branches.find((b) => b.id === branchId);
-    const selectedCode = selectedBranch
-      ? tryNormalizeBranchCode(selectedBranch.code ?? selectedBranch.name)
-      : null;
-    if (!selectedCode) return new Set([branchId]);
-    // Include all branch IDs that have the same normalized code
-    return new Set(
-      branches
-        .filter(
-          (b) =>
-            tryNormalizeBranchCode(b.code ?? b.name) === selectedCode,
-        )
-        .map((b) => b.id),
-    );
-  }, [branches, branchId]);
+    return new Set([branchId]);
+  }, [branchId]);
 
   const filteredTrainers = useMemo(
     () => trainers.filter((t) => matchingBranchIds.has(t.branchId)),
@@ -991,9 +963,10 @@ function EditReservationModal({
   );
 
   const filteredMembers = useMemo(() => {
-    // Filter members by matching branch IDs - only show members from selected branch
+    // Filter members by matching branch IDs - show members from selected branch
+    // Also include members without branchId (they can be assigned to any branch)
     return members.filter(
-      (m) => m.branchId && matchingBranchIds.has(m.branchId),
+      (m) => !m.branchId || matchingBranchIds.has(m.branchId),
     );
   }, [members, matchingBranchIds]);
 
@@ -1017,22 +990,13 @@ function EditReservationModal({
   }, [endTime, endTimeOptions, slot.recordType, startTime]);
 
   const branchSelectOptions = useMemo(() => {
-    const preferredByCode = new Map<string, (typeof branches)[number]>();
-    const score = (b: (typeof branches)[number]) =>
-      (b.code ? 1 : 0) + (b.name === b.code && b.code ? 1 : 0);
-
-    for (const b of branches) {
-      const code = tryNormalizeBranchCode(b.code ?? b.name);
-      if (!code) continue;
-      const existing = preferredByCode.get(code);
-      if (!existing || score(b) > score(existing)) {
-        preferredByCode.set(code, b);
-      }
-    }
-
-    return Array.from(preferredByCode.entries())
-      .sort((a, b) => a[0].localeCompare(b[0]))
-      .map(([code, b]) => ({ id: b.id, code }));
+    return branches
+      .map((b) => ({
+        id: b.id,
+        label: displayBranchCode(b.code ?? b.name),
+      }))
+      .filter((b) => b.label && b.label !== "—")
+      .sort((a, b) => a.label.localeCompare(b.label));
   }, [branches]);
 
   if (!open) return null;
@@ -1175,7 +1139,7 @@ function EditReservationModal({
               >
                 {branchSelectOptions.map((b) => (
                   <option key={b.id} value={b.id}>
-                    {b.code}
+                    {b.label}
                   </option>
                 ))}
               </select>
@@ -1382,6 +1346,7 @@ function EditReservationModal({
 }
 
 export function ScheduleGridView({
+  locale,
   days,
   activeBranchLabel,
   branches,
@@ -1391,15 +1356,31 @@ export function ScheduleGridView({
   canEditStatus,
   defaultBranchId,
   defaultTrainerId,
+  createRequested,
+  defaultDraftDateIso,
 }: ScheduleGridViewProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const createRequested = searchParams?.get("create") === "1";
   const [selectedSlot, setSelectedSlot] = useState<BookingSlot | null>(null);
   const [editingSlot, setEditingSlot] = useState<BookingSlot | null>(null);
 
+  const branchColorById = useMemo(() => {
+    const isHex = (value: string) => /^#[0-9A-F]{6}$/i.test(value);
+    const DEFAULT_COLOR = "#E2E8F0";
+
+    return new Map(
+      branches.map((b) => {
+        const stored = String(b.color ?? "").trim();
+        const storedHex = stored && isHex(stored) ? stored.toUpperCase() : null;
+        // Use stored color if valid and not the default gray
+        const effective = storedHex && storedHex !== "#E5E7EB" ? storedHex : DEFAULT_COLOR;
+        return [b.id, effective] as const;
+      }),
+    );
+  }, [branches]);
+
   const computeDefaultDraft = useCallback((): DraftReservation => {
-    const date = days[0]?.date ?? new Date().toISOString().slice(0, 10);
+    const date = days[0]?.date ?? defaultDraftDateIso;
     const startTime = TIME_SLOTS.includes("10:00") ? "10:00" : TIME_SLOTS[0];
     const defaultEnd = addMinutesToHHMM(startTime, 60);
     const startIndex = TIME_SLOTS.indexOf(startTime);
@@ -1425,6 +1406,7 @@ export function ScheduleGridView({
     branches,
     days,
     defaultBranchId,
+    defaultDraftDateIso,
     defaultTrainerId,
     lockedBranchId,
     trainers,
@@ -1645,20 +1627,17 @@ export function ScheduleGridView({
 
   return (
     <>
-      <div className="mb-2 text-xs text-slate-500">
-        Click an empty cell to add.
-      </div>
-      <div className="overflow-x-auto rounded border border-slate-200 bg-white">
-        <table className="w-full table-fixed border-collapse text-[11px]">
+      <div className="rounded border border-slate-200 bg-white">
+        <table className="w-full table-fixed border-collapse text-[10px] sm:text-[11px]">
           <thead>
             <tr className="bg-slate-100">
-              <th className="sticky left-0 z-10 w-[140px] min-w-[140px] border-r border-b border-slate-200 bg-slate-100 px-2 py-1.5 text-left font-semibold text-slate-600">
+              <th className="sticky left-0 top-0 z-30 w-[120px] min-w-[120px] border-r border-b border-slate-200 bg-slate-100 px-2 py-1.5 text-left font-semibold text-slate-600">
                 Trainer
               </th>
               {DISPLAY_TIME_SLOTS.map((time) => (
                 <th
                   key={time}
-                  className="w-[48px] min-w-[48px] border-r border-b border-slate-200 px-0.5 py-1.5 text-center font-medium text-slate-500"
+                  className="sticky top-0 z-20 w-[36px] min-w-[36px] border-r border-b border-slate-200 bg-slate-100 px-0.5 py-1.5 text-center font-medium text-slate-500"
                 >
                   {time}
                 </th>
@@ -1667,12 +1646,17 @@ export function ScheduleGridView({
           </thead>
           <tbody>
             {Array.from(rowsByDate.entries()).map(([dateKey, rows]) => {
-              const dateDisplay = formatDateDisplay(dateKey);
-              const branchCodes = Array.from(
-                new Set(
-                  rows.map((r) => r.branch).filter((b) => b && b !== "—"),
-                ),
-              ).sort((a, b) => a.localeCompare(b));
+              const dateDisplay = formatDateDisplay(locale, dateKey);
+              // Collect unique branches with their IDs for coloring
+              const branchMap = new Map<string, string | null>();
+              for (const r of rows) {
+                if (r.branch && r.branch !== "—" && !branchMap.has(r.branch)) {
+                  branchMap.set(r.branch, r.branchId);
+                }
+              }
+              const branchEntries = Array.from(branchMap.entries()).sort((a, b) =>
+                a[0].localeCompare(b[0]),
+              );
 
               return (
                 <Fragment key={dateKey}>
@@ -1684,17 +1668,19 @@ export function ScheduleGridView({
                     >
                       <div className="flex flex-wrap items-center gap-2">
                         <span>{dateDisplay}</span>
-                        {branchCodes.length ? (
+                        {branchEntries.length ? (
                           <span className="flex flex-wrap items-center gap-1">
-                            {branchCodes.map((b) => (
+                            {branchEntries.map(([code, bId]) => (
                               <span
-                                key={b}
+                                key={code}
                                 className="rounded px-1.5 py-0.5 text-[9px] font-semibold text-slate-900"
                                 style={{
-                                  backgroundColor: getBranchBadgeColor(b),
+                                  backgroundColor: bId
+                                    ? (branchColorById.get(bId) ?? "#E2E8F0")
+                                    : "#E2E8F0",
                                 }}
                               >
-                                {b}
+                                {code}
                               </span>
                             ))}
                           </span>
@@ -1714,7 +1700,7 @@ export function ScheduleGridView({
                           rowIndex % 2 === 0 ? "bg-white" : "bg-slate-50/50"
                         }
                       >
-                        <td className="sticky left-0 z-10 border-r border-b border-slate-200 bg-inherit px-2 py-1">
+                        <td className="sticky left-0 z-10 w-[120px] min-w-[120px] border-r border-b border-slate-200 bg-inherit px-2 py-1">
                           <div className="flex items-center justify-between gap-2">
                             <span
                               className="truncate font-medium text-slate-700"
@@ -1725,9 +1711,9 @@ export function ScheduleGridView({
                             <span
                               className="rounded px-1.5 py-0.5 text-[9px] font-semibold text-slate-900"
                               style={{
-                                backgroundColor: getBranchBadgeColor(
-                                  row.branch,
-                                ),
+                                backgroundColor: row.branchId
+                                  ? (branchColorById.get(row.branchId) ?? "#E2E8F0")
+                                  : "#E2E8F0",
                               }}
                             >
                               {row.branch}
@@ -1766,6 +1752,7 @@ export function ScheduleGridView({
                           const bgColor = getSlotBgColor(
                             cell.slot,
                             cell.isDone,
+                            branchColorById,
                           );
                           const memberText =
                             cell.memberNames.length > 0
@@ -1797,12 +1784,12 @@ export function ScheduleGridView({
                                   >
                                     {typeLabel}
                                   </span>
-                                  <div className="min-w-0 flex-1">
+                                  <div className="min-w-0 flex-1 overflow-hidden">
                                     <div className="overflow-hidden text-[10px] leading-tight font-medium text-ellipsis whitespace-nowrap text-slate-800">
                                       {memberText}
                                     </div>
                                     {cell.slot.slotStatus && (
-                                      <div className="text-[9px] text-slate-500">
+                                      <div className="overflow-hidden text-ellipsis whitespace-nowrap text-[9px] text-slate-500">
                                         {cell.slot.slotStatus}
                                       </div>
                                     )}

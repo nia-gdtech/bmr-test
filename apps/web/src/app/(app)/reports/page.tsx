@@ -26,36 +26,6 @@ function isSenior(dob: Date | null | undefined, asOf: Date): boolean {
   return dob <= cutoff;
 }
 
-function makeDummyRows(year: number): MonthlyRow[] {
-  const rows: MonthlyRow[] = [];
-  let seed = year % 97;
-  const rand = (min: number, max: number) => {
-    seed = (seed * 9301 + 49297) % 233280;
-    const r = seed / 233280;
-    return Math.floor(min + r * (max - min + 1));
-  };
-
-  for (let m = 1; m <= 12; m += 1) {
-    const month = `${year}-${String(m).padStart(2, "0")}`;
-    const newSenior = rand(0, 8);
-    const newNonSenior = rand(2, 18);
-    const renewalSenior = rand(0, 6);
-    const renewalNonSenior = rand(1, 14);
-    const notRenewSenior = rand(0, 5);
-    const notRenewNonSenior = rand(0, 10);
-    rows.push({
-      month,
-      newSenior,
-      newNonSenior,
-      renewalSenior,
-      renewalNonSenior,
-      notRenewSenior,
-      notRenewNonSenior,
-    });
-  }
-  return rows;
-}
-
 function sumRows(rows: MonthlyRow[]) {
   return rows.reduce(
     (acc, r) => {
@@ -295,7 +265,7 @@ export default async function ReportsPage({
     }
   }
 
-  let monthlyRows: MonthlyRow[] = [];
+  const monthlyRows: MonthlyRow[] = [];
   for (let m = 1; m <= 12; m += 1) {
     const month = `${year}-${String(m).padStart(2, "0")}`;
     monthlyRows.push(
@@ -309,10 +279,6 @@ export default async function ReportsPage({
         notRenewNonSenior: 0,
       },
     );
-  }
-
-  if (!hasRealData) {
-    monthlyRows = makeDummyRows(year);
   }
 
   const totals = sumRows(monthlyRows);
@@ -678,8 +644,8 @@ export default async function ReportsPage({
       {/* Content to export as PDF */}
       <div id="analysis-dashboard-content">
         {!hasRealData ? (
-          <div className="mb-4 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-            {t(locale, "reports.demoNoTransactions")}
+          <div className="mb-4 rounded-md border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
+            No data found for the selected filters.
           </div>
         ) : null}
 

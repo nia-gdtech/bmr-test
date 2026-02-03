@@ -1,0 +1,22 @@
+{
+  "name": "bemore",
+  "private": true,
+  "scripts": {
+    "dev": "npm --prefix apps/web run dev -- -p 3002",
+    "dev:all": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts\\dev-all.ps1",
+    "start": "npm run dev:all",
+    "start:all": "npm run dev:all",
+    "db:up": "docker compose up -d db",
+    "db:down": "docker compose down",
+    "web:dev": "npm --prefix apps/web run dev -- -p 3002",
+    "web:dev:turbo": "npm --prefix apps/web run dev:turbo -- -p 3002",
+    "web:build": "npm --prefix apps/web run build",
+    "web:start": "npm --prefix apps/web run start -- -p 3002",
+    "web:lint": "npm --prefix apps/web run lint",
+    "web:typecheck": "npm --prefix apps/web run typecheck",
+    "web:format": "npm --prefix apps/web run format",
+    "web:format:check": "npm --prefix apps/web run format:check",
+    "web:db:seed": "npm --prefix apps/web run db:seed",
+    "web:install": "npm --prefix apps/web install"
+  }
+}

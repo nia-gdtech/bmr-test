@@ -65,6 +65,7 @@ export default async function SalesPage({
 
   const sales = await prisma.sale.findMany({
     where: {
+      branch: { is: { status: "active" } },
       ...(selectedBranchIdForList ? { branchId: selectedBranchIdForList } : {}),
       ...(saleTypeParam !== "all" ? { saleType: saleTypeParam } : {}),
       ...(packageIdParam ? { packageId: packageIdParam } : {}),
@@ -97,7 +98,7 @@ export default async function SalesPage({
     take: 100,
     include: {
       customer: { select: { fullName: true } },
-      branch: { select: { name: true, code: true } },
+      branch: { select: { name: true, code: true, color: true, status: true } },
       package: { select: { name: true } },
       invoice: { select: { number: true } },
     },
@@ -572,7 +573,12 @@ export default async function SalesPage({
                     </td>
                     <td className="soft-td">{s.customer.fullName}</td>
                     <td className="soft-td">
-                      <BranchPill code={s.branch.code} name={s.branch.name} />
+                      <BranchPill
+                        code={s.branch.code}
+                        name={s.branch.name}
+                        color={s.branch.color}
+                        status={s.branch.status}
+                      />
                     </td>
                     <td className="soft-td">{s.package.name}</td>
                     <td className="soft-td">{s.finalPrice.toLocaleString()}</td>
