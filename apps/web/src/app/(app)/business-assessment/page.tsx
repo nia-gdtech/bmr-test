@@ -5,6 +5,18 @@ import { getLocale, t, type Locale } from "@/lib/i18n";
 
 export const dynamic = "force-dynamic";
 
+// Clean SVG Icon
+function FileDownIcon({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
+      <polyline points="14,2 14,8 20,8" />
+      <path d="M12 18v-6" />
+      <path d="M9 15l3 3 3-3" />
+    </svg>
+  );
+}
+
 // Clean soft color theme - pleasant pastels
 const theme = {
   tableHeader: "bg-gradient-to-r from-sky-50 to-indigo-50",
@@ -826,6 +838,15 @@ export default async function BusinessAssessmentPage({
       <PageTitle
         title={t(locale, "page.bizReport.title")}
         description={t(locale, "page.bizReport.desc")}
+        right={
+          <a
+            href={`/api/business-assessment/export?year=${year}&format=xlsx`}
+            className="btn-primary flex items-center gap-2 text-sm"
+          >
+            <FileDownIcon className="h-4 w-4" />
+            Export as CSV
+          </a>
+        }
       />
 
       {/* Year Filter */}
@@ -853,15 +874,6 @@ export default async function BusinessAssessmentPage({
                 </option>
               ))}
             </select>
-          </div>
-
-          <div className="flex items-end gap-2">
-            <a
-              href={`/api/business-assessment/export?year=${year}&format=xlsx`}
-              className="inline-flex items-center rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50"
-            >
-              ⬇️ {lbl("Export")}
-            </a>
           </div>
         </AutoRefreshQueryForm>
       </div>

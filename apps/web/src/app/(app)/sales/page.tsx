@@ -164,27 +164,25 @@ export default async function SalesPage({
         </div>
       ) : null}
 
-      <div className="mb-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap gap-2">
-            {add ? (
-              <Link href={`/sales${listQuerySuffix}`} className="soft-button">
-                {t(locale, "common.cancel")}
-              </Link>
-            ) : (
-              <Link
-                href={`/sales?add=1&mode=new${listQueryString ? `&${listQueryString}` : ""}`}
-                className="btn-primary-compact"
-              >
-                {t(locale, "sales.new")}
-              </Link>
-            )}
-          </div>
+      <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+        <div className="flex flex-wrap gap-2">
+          {add ? (
+            <Link href={`/sales${listQuerySuffix}`} className="soft-button">
+              {t(locale, "common.cancel")}
+            </Link>
+          ) : (
+            <Link
+              href={`/sales?add=1&mode=new${listQueryString ? `&${listQueryString}` : ""}`}
+              className="btn-primary-compact"
+            >
+              + {t(locale, "sales.new")}
+            </Link>
+          )}
         </div>
 
         <AutoRefreshQueryForm
           action="/sales"
-          className="mt-4 flex flex-wrap items-end gap-2"
+          className="flex flex-wrap items-end gap-2 lg:flex-nowrap lg:justify-end"
           debounceMs={600}
         >
           {add ? (
@@ -265,7 +263,7 @@ export default async function SalesPage({
             name="q"
             defaultValue={q}
             placeholder={t(locale, "sales.searchPlaceholder")}
-            className="soft-input w-full"
+            className="soft-input w-full lg:w-[340px]"
           />
         </AutoRefreshQueryForm>
       </div>
@@ -537,10 +535,6 @@ export default async function SalesPage({
       ) : null}
 
       <div>
-        <div className="mt-1 text-sm font-medium text-slate-900">
-          {t(locale, "sales.list")}
-        </div>
-
         <div className="mt-4">
           <table className="w-full border-separate border-spacing-0">
             <thead className="soft-thead">

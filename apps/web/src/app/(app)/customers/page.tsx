@@ -213,9 +213,10 @@ export default async function CustomersPage({
       <PageTitle
         title={t(locale, "page.customers.title")}
         description={t(locale, "page.customers.desc")}
+        className="mb-3"
       />
 
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+      <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-wrap gap-2">
           <Link href="/customers/new" className="btn-primary-compact">
             {t(locale, "customers.newCounseling")}

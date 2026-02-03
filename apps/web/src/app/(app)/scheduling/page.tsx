@@ -470,38 +470,51 @@ export default async function SchedulingPage({
             <span aria-hidden>📅</span>
             <span>{rangeDisplayShort}</span>
           </div>
-          <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px]">
-            <span className="inline-flex items-center gap-1 rounded-full border border-blue-200 px-2 py-0.5 text-blue-700">
-              <span className="inline-block h-1.5 w-1.5 rounded-full bg-blue-500" />
-              <span className="font-semibold tabular-nums">{statusCounts.scheduled}</span>
-              <span className="opacity-80">Scheduled</span>
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
+            <span className="whitespace-nowrap">
+              <span className="font-semibold tabular-nums text-slate-700">
+                {statusCounts.scheduled}
+              </span>{" "}
+              Scheduled
             </span>
-            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 px-2 py-0.5 text-emerald-700">
-              <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-500" />
-              <span className="font-semibold tabular-nums">{statusCounts.done}</span>
-              <span className="opacity-80">Done</span>
+            <span className="text-slate-300">•</span>
+            <span className="whitespace-nowrap">
+              <span className="font-semibold tabular-nums text-slate-700">
+                {statusCounts.done}
+              </span>{" "}
+              Done
             </span>
-            <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 px-2 py-0.5 text-amber-700">
-              <span className="inline-block h-1.5 w-1.5 rounded-full bg-amber-500" />
-              <span className="font-semibold tabular-nums">{statusCounts.rescheduled}</span>
-              <span className="opacity-80">Rescheduled</span>
+            <span className="text-slate-300">•</span>
+            <span className="whitespace-nowrap">
+              <span className="font-semibold tabular-nums text-slate-700">
+                {statusCounts.rescheduled}
+              </span>{" "}
+              Rescheduled
             </span>
-            <span className="inline-flex items-center gap-1 rounded-full border border-violet-200 px-2 py-0.5 text-violet-700">
-              <span className="inline-block h-1.5 w-1.5 rounded-full bg-violet-500" />
-              <span className="font-semibold tabular-nums">{statusCounts.noShow}</span>
-              <span className="opacity-80">No Show</span>
+            <span className="text-slate-300">•</span>
+            <span className="whitespace-nowrap">
+              <span className="font-semibold tabular-nums text-slate-700">
+                {statusCounts.noShow}
+              </span>{" "}
+              No Show
             </span>
-            <span className="inline-flex items-center gap-1 rounded-full border border-rose-200 px-2 py-0.5 text-rose-700">
-              <span className="inline-block h-1.5 w-1.5 rounded-full bg-rose-500" />
-              <span className="font-semibold tabular-nums">{statusCounts.canceled}</span>
-              <span className="opacity-80">Canceled</span>
+            <span className="text-slate-300">•</span>
+            <span className="whitespace-nowrap">
+              <span className="font-semibold tabular-nums text-slate-700">
+                {statusCounts.canceled}
+              </span>{" "}
+              Canceled
             </span>
             {statusCounts.other ? (
-              <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 px-2 py-0.5 text-slate-600">
-                <span className="inline-block h-1.5 w-1.5 rounded-full bg-slate-400" />
-                <span className="font-semibold tabular-nums">{statusCounts.other}</span>
-                <span className="opacity-80">Other</span>
-              </span>
+              <>
+                <span className="text-slate-300">•</span>
+                <span className="whitespace-nowrap">
+                  <span className="font-semibold tabular-nums text-slate-700">
+                    {statusCounts.other}
+                  </span>{" "}
+                  Other
+                </span>
+              </>
             ) : null}
           </div>
         </div>
