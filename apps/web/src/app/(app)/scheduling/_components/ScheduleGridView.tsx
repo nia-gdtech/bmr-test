@@ -886,7 +886,7 @@ function SlotDetailModal({
             {/* Add counseling button for trial reservations */}
             {slot.recordType === "trial" && slot.customerId ? (
               <Link
-                href={`/customers/${slot.customerId}/counseling`}
+                href={`/customers/${slot.customerId}/edit`}
                 className="w-full rounded bg-emerald-600 px-4 py-2 text-center text-sm font-medium text-white hover:bg-emerald-700"
               >
                 Fill Counseling Sheet
@@ -1476,10 +1476,34 @@ export function ScheduleGridView({
         });
       }
 
-      // Only include an Unassigned lane if there are trainers (for quick adds)
-      // When no trainers exist, don't show empty Unassigned rows
-      const hasTrainersInBranch = rows.length > 0;
-      if (hasTrainersInBranch && (!activeBranchLabel || activeBranchLabel === fallbackBranchCode)) {
+      const branchesWithRows = new Set(rows.map((r) => r.branchId).filter(Boolean));
+
+      // Ensure active branches without trainers still show an Unassigned row.
+      for (const branch of branches) {
+        const branchCode = displayBranchCode(branch.code ?? branch.name);
+        if (activeBranchLabel && activeBranchLabel !== branchCode) continue;
+        if (!branchesWithRows.has(branch.id)) {
+          rows.push({
+            trainerName: "Unassigned",
+            trainerId: null,
+            branchId: branch.id,
+            branch: branchCode,
+            date: day.date,
+            slots: new Map<number, ProcessedSlot>(),
+          });
+        }
+      }
+
+      // Keep a single Unassigned lane for the fallback branch when trainers exist.
+      const hasTrainers = rows.some((r) => Boolean(r.trainerId));
+      const hasFallbackUnassigned = rows.some(
+        (r) => r.trainerId === null && r.branchId === fallbackBranchId,
+      );
+      if (
+        hasTrainers &&
+        (!activeBranchLabel || activeBranchLabel === fallbackBranchCode) &&
+        !hasFallbackUnassigned
+      ) {
         rows.unshift({
           trainerName: "Unassigned",
           trainerId: null,

@@ -25,18 +25,16 @@ function parseIsoDateOnly(value: string | undefined): Date | null {
   const d = Number(match[3]);
   if (!Number.isFinite(y) || !Number.isFinite(m) || !Number.isFinite(d))
     return null;
-  const date = new Date(y, m - 1, d);
-  date.setHours(0, 0, 0, 0);
-  return date;
+  // Use UTC noon to avoid timezone issues when converting back with toIsoDate
+  return new Date(Date.UTC(y, m - 1, d, 12, 0, 0, 0));
 }
 
 function startOfWeekMonday(d: Date): Date {
-  const date = new Date(d);
-  const day = date.getDay(); // 0=Sun
+  // Use UTC to avoid timezone issues
+  const day = d.getUTCDay(); // 0=Sun
   const diff = (day === 0 ? -6 : 1) - day; // Monday-based
-  date.setDate(date.getDate() + diff);
-  date.setHours(0, 0, 0, 0);
-  return date;
+  const ms = d.getTime() + diff * 24 * 60 * 60 * 1000;
+  return new Date(ms);
 }
 
 function startOfMonth(d: Date): Date {
@@ -52,10 +50,9 @@ function endOfMonth(d: Date): Date {
 }
 
 function addDays(d: Date, days: number): Date {
-  const next = new Date(d);
-  next.setDate(next.getDate() + days);
-  next.setHours(0, 0, 0, 0);
-  return next;
+  // Use UTC arithmetic to avoid timezone issues
+  const ms = d.getTime() + days * 24 * 60 * 60 * 1000;
+  return new Date(ms);
 }
 
 function formatTimeHHMM(d: Date): string {
@@ -63,7 +60,7 @@ function formatTimeHHMM(d: Date): string {
 }
 
 function formatDayLabel(d: Date): string {
-  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 }
 
 function getBranchLabel(branch?: { code: string | null; name: string } | null): string {
@@ -95,22 +92,21 @@ export default async function SchedulingPage({
   const sp = searchParams ? await searchParams : {};
   const dateParam = typeof sp.date === "string" ? sp.date.trim() : "";
   const createRequested = sp.create === "1";
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  // Use UTC noon for today to avoid timezone issues
+  const now = new Date();
+  const today = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate(), 12, 0, 0, 0));
   const selectedDate = parseIsoDateOnly(dateParam) ?? today;
 
   const weekStart = startOfWeekMonday(selectedDate);
   const weekEnd = addDays(weekStart, 6);
-  const monthStart = startOfMonth(selectedDate);
-  const monthEnd = endOfMonth(selectedDate);
-  const rangeStart = weekStart < monthStart ? monthStart : weekStart;
-  const rangeEnd = weekEnd > monthEnd ? monthEnd : weekEnd;
+  const rangeStart = weekStart;
+  const rangeEnd = weekEnd;
 
   const rangeStartIso = toIsoDate(rangeStart);
   const rangeDisplayShort = `${formatDayLabel(rangeStart)} - ${formatDayLabel(rangeEnd)}`;
 
-  const dateStart = new Date(rangeStart);
-  dateStart.setHours(0, 0, 0, 0);
+  // Use the rangeStart directly (already UTC noon)
+  const dateStart = rangeStart;
   const dateEndExclusive = addDays(rangeEnd, 1);
 
   const branchIdParam =
@@ -124,15 +120,6 @@ export default async function SchedulingPage({
       status: "active",
       ...(scopedBranchId ? { id: scopedBranchId } : {}),
     },
-    orderBy: [{ code: "asc" }, { name: "asc" }],
-    select: { id: true, name: true, code: true, color: true },
-    take: 500,
-  });
-
-  // Also fetch ALL branches (including inactive) to build complete idsByCode mapping.
-  // This is needed because some members may be linked to legacy/inactive branch records.
-  const allBranches = await prisma.branch.findMany({
-    where: scopedBranchId ? { id: scopedBranchId } : {},
     orderBy: [{ code: "asc" }, { name: "asc" }],
     select: { id: true, name: true, code: true, color: true },
     take: 500,
@@ -267,6 +254,16 @@ export default async function SchedulingPage({
     dayByIso.set(iso, day);
   }
 
+  const todayIso = toIsoDate(today);
+
+  function normalizeStatus(status: string | null | undefined, slotDate: string): string | null {
+    const raw = String(status ?? "").trim();
+    if (!raw) return null;
+    const norm = raw.toLowerCase();
+    if (norm.includes("done") && slotDate > todayIso) return "scheduled";
+    return raw;
+  }
+
   for (const tr of trialReservations) {
     if (!tr.trialAt) continue;
 
@@ -306,7 +303,7 @@ export default async function SchedulingPage({
       startTime,
       endTime,
       slotType: `${tr.whyBooking ? `${tr.whyBooking} · ` : ""}${tr.trialType === "paid" ? "Trial Paid" : "Trial Free"}`,
-      slotStatus: tr.status,
+      slotStatus: normalizeStatus(tr.status, slotDate),
       trainerName: tr.trainer?.name ?? null,
       notes: tr.notes ?? null,
       participants,
@@ -348,7 +345,7 @@ export default async function SchedulingPage({
       startTime: formatTimeHHMM(mr.startTime),
       endTime: mr.endTime ? formatTimeHHMM(mr.endTime) : null,
       slotType: "Member",
-      slotStatus: mr.status,
+      slotStatus: normalizeStatus(mr.status, slotDate),
       trainerName: mr.trainer?.name ?? null,
       notes: mr.notes ?? null,
       participants,
@@ -398,7 +395,7 @@ export default async function SchedulingPage({
       startTime: formatTimeHHMM(cs.startTime),
       endTime: formatTimeHHMM(cs.endTime),
       slotType: cs.title,
-      slotStatus: cs.status,
+      slotStatus: normalizeStatus(cs.status, slotDate),
       trainerName: cs.trainer?.name ?? null,
       notes: cs.notes ?? null,
       participants,
@@ -439,18 +436,8 @@ export default async function SchedulingPage({
     return counts;
   })();
 
-  const prevAnchor = addDays(rangeStart, -1);
-  const nextAnchor = addDays(rangeEnd, 1);
-
-  const prevWeekStart = startOfWeekMonday(prevAnchor);
-  const prevMonthStart = startOfMonth(prevAnchor);
-  const prevRangeStart =
-    prevWeekStart < prevMonthStart ? prevMonthStart : prevWeekStart;
-
-  const nextWeekStart = startOfWeekMonday(nextAnchor);
-  const nextMonthStart = startOfMonth(nextAnchor);
-  const nextRangeStart =
-    nextWeekStart < nextMonthStart ? nextMonthStart : nextWeekStart;
+  const prevRangeStart = addDays(rangeStart, -7);
+  const nextRangeStart = addDays(rangeStart, 7);
 
   const baseParams = `${effectiveBranchIdForUi ? `&branchId=${encodeURIComponent(effectiveBranchIdForUi)}` : ""}${effectiveTrainerId ? `&trainerId=${encodeURIComponent(effectiveTrainerId)}` : ""}`;
   const prevHref = `/scheduling?date=${encodeURIComponent(toIsoDate(prevRangeStart))}${baseParams}`;
@@ -566,7 +553,7 @@ export default async function SchedulingPage({
         <ScheduleGridView
           locale={locale}
           days={days}
-          branches={allBranches}
+          branches={branches}
           trainers={trainers}
           members={members}
           lockedBranchId={scopedBranchId}

@@ -60,6 +60,21 @@ function parseDateOnly(value: string): Date {
   return new Date(Date.UTC(y, (m ?? 1) - 1, d ?? 1, 12, 0, 0, 0));
 }
 
+function isUtcDateInFuture(value: Date): boolean {
+  const today = new Date();
+  const todayKey = Date.UTC(
+    today.getUTCFullYear(),
+    today.getUTCMonth(),
+    today.getUTCDate(),
+  );
+  const valueKey = Date.UTC(
+    value.getUTCFullYear(),
+    value.getUTCMonth(),
+    value.getUTCDate(),
+  );
+  return valueKey > todayKey;
+}
+
 function parseTimeOnly(value: string): Date {
   // Expect HH:MM (local time)
   const [hh, mm] = value.split(":").map((part) => Number(part));
@@ -158,6 +173,10 @@ export async function updateTrialFromGridAction(
   );
   if (!trialAt) throw new Error("missing_trial_time");
 
+  if (status === "done" && isUtcDateInFuture(trialAt)) {
+    throw new Error("cannot_mark_done_in_future");
+  }
+
   await prisma.trialReservation.update({
     where: { id: trialId },
     data: {
@@ -250,7 +269,6 @@ export async function updateMemberFromGridAction(
   if (!startTimeStr) throw new Error("missing_start_time");
 
   const date = parseDateOnly(dateStr);
-  date.setHours(0, 0, 0, 0);
   const startTime = parseTimeOnly(startTimeStr);
 
   let endTime = addMinutesToTimeOnly(startTime, 60);
@@ -340,6 +358,10 @@ export async function createTrialFromGridAction(formData: FormData): Promise<{ e
       formData.get("trialDate"),
       formData.get("trialTime"),
     ) ?? parseOptionalDateTime(formData.get("date"), formData.get("startTime"));
+
+  if (trialAt && status === "done" && isUtcDateInFuture(trialAt)) {
+    return { error: "Cannot mark future trial as done" };
+  }
 
   // Trial can only be booked once per person (check by whatsapp)
   if (whatsapp) {
@@ -452,7 +474,6 @@ export async function createMemberFromGridAction(formData: FormData): Promise<{ 
   if (!startTimeStr) return { error: "Start time is required" };
 
   const date = parseDateOnly(dateStr);
-  date.setHours(0, 0, 0, 0);
 
   const startTime = parseTimeOnly(startTimeStr);
   let endTime = addMinutesToTimeOnly(startTime, 60);
@@ -505,13 +526,19 @@ export async function updateTrialStatusFromGridAction(
   if (!trialId) throw new Error("missing_trial");
   if (!allowed.has(status)) throw new Error("invalid_status");
 
-  if (scopedBranchId) {
-    const tr = await prisma.trialReservation.findUnique({
-      where: { id: trialId },
-      select: { branchId: true },
-    });
-    if (tr?.branchId && tr.branchId !== scopedBranchId)
-      throw new Error("branch_forbidden");
+  const tr = await prisma.trialReservation.findUnique({
+    where: { id: trialId },
+    select: { branchId: true, trialAt: true },
+  });
+
+  if (!tr) throw new Error("trial_not_found");
+
+  if (scopedBranchId && tr.branchId && tr.branchId !== scopedBranchId) {
+    throw new Error("branch_forbidden");
+  }
+
+  if (status === "done" && tr.trialAt && isUtcDateInFuture(tr.trialAt)) {
+    throw new Error("cannot_mark_done_in_future");
   }
 
   await prisma.trialReservation.update({
@@ -538,13 +565,17 @@ export async function updateMemberStatusFromGridAction(
 
   const mr = await prisma.memberReservation.findUnique({
     where: { id: reservationId },
-    select: { branchId: true, customerId: true, status: true },
+    select: { branchId: true, customerId: true, status: true, date: true },
   });
 
   if (!mr) throw new Error("reservation_not_found");
 
   if (scopedBranchId && mr.branchId !== scopedBranchId) {
     throw new Error("branch_forbidden");
+  }
+
+  if (status === "done" && mr.date && isUtcDateInFuture(mr.date)) {
+    throw new Error("cannot_mark_done_in_future");
   }
 
   // Only deduct session if transitioning TO "done" from a non-done status
