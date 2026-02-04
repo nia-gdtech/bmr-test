@@ -7,19 +7,94 @@ import {
   updateSessionBookingNotesAction,
 } from "@/app/(app)/employees/actions";
 import { DeleteEmployeeButton } from "./_components/DeleteEmployeeButton";
+import { AssessmentModalButton } from "./_components/AssessmentModal";
+import { AutoRefreshQueryForm } from "@/components/AutoRefreshQueryForm";
 
 function fmtTime(d: Date | null | undefined): string {
   if (!d) return "—";
   return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 }
 
+function parseYearMonth(
+  value: string | undefined,
+): { year: number; monthIndex: number } | null {
+  if (!value) return null;
+  const m = /^([0-9]{4})-([0-9]{2})$/.exec(value);
+  if (!m) return null;
+  const year = Number(m[1]);
+  const month = Number(m[2]);
+  if (!Number.isFinite(year) || !Number.isFinite(month)) return null;
+  if (year < 2000 || year > 3000) return null;
+  if (month < 1 || month > 12) return null;
+  return { year, monthIndex: month - 1 };
+}
+
 export default async function EmployeeDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const locale = await getLocale();
   const { id } = await params;
+  const sp = searchParams ? await searchParams : {};
+
+  // Parse month filter
+  const conductMonthParam =
+    typeof sp.conductMonth === "string" ? sp.conductMonth : undefined;
+
+  const selectedMonth = (() => {
+    const parsed = parseYearMonth(conductMonthParam);
+    if (parsed) return new Date(parsed.year, parsed.monthIndex, 1);
+    // Default to current month
+    const today = new Date();
+    return new Date(today.getFullYear(), today.getMonth(), 1);
+  })();
+
+  const conductMonthValue = `${selectedMonth.getFullYear()}-${String(
+    selectedMonth.getMonth() + 1,
+  ).padStart(2, "0")}`;
+
+  // Conduct history date range (selected month)
+  const conductStartDate = new Date(
+    selectedMonth.getFullYear(),
+    selectedMonth.getMonth(),
+    1,
+  );
+  conductStartDate.setHours(0, 0, 0, 0);
+  const conductEndDate = new Date(
+    selectedMonth.getFullYear(),
+    selectedMonth.getMonth() + 1,
+    0,
+  );
+  conductEndDate.setHours(23, 59, 59, 999);
+
+  const monthLabel = new Intl.DateTimeFormat(locale, {
+    month: "long",
+    year: "numeric",
+  }).format(selectedMonth);
+
+  // Calculate prev/next month values for navigation
+  const prevMonth = new Date(
+    selectedMonth.getFullYear(),
+    selectedMonth.getMonth() - 1,
+    1,
+  );
+  const nextMonth = new Date(
+    selectedMonth.getFullYear(),
+    selectedMonth.getMonth() + 1,
+    1,
+  );
+  const prevMonthValue = `${prevMonth.getFullYear()}-${String(
+    prevMonth.getMonth() + 1,
+  ).padStart(2, "0")}`;
+  const nextMonthValue = `${nextMonth.getFullYear()}-${String(
+    nextMonth.getMonth() + 1,
+  ).padStart(2, "0")}`;
+  const isCurrentMonth =
+    selectedMonth.getFullYear() === new Date().getFullYear() &&
+    selectedMonth.getMonth() === new Date().getMonth();
 
   const employee = await prisma.employee.findUnique({
     where: { id },
@@ -45,20 +120,13 @@ export default async function EmployeeDetailPage({
   // Compute conduct summary for trainers
   const isTrainer = employee.roleLabel === "Trainer";
 
-  // Current fiscal year range (Oct - Sep)
-  const now = new Date();
-  const fyEndYear =
-    now.getMonth() + 1 >= 10 ? now.getFullYear() + 1 : now.getFullYear();
-  const fyStartDate = new Date(fyEndYear - 1, 9, 1); // Oct 1
-  const fyEndDate = new Date(fyEndYear, 8, 30, 23, 59, 59, 999); // Sep 30
-
-  // Get class sessions conducted by this trainer
+  // Get class sessions conducted by this trainer (selected month)
   const classSessions = isTrainer
     ? await prisma.classSession.findMany({
         where: {
           trainerId: id,
           status: { in: ["done", "confirmed"] },
-          date: { gte: fyStartDate, lte: fyEndDate },
+          date: { gte: conductStartDate, lte: conductEndDate },
         },
         select: {
           date: true,
@@ -68,19 +136,56 @@ export default async function EmployeeDetailPage({
       })
     : [];
 
-  // Get trial reservations conducted by this trainer
+  // Get trial reservations conducted by this trainer (selected month)
   const trialReservations = isTrainer
     ? await prisma.trialReservation.findMany({
         where: {
           trainerId: id,
           status: "done",
-          trialAt: { gte: fyStartDate, lte: fyEndDate },
+          trialAt: { gte: conductStartDate, lte: conductEndDate },
         },
         select: { trialAt: true },
       })
     : [];
 
-  // Calculate conduct hours
+  // Get member reservations (paid sessions) conducted by this trainer (selected month)
+  const memberReservations = isTrainer
+    ? await prisma.memberReservation.findMany({
+        where: {
+          trainerId: id,
+          status: "done",
+          date: { gte: conductStartDate, lte: conductEndDate },
+        },
+        select: {
+          id: true,
+          date: true,
+          startTime: true,
+          endTime: true,
+          customer: {
+            select: {
+              id: true,
+              fullName: true,
+              passes: {
+                where: { status: "active" },
+                orderBy: { createdAt: "desc" },
+                take: 1,
+                select: {
+                  sale: {
+                    select: {
+                      package: { select: { name: true } },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        orderBy: [{ date: "desc" }, { startTime: "desc" }],
+        take: 500,
+      })
+    : [];
+
+  // Calculate conduct hours from ClassSession + MemberReservation
   let conductMinutes = 0;
   for (const session of classSessions) {
     if (session.startTime && session.endTime) {
@@ -93,6 +198,18 @@ export default async function EmployeeDetailPage({
       conductMinutes += 60; // Default 60 min
     }
   }
+  for (const session of memberReservations) {
+    if (session.startTime && session.endTime) {
+      const startMinutes =
+        session.startTime.getHours() * 60 + session.startTime.getMinutes();
+      const endMinutes =
+        session.endTime.getHours() * 60 + session.endTime.getMinutes();
+      conductMinutes += Math.max(0, endMinutes - startMinutes);
+    } else {
+      conductMinutes += 60; // Default 60 min
+    }
+  }
+  const totalSessionsCount = classSessions.length + memberReservations.length;
   const conductHours = conductMinutes / 60;
   const trialsDone = trialReservations.length;
 
@@ -104,14 +221,14 @@ export default async function EmployeeDetailPage({
         where: {
           trainerId: id,
           status: { in: ["done", "confirmed"] },
-          date: { gte: fyStartDate, lte: fyEndDate },
+          date: { gte: conductStartDate, lte: conductEndDate },
         },
         orderBy: [
           { date: "desc" },
           { startTime: "desc" },
           { createdAt: "desc" },
         ],
-        take: 100,
+        take: 500,
         include: {
           bookings: {
             select: {
@@ -125,7 +242,10 @@ export default async function EmployeeDetailPage({
       })
     : [];
 
-  const conductRows = conductSessions.flatMap((s) =>
+  // Get member reservations for conduct history is now the same as above (memberReservations)
+
+  // Build conduct history from ClassSession bookings + MemberReservation
+  const conductRowsFromClass = conductSessions.flatMap((s) =>
     s.bookings.map((b) => ({
       bookingId: b.id,
       date: s.date,
@@ -135,7 +255,38 @@ export default async function EmployeeDetailPage({
       customerName: b.customer.fullName,
       attendanceStatus: b.status,
       notes: b.notes ?? "",
+      source: "class" as const,
+      packageName: null as string | null,
     })),
+  );
+
+  const conductRowsFromMember = memberReservations
+    .filter((r) => r.customer)
+    .map((r) => {
+      const activePass = r.customer?.passes?.[0];
+      const packageName = activePass?.sale?.package?.name ?? null;
+      return {
+        bookingId: r.id,
+        date: r.date,
+        startTime: r.startTime,
+        endTime: r.endTime,
+        customerId: r.customer!.id,
+        customerName: r.customer!.fullName,
+        attendanceStatus: "done" as const,
+        notes: "",
+        source: "member" as const,
+        packageName,
+      };
+    });
+
+  const conductRows = [...conductRowsFromClass, ...conductRowsFromMember].sort(
+    (a, b) => {
+      const dateCompare = new Date(b.date).getTime() - new Date(a.date).getTime();
+      if (dateCompare !== 0) return dateCompare;
+      const aTime = a.startTime?.getTime() ?? 0;
+      const bTime = b.startTime?.getTime() ?? 0;
+      return bTime - aTime;
+    },
   );
 
   return (
@@ -264,85 +415,122 @@ export default async function EmployeeDetailPage({
           </div>
         </div>
 
-        {/* Conduct Summary for Trainers */}
+        {/* Conduct Summary & History for Trainers (unified card) */}
         {isTrainer ? (
-          <div className="soft-panel md:col-span-2">
-            <div className="text-sm font-medium">Conduct Summary</div>
-            <div className="mt-1 text-xs text-slate-600">
-              Current fiscal year (Oct {fyEndYear - 1} – Sep {fyEndYear})
-            </div>
-
-            <div className="mt-4 grid gap-4 sm:grid-cols-3">
-              <div className="rounded-lg bg-white/60 p-4">
-                <div className="text-xs font-medium tracking-wide text-slate-500 uppercase">
-                  Sessions Conducted
-                </div>
-                <div className="mt-1 text-2xl font-bold text-slate-900">
-                  {classSessions.length}
+          <div className="soft-panel md:col-span-2" id="conduct-history">
+            {/* Header with month navigation */}
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <div className="text-sm font-medium">Trainer Conduct</div>
+                <div className="mt-1 text-xs text-slate-600">
+                  Session history and summary for {monthLabel}
                 </div>
               </div>
 
-              <div className="rounded-lg bg-white/60 p-4">
+              <div className="flex items-center gap-2">
+                <Link
+                  href={`/employees/${id}?conductMonth=${prevMonthValue}`}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 bg-white/80 text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors"
+                  title="Previous month"
+                >
+                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+                  </svg>
+                </Link>
+
+                <AutoRefreshQueryForm
+                  action={`/employees/${id}`}
+                  className="flex items-center"
+                >
+                  <input
+                    name="conductMonth"
+                    type="month"
+                    defaultValue={conductMonthValue}
+                    className="soft-input text-sm"
+                  />
+                </AutoRefreshQueryForm>
+
+                {isCurrentMonth ? (
+                  <span
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 bg-white/80 text-slate-300 cursor-not-allowed"
+                    title="Already at current month"
+                  >
+                    <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+                    </svg>
+                  </span>
+                ) : (
+                  <Link
+                    href={`/employees/${id}?conductMonth=${nextMonthValue}`}
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 bg-white/80 text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors"
+                    title="Next month"
+                  >
+                    <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+                    </svg>
+                  </Link>
+                )}
+              </div>
+            </div>
+
+            {/* Summary stats */}
+            <div className="mt-4 grid gap-3 sm:grid-cols-3">
+              <div className="rounded-lg bg-white/60 p-3 text-center">
                 <div className="text-xs font-medium tracking-wide text-slate-500 uppercase">
-                  Total Hours
+                  Sessions
                 </div>
-                <div className="mt-1 text-2xl font-bold text-slate-900">
+                <div className="mt-1 text-xl font-bold text-slate-900">
+                  {totalSessionsCount}
+                </div>
+              </div>
+
+              <div className="rounded-lg bg-white/60 p-3 text-center">
+                <div className="text-xs font-medium tracking-wide text-slate-500 uppercase">
+                  Hours
+                </div>
+                <div className="mt-1 text-xl font-bold text-slate-900">
                   {conductHours.toFixed(1)}
                 </div>
               </div>
 
-              <div className="rounded-lg bg-white/60 p-4">
+              <div className="rounded-lg bg-white/60 p-3 text-center">
                 <div className="text-xs font-medium tracking-wide text-slate-500 uppercase">
-                  Trials Done
+                  Trials
                 </div>
-                <div className="mt-1 text-2xl font-bold text-slate-900">
+                <div className="mt-1 text-xl font-bold text-slate-900">
                   {trialsDone}
                 </div>
               </div>
             </div>
-          </div>
-        ) : null}
 
-        {/* Conduct History for Trainers */}
-        {isTrainer ? (
-          <div className="soft-panel md:col-span-2" id="conduct-history">
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <div className="text-sm font-medium">Conduct History</div>
-                <div className="mt-1 text-xs text-slate-600">
-                  Latest conducted sessions with customers. Add notes per
-                  customer and link to assessment upload.
-                </div>
-              </div>
-            </div>
-
+            {/* History table */}
             {conductRows.length === 0 ? (
               <div className="mt-4 text-sm text-slate-600">
-                No conducted sessions found in this fiscal year.
+                No conducted sessions found in {monthLabel}.
               </div>
             ) : (
               <div className="soft-table-wrap mt-4">
                 <table className="w-full border-separate border-spacing-0 text-sm">
                   <thead>
-                    <tr className="soft-thead text-left text-xs font-semibold tracking-wide uppercase">
+                    <tr className="soft-thead text-center text-xs font-semibold tracking-wide uppercase">
                       <th className="soft-th">Date</th>
                       <th className="soft-th">Time</th>
                       <th className="soft-th">Customer</th>
-                      <th className="soft-th">Status</th>
+                      <th className="soft-th">Package</th>
                       <th className="soft-th">Notes</th>
-                      <th className="soft-th text-right">Actions</th>
+                      <th className="soft-th">Assessment</th>
                     </tr>
                   </thead>
                   <tbody>
                     {conductRows.map((r) => (
-                      <tr key={r.bookingId} className="bg-white/60">
-                        <td className="soft-td text-slate-900">
+                      <tr key={`${r.source}-${r.bookingId}`} className="bg-white/60">
+                        <td className="soft-td text-center text-slate-900">
                           {new Date(r.date).toLocaleDateString()}
                         </td>
-                        <td className="soft-td text-slate-700">
+                        <td className="soft-td text-center text-slate-700">
                           {fmtTime(r.startTime)}–{fmtTime(r.endTime)}
                         </td>
-                        <td className="soft-td font-medium text-slate-900">
+                        <td className="soft-td text-center font-medium text-slate-900">
                           <Link
                             href={`/customers/${r.customerId}`}
                             className="soft-link"
@@ -350,41 +538,51 @@ export default async function EmployeeDetailPage({
                             {r.customerName}
                           </Link>
                         </td>
-                        <td className="soft-td text-slate-700">
-                          {r.attendanceStatus}
+                        <td className="soft-td text-center text-slate-700">
+                          {r.source === "member" && r.packageName ? (
+                            <span className="inline-flex items-center rounded bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-700">
+                              {r.packageName}
+                            </span>
+                          ) : r.source === "member" ? (
+                            <span className="text-xs text-slate-400">Member</span>
+                          ) : (
+                            <span className="inline-flex items-center rounded bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">
+                              Class
+                            </span>
+                          )}
                         </td>
-                        <td className="soft-td">
-                          <form
-                            action={updateSessionBookingNotesAction.bind(
-                              null,
-                              r.bookingId,
-                              id,
-                            )}
-                            className="flex items-center gap-2"
-                          >
-                            <input
-                              name="notes"
-                              defaultValue={r.notes}
-                              className="soft-input w-full"
-                              placeholder="Add note..."
-                            />
-                            <button
-                              type="submit"
-                              className="soft-button text-xs"
+                        <td className="soft-td text-center">
+                          {r.source === "class" ? (
+                            <form
+                              action={updateSessionBookingNotesAction.bind(
+                                null,
+                                r.bookingId,
+                                id,
+                              )}
+                              className="flex items-center justify-center gap-2"
                             >
-                              Save
-                            </button>
-                          </form>
+                              <input
+                                name="notes"
+                                defaultValue={r.notes}
+                                className="soft-input w-full max-w-[150px]"
+                                placeholder="Add note..."
+                              />
+                              <button
+                                type="submit"
+                                className="soft-button text-xs"
+                              >
+                                Save
+                              </button>
+                            </form>
+                          ) : (
+                            <span className="text-xs text-slate-400">—</span>
+                          )}
                         </td>
-                        <td className="soft-td text-right">
-                          <div className="flex items-center justify-end gap-2">
-                            <Link
-                              href={`/customers/${r.customerId}#assessment-images`}
-                              className="soft-button text-xs"
-                            >
-                              Open customer assessments
-                            </Link>
-                          </div>
+                        <td className="soft-td text-center">
+                          <AssessmentModalButton
+                            customerId={r.customerId}
+                            customerName={r.customerName}
+                          />
                         </td>
                       </tr>
                     ))}

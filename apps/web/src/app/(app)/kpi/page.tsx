@@ -121,8 +121,10 @@ export default async function KpiPage({
   const role = await getRole();
   const branchId = await getBranchId();
   const scopedBranchId =
-    (role === "cs" || role === "trainer") && branchId ? branchId : null;
+    role === "cs" && branchId ? branchId : null;
   const isTrainerView = role === "trainer";
+  const canSeeTrainerConduct =
+    role === "trainer" || role === "admin" || role === "management" || role === "cs";
   const sp = searchParams ? await searchParams : {};
   const fyParam = typeof sp.fy === "string" ? sp.fy : undefined;
   const legacyYearParam = typeof sp.year === "string" ? sp.year : undefined;
@@ -131,16 +133,15 @@ export default async function KpiPage({
 
   const trainerModeParam =
     typeof sp.trainerMode === "string" ? sp.trainerMode : undefined;
-  const trainerViewParam =
-    typeof sp.trainerView === "string" ? sp.trainerView : undefined;
+
+  const trainerMonthParam =
+    typeof sp.trainerMonth === "string" ? sp.trainerMonth : undefined;
 
   const editYearTarget =
     typeof sp.editYearTarget === "string" ? sp.editYearTarget === "1" : false;
 
   const trainerMode: "branch" | "salary" =
     trainerModeParam === "salary" ? "salary" : "branch";
-  const trainerView: "monthly" | "weekly" =
-    trainerViewParam === "weekly" ? "weekly" : "monthly";
   const periodMode: "monthly" | "yearly" = isTrainerView ? "monthly" : "yearly";
 
   const buildKpiHref = (
@@ -271,63 +272,63 @@ export default async function KpiPage({
     return start;
   };
 
-  const payrollRangeFor = (d: Date): { start: Date; end: Date } => {
-    const day = d.getDate();
-    if (day >= 16) {
-      const start = new Date(d.getFullYear(), d.getMonth(), 16);
-      start.setHours(0, 0, 0, 0);
-      const end = new Date(d.getFullYear(), d.getMonth() + 1, 15);
-      end.setHours(23, 59, 59, 999);
-      return { start, end };
-    }
-    const start = new Date(d.getFullYear(), d.getMonth() - 1, 16);
+  const parseYearMonth = (
+    value: string | undefined,
+  ): { year: number; monthIndex: number } | null => {
+    if (!value) return null;
+    const m = /^([0-9]{4})-([0-9]{2})$/.exec(value);
+    if (!m) return null;
+    const year = Number(m[1]);
+    const month = Number(m[2]);
+    if (!Number.isFinite(year) || !Number.isFinite(month)) return null;
+    if (year < 2000 || year > 3000) return null;
+    if (month < 1 || month > 12) return null;
+    return { year, monthIndex: month - 1 };
+  };
+
+  const selectedTrainerMonth = (() => {
+    const parsed = parseYearMonth(trainerMonthParam);
+    if (parsed) return new Date(parsed.year, parsed.monthIndex, 1);
+    return new Date(today.getFullYear(), today.getMonth(), 1);
+  })();
+
+  const trainerMonthValue = `${selectedTrainerMonth.getFullYear()}-${String(
+    selectedTrainerMonth.getMonth() + 1,
+  ).padStart(2, "0")}`;
+
+  const payrollRangeForMonth = (
+    monthDate: Date,
+  ): { start: Date; end: Date; label: string } => {
+    const y = monthDate.getFullYear();
+    const mi = monthDate.getMonth();
+    const start = new Date(y, mi - 1, 16);
     start.setHours(0, 0, 0, 0);
-    const end = new Date(d.getFullYear(), d.getMonth(), 15);
+    const end = new Date(y, mi, 15);
     end.setHours(23, 59, 59, 999);
-    return { start, end };
-  };
-
-  const weekStartMonday = (d: Date): Date => {
-    const out = new Date(d);
-    out.setHours(0, 0, 0, 0);
-    const day = out.getDay(); // 0=Sun
-    const diff = (day + 6) % 7; // Mon=0
-    out.setDate(out.getDate() - diff);
-    return out;
-  };
-
-  const weekEndSunday = (d: Date): Date => {
-    const start = weekStartMonday(d);
-    const end = new Date(start);
-    end.setDate(end.getDate() + 6);
-    end.setHours(23, 59, 59, 999);
-    return end;
+    const df = new Intl.DateTimeFormat(locale, {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    });
+    return {
+      start,
+      end,
+      label: `${df.format(start)} – ${df.format(end)} (Salary 16–15)`,
+    };
   };
 
   const trainerWindow = (() => {
     if (trainerMode === "salary") {
-      const { start, end } = payrollRangeFor(today);
+      const { start, end, label } = payrollRangeForMonth(selectedTrainerMonth);
       return {
         start: clampToFy(start),
         end: clampToFy(end),
-        label: `${start.toLocaleDateString(locale)} – ${end.toLocaleDateString(locale)} (Payroll 16–15)`,
+        label,
       };
     }
 
-    if (trainerView === "weekly") {
-      const end = weekEndSunday(today);
-      const start = new Date(weekStartMonday(today));
-      start.setDate(start.getDate() - 21); // last 4 weeks incl current
-      start.setHours(0, 0, 0, 0);
-      return {
-        start: clampToFy(start),
-        end: clampToFy(end),
-        label: `${start.toLocaleDateString(locale)} – ${end.toLocaleDateString(locale)} (Last 4 weeks)`,
-      };
-    }
-
-    const start = startOfMonth(today);
-    const end = endOfMonth(today);
+    const start = startOfMonth(selectedTrainerMonth);
+    const end = endOfMonth(selectedTrainerMonth);
     const monthFmt = new Intl.DateTimeFormat(locale, {
       month: "long",
       year: "numeric",
@@ -335,7 +336,7 @@ export default async function KpiPage({
     return {
       start: clampToFy(start),
       end: clampToFy(end),
-      label: `${monthFmt.format(today)} (Calendar month)`,
+      label: `${monthFmt.format(selectedTrainerMonth)} (Calendar month)`,
     };
   })();
 
@@ -431,57 +432,101 @@ export default async function KpiPage({
   });
 
   // 5b. ClassSession per trainer (for per-trainer KPI)
-  const trainerSessions = await prisma.classSession.findMany({
-    where: {
-      ...branchFilter,
-      date: { gte: trainerWindow.start, lte: trainerWindow.end },
-      status: { in: ["done"] },
-      trainerId: { not: null },
-    },
-    select: {
-      id: true,
-      trainerId: true,
-      date: true,
-      startTime: true,
-      endTime: true,
-      kind: true,
-      groupName: true,
-      trainer: {
-        select: {
-          id: true,
-          name: true,
-          branchId: true,
-          branch: { select: { id: true, name: true, code: true, color: true, status: true } },
-        },
-      },
-      bookings: { select: { customerId: true, status: true } },
-    },
-  });
+  const branchFilterNullable = isAllBranches
+    ? { OR: [{ branchId: null }, { branchId: { in: branchIds } }] }
+    : { branchId: selectedBranchId ?? undefined };
 
-  // 5c. Trial reservations per trainer
-  const trialsPerTrainer = await prisma.trialReservation.findMany({
-    where: {
-      ...branchFilter,
-      status: "done",
-      trialAt: { gte: trainerWindow.start, lte: trainerWindow.end },
-      trainerId: { not: null },
-    },
-    select: {
-      trainerId: true,
-      trialAt: true,
-      trainer: {
-        select: {
-          id: true,
-          name: true,
-          branchId: true,
-          branch: { select: { id: true, name: true, code: true, color: true, status: true } },
+  const [trainerTrialReservations, trainerMemberReservations, trainerClassSessions] =
+    await Promise.all([
+      prisma.trialReservation.findMany({
+        where: {
+          ...branchFilterNullable,
+          trialAt: { gte: trainerWindow.start, lte: trainerWindow.end },
+          status: "done",
+          trainerId: { not: null },
         },
-      },
-    },
-  });
+        select: {
+          trainerId: true,
+          trialType: true,
+        },
+        take: 200_000,
+      }),
+      prisma.memberReservation.findMany({
+        where: {
+          branchId: branchFilter.branchId,
+          date: { gte: trainerWindow.start, lte: trainerWindow.end },
+          status: "done",
+          trainerId: { not: null },
+        },
+        select: {
+          trainerId: true,
+          startTime: true,
+          endTime: true,
+        },
+        take: 200_000,
+      }),
+      prisma.classSession.findMany({
+        where: {
+          ...branchFilter,
+          date: { gte: trainerWindow.start, lte: trainerWindow.end },
+          status: "done",
+          trainerId: { not: null },
+        },
+        select: {
+          trainerId: true,
+          startTime: true,
+          endTime: true,
+          kind: true,
+        },
+        take: 200_000,
+      }),
+    ]);
 
-  // Aggregate per-trainer stats
-  const attendedStatuses = new Set(["attended", "late"]);
+  const trainerIdSet = new Set<string>();
+  for (const r of trainerTrialReservations) {
+    if (r.trainerId) trainerIdSet.add(r.trainerId);
+  }
+  for (const r of trainerMemberReservations) {
+    if (r.trainerId) trainerIdSet.add(r.trainerId);
+  }
+  for (const r of trainerClassSessions) {
+    if (r.trainerId) trainerIdSet.add(r.trainerId);
+  }
+  const trainerIdsUnique = Array.from(trainerIdSet);
+
+  const trainerMeta =
+    trainerIdsUnique.length > 0
+      ? await prisma.employee.findMany({
+          where: { id: { in: trainerIdsUnique } },
+          select: {
+            id: true,
+            name: true,
+            branch: { select: { id: true, name: true, code: true, color: true, status: true } },
+          },
+          take: 10_000,
+        })
+      : [];
+
+  const trainerById = new Map(
+    trainerMeta.map((t) => [t.id, t] as const),
+  );
+
+  const trainerConductItemsCount =
+    trainerTrialReservations.length +
+    trainerMemberReservations.length +
+    trainerClassSessions.length;
+
+  const conductUnitsFromSession = (s: {
+    startTime: Date;
+    endTime: Date;
+  }): number => {
+    const startMins = s.startTime.getHours() * 60 + s.startTime.getMinutes();
+    const endMins = s.endTime.getHours() * 60 + s.endTime.getMinutes();
+    const mins = Math.max(0, endMins - startMins);
+    if (mins <= 0) return 1;
+    // 60 minutes = 1 session; allow halves like 0.5 for 30 minutes.
+    return mins / 60;
+  };
 
   const trainerStats = new Map<
     string,
@@ -492,300 +537,176 @@ export default async function KpiPage({
       branchCode: string | null;
       branchColor: string | null;
       branchStatus: "active" | "inactive" | null;
-      conductMinutes: number;
-      sessionsCount: number;
-      trialsDone: number;
-      freeTrialConducts: number;
-      paidTrialConducts: number;
-      paidConducts: number;
-      memberConducts: number;
-      groupConducts: number;
+      freeTrialUnits: number;
+      paidTrialUnits: number;
+      paidSessionUnits: number;
+      groupSessionUnits: number;
     }
   >();
 
-  const trainerWeekStats = new Map<
-    string,
-    {
-      trainerId: string;
-      name: string;
-      branchId: string | null;
-      branchName: string | null;
-      branchCode: string | null;
-      branchColor: string | null;
-      branchStatus: "active" | "inactive" | null;
-      weekStart: Date;
-      weekEnd: Date;
-      conductMinutes: number;
-      sessionsCount: number;
-      trialsDone: number;
-      freeTrialConducts: number;
-      paidTrialConducts: number;
-      paidConducts: number;
-      memberConducts: number;
-      groupConducts: number;
-    }
-  >();
-
-  const getTrainerWeekStat = (
-    trainerId: string,
-    name: string,
-    date: Date,
-    branch?: {
-      id?: string | null;
-      name?: string | null;
-      code?: string | null;
-      color?: string | null;
-      status?: "active" | "inactive" | null;
-    },
-  ) => {
-    const ws = weekStartMonday(date);
-    const weekKey = ws.toISOString().slice(0, 10);
-    const key = `${trainerId}|${weekKey}`;
-    if (!trainerWeekStats.has(key)) {
-      const we = new Date(ws);
-      we.setDate(we.getDate() + 6);
-      we.setHours(23, 59, 59, 999);
-      trainerWeekStats.set(key, {
-        trainerId,
-        name,
-        branchId: branch?.id ?? null,
-        branchName: branch?.name ?? null,
-        branchCode: branch?.code ?? null,
-        branchColor: branch?.color ?? null,
-        branchStatus: branch?.status ?? null,
-        weekStart: ws,
-        weekEnd: we,
-        conductMinutes: 0,
-        sessionsCount: 0,
-        trialsDone: 0,
-        freeTrialConducts: 0,
-        paidTrialConducts: 0,
-        paidConducts: 0,
-        memberConducts: 0,
-        groupConducts: 0,
-      });
-    }
-    return trainerWeekStats.get(key)!;
+  const ensureTrainerStats = (trainerId: string) => {
+    if (trainerStats.has(trainerId)) return trainerStats.get(trainerId)!;
+    const meta = trainerById.get(trainerId) ?? null;
+    const trainerBranch = meta?.branch ?? null;
+    const row = {
+      name: meta?.name ?? "Unknown",
+      branchId: trainerBranch?.id ?? null,
+      branchName: trainerBranch?.name ?? null,
+      branchCode: trainerBranch?.code ?? null,
+      branchColor: trainerBranch?.color ?? null,
+      branchStatus: trainerBranch?.status ?? null,
+      freeTrialUnits: 0,
+      paidTrialUnits: 0,
+      paidSessionUnits: 0,
+      groupSessionUnits: 0,
+    };
+    trainerStats.set(trainerId, row);
+    return row;
   };
 
-  const allCustomerIds: string[] = [];
-  for (const s of trainerSessions) {
-    for (const b of s.bookings) allCustomerIds.push(b.customerId);
-  }
-  const uniqueCustomerIds = Array.from(new Set(allCustomerIds));
-
-  const memberPasses =
-    uniqueCustomerIds.length > 0
-      ? await prisma.customerPass.findMany({
-          where: {
-            customerId: { in: uniqueCustomerIds },
-            status: { in: ["active", "expired"] },
-            startedAt: { lte: trainerWindow.end },
-            OR: [
-              { expiresAt: null },
-              { expiresAt: { gte: trainerWindow.start } },
-            ],
-            sale: branchFilter,
-          },
-          select: {
-            customerId: true,
-            startedAt: true,
-            expiresAt: true,
-            status: true,
-          },
-          take: 100_000,
-        })
-      : [];
-
-  const passesByCustomer = new Map<
-    string,
-    Array<{ startedAt: Date; expiresAt: Date | null; status: string }>
-  >();
-  for (const p of memberPasses) {
-    if (!passesByCustomer.has(p.customerId))
-      passesByCustomer.set(p.customerId, []);
-    passesByCustomer.get(p.customerId)!.push({
-      startedAt: p.startedAt,
-      expiresAt: p.expiresAt,
-      status: p.status,
-    });
+  for (const r of trainerTrialReservations) {
+    if (!r.trainerId) continue;
+    const stats = ensureTrainerStats(r.trainerId);
+    if (r.trialType === "paid") stats.paidTrialUnits += 1;
+    else stats.freeTrialUnits += 1;
   }
 
-  const isMemberAt = (customerId: string, date: Date): boolean => {
-    const passes = passesByCustomer.get(customerId);
-    if (!passes || passes.length === 0) return false;
-    for (const pass of passes) {
-      const passEnd = pass.expiresAt ?? new Date(2099, 11, 31);
-      if (pass.startedAt <= date && passEnd >= date) return true;
-    }
-    return false;
-  };
-
-  for (const session of trainerSessions) {
-    if (!session.trainerId) continue;
-    const trainerBranch = session.trainer?.branch ?? null;
-    if (!trainerStats.has(session.trainerId)) {
-      trainerStats.set(session.trainerId, {
-        name: session.trainer?.name ?? "Unknown",
-        branchId: trainerBranch?.id ?? null,
-        branchName: trainerBranch?.name ?? null,
-        branchCode: trainerBranch?.code ?? null,
-        branchColor: trainerBranch?.color ?? null,
-        branchStatus: trainerBranch?.status ?? null,
-        conductMinutes: 0,
-        sessionsCount: 0,
-        trialsDone: 0,
-        freeTrialConducts: 0,
-        paidTrialConducts: 0,
-        paidConducts: 0,
-        memberConducts: 0,
-        groupConducts: 0,
-      });
-    }
-    const stats = trainerStats.get(session.trainerId)!;
-    if (!stats.branchId && trainerBranch?.id) {
-      stats.branchId = trainerBranch.id;
-      stats.branchName = trainerBranch.name ?? null;
-      stats.branchCode = trainerBranch.code ?? null;
-      stats.branchColor = trainerBranch.color ?? null;
-      stats.branchStatus = trainerBranch.status ?? null;
-    }
-    const weekStats = getTrainerWeekStat(
-      session.trainerId,
-      stats.name,
-      session.date,
-      trainerBranch ?? undefined,
-    );
-    stats.sessionsCount += 1;
-    weekStats.sessionsCount += 1;
-
-    if (session.startTime && session.endTime) {
-      const startMins =
-        session.startTime.getHours() * 60 + session.startTime.getMinutes();
-      const endMins =
-        session.endTime.getHours() * 60 + session.endTime.getMinutes();
-      const mins = Math.max(0, endMins - startMins);
-      stats.conductMinutes += mins;
-      weekStats.conductMinutes += mins;
-    } else {
-      stats.conductMinutes += 60;
-      weekStats.conductMinutes += 60;
-    }
-
-    for (const booking of session.bookings) {
-      if (!attendedStatuses.has(String(booking.status))) continue;
-
-      if (session.kind === "freeTrial") {
-        stats.freeTrialConducts += 1;
-        weekStats.freeTrialConducts += 1;
-      } else if (session.kind === "paidTrial") {
-        stats.paidTrialConducts += 1;
-        weekStats.paidTrialConducts += 1;
-      } else if (session.kind === "groupSession" || session.groupName) {
-        stats.groupConducts += 1;
-        weekStats.groupConducts += 1;
-      } else {
-        // paidSession: split member vs paid by pass coverage on that date
-        if (isMemberAt(booking.customerId, session.date)) {
-          stats.memberConducts += 1;
-          weekStats.memberConducts += 1;
-        } else {
-          stats.paidConducts += 1;
-          weekStats.paidConducts += 1;
-        }
-      }
-    }
+  for (const r of trainerMemberReservations) {
+    if (!r.trainerId) continue;
+    const stats = ensureTrainerStats(r.trainerId);
+    const units =
+      r.startTime && r.endTime
+        ? conductUnitsFromSession({ startTime: r.startTime, endTime: r.endTime })
+        : 1;
+    stats.paidSessionUnits += units;
   }
 
-  for (const trial of trialsPerTrainer) {
-    if (!trial.trainerId) continue;
-    const trainerBranch = trial.trainer?.branch ?? null;
-    if (!trainerStats.has(trial.trainerId)) {
-      trainerStats.set(trial.trainerId, {
-        name: trial.trainer?.name ?? "Unknown",
-        branchId: trainerBranch?.id ?? null,
-        branchName: trainerBranch?.name ?? null,
-        branchCode: trainerBranch?.code ?? null,
-        branchColor: trainerBranch?.color ?? null,
-        branchStatus: trainerBranch?.status ?? null,
-        conductMinutes: 0,
-        sessionsCount: 0,
-        trialsDone: 0,
-        freeTrialConducts: 0,
-        paidTrialConducts: 0,
-        paidConducts: 0,
-        memberConducts: 0,
-        groupConducts: 0,
-      });
-    }
-    const stats = trainerStats.get(trial.trainerId)!;
-    if (!stats.branchId && trainerBranch?.id) {
-      stats.branchId = trainerBranch.id;
-      stats.branchName = trainerBranch.name ?? null;
-      stats.branchCode = trainerBranch.code ?? null;
-      stats.branchColor = trainerBranch.color ?? null;
-      stats.branchStatus = trainerBranch.status ?? null;
-    }
-    stats.trialsDone += 1;
+  for (const r of trainerClassSessions) {
+    if (!r.trainerId) continue;
+    const stats = ensureTrainerStats(r.trainerId);
+    const units =
+      r.startTime && r.endTime
+        ? conductUnitsFromSession({ startTime: r.startTime, endTime: r.endTime })
+        : 1;
 
-    if (trial.trialAt) {
-      const name = stats.name;
-      const weekStats = getTrainerWeekStat(
-        trial.trainerId,
-        name,
-        trial.trialAt,
-        trainerBranch ?? undefined,
-      );
-      weekStats.trialsDone += 1;
-    }
+    if (r.kind === "freeTrial") stats.freeTrialUnits += units;
+    else if (r.kind === "paidTrial") stats.paidTrialUnits += units;
+    else if (r.kind === "groupSession") stats.groupSessionUnits += units;
+    else stats.paidSessionUnits += units;
   }
+
+  const nf1 = new Intl.NumberFormat(locale, {
+    maximumFractionDigits: 1,
+    minimumFractionDigits: 0,
+  });
 
   const trainerKpiList = Array.from(trainerStats.entries())
-    .map(([id, stats]) => ({
-      id,
-      name: stats.name,
-      branchId: stats.branchId,
-      branchName: stats.branchName,
-      branchCode: stats.branchCode,
-      branchColor: stats.branchColor,
-      branchStatus: stats.branchStatus,
-      conductHours: stats.conductMinutes / 60,
-      sessionsCount: stats.sessionsCount,
-      trialsDone: stats.trialsDone,
-      freeTrialConducts: stats.freeTrialConducts,
-      paidTrialConducts: stats.paidTrialConducts,
-      paidConducts: stats.paidConducts,
-      memberConducts: stats.memberConducts,
-      groupConducts: stats.groupConducts,
-    }))
-    .sort((a, b) => b.conductHours - a.conductHours);
+    .map(([id, stats]) => {
+      const total =
+        stats.freeTrialUnits +
+        stats.paidTrialUnits +
+        stats.paidSessionUnits +
+        stats.groupSessionUnits;
+      return {
+        id,
+        name: stats.name,
+        branchId: stats.branchId,
+        branchName: stats.branchName,
+        branchCode: stats.branchCode,
+        branchColor: stats.branchColor,
+        branchStatus: stats.branchStatus,
+        freeTrialUnits: stats.freeTrialUnits,
+        paidTrialUnits: stats.paidTrialUnits,
+        paidSessionUnits: stats.paidSessionUnits,
+        groupSessionUnits: stats.groupSessionUnits,
+        totalUnits: total,
+        totalUnitsLabel: nf1.format(total),
+      };
+    })
+    .sort((a, b) => b.totalUnits - a.totalUnits);
 
-  const trainerWeeklyList = Array.from(trainerWeekStats.values())
-    .map((stats) => ({
-      trainerId: stats.trainerId,
-      name: stats.name,
-      branchId: stats.branchId,
-      branchName: stats.branchName,
-      branchCode: stats.branchCode,
-      branchColor: stats.branchColor,
-      branchStatus: stats.branchStatus,
-      weekStart: stats.weekStart,
-      weekEnd: stats.weekEnd,
-      conductHours: stats.conductMinutes / 60,
-      sessionsCount: stats.sessionsCount,
-      trialsDone: stats.trialsDone,
-      freeTrialConducts: stats.freeTrialConducts,
-      paidTrialConducts: stats.paidTrialConducts,
-      paidConducts: stats.paidConducts,
-      memberConducts: stats.memberConducts,
-      groupConducts: stats.groupConducts,
-    }))
-    .sort((a, b) => {
-      if (a.weekStart.getTime() !== b.weekStart.getTime()) {
-        return b.weekStart.getTime() - a.weekStart.getTime();
+  type ConductTotals = {
+    freeTrialUnits: number;
+    paidTrialUnits: number;
+    paidSessionUnits: number;
+    groupSessionUnits: number;
+    totalUnits: number;
+  };
+
+  const emptyConductTotals = (): ConductTotals => ({
+    freeTrialUnits: 0,
+    paidTrialUnits: 0,
+    paidSessionUnits: 0,
+    groupSessionUnits: 0,
+    totalUnits: 0,
+  });
+
+  const addConductTotals = (
+    totals: ConductTotals,
+    row: {
+      freeTrialUnits: number;
+      paidTrialUnits: number;
+      paidSessionUnits: number;
+      groupSessionUnits: number;
+      totalUnits: number;
+    },
+  ) => {
+    totals.freeTrialUnits += row.freeTrialUnits;
+    totals.paidTrialUnits += row.paidTrialUnits;
+    totals.paidSessionUnits += row.paidSessionUnits;
+    totals.groupSessionUnits += row.groupSessionUnits;
+    totals.totalUnits += row.totalUnits;
+  };
+
+  const trainerConductByBranch = (() => {
+    const map = new Map<
+      string,
+      {
+        key: string;
+        branchId: string | null;
+        branchName: string | null;
+        branchCode: string | null;
+        branchColor: string | null;
+        branchStatus: "active" | "inactive" | null;
+        rows: typeof trainerKpiList;
+        totals: ConductTotals;
       }
-      return b.conductHours - a.conductHours;
+    >();
+
+    for (const row of trainerKpiList) {
+      const key = row.branchId ?? "__no_branch__";
+      if (!map.has(key)) {
+        map.set(key, {
+          key,
+          branchId: row.branchId,
+          branchName: row.branchName,
+          branchCode: row.branchCode,
+          branchColor: row.branchColor,
+          branchStatus: row.branchStatus,
+          rows: [],
+          totals: emptyConductTotals(),
+        });
+      }
+      const group = map.get(key)!;
+      group.rows.push(row);
+      addConductTotals(group.totals, row);
+    }
+
+    const groups = Array.from(map.values());
+    for (const g of groups) g.rows.sort((a, b) => b.totalUnits - a.totalUnits);
+    groups.sort((a, b) => {
+      const an = a.branchName ?? "";
+      const bn = b.branchName ?? "";
+      return an.localeCompare(bn);
     });
+    return groups;
+  })();
+
+  const trainerConductGrandTotal = (() => {
+    const totals = emptyConductTotals();
+    for (const g of trainerConductByBranch) addConductTotals(totals, g.totals);
+    return totals;
+  })();
 
   // 6. SessionBooking - for average visits per month
   const sessionBookings = await prisma.sessionBooking.findMany({
@@ -1456,298 +1377,7 @@ export default async function KpiPage({
           </div>
         ) : null}
 
-        {!isTrainerView && periodMode === "monthly" ? (
-          /* Monthly KPI (mobile) */
-          <div className="mt-4 grid gap-3 lg:hidden">
-            {monthlyDisplay.map((m) => (
-              <div
-                key={m.period}
-                className="rounded-lg bg-white/70 p-3 shadow-sm"
-              >
-                <div className="text-sm font-semibold text-slate-900">
-                  {m.label}
-                </div>
-                <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-2">
-                  {kpiMatrixRows.map((row) => (
-                    <div
-                      key={row.key}
-                      className="col-span-2 grid grid-cols-2"
-                    >
-                      <div className="text-xs text-slate-600">{row.label}</div>
-                      <div className="text-right text-sm font-medium text-slate-900">
-                        {fmtValue(row.kind, row.getMonth(m))}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : null}
-
-        {!isTrainerView && periodMode === "monthly" ? (
-          /* Monthly KPI (desktop table) */
-          <div className="soft-table-wrap mt-4 hidden lg:block">
-            <table className="w-full border-separate border-spacing-0 text-sm">
-              <thead>
-                <tr className="soft-thead text-left text-xs font-semibold tracking-wide uppercase">
-                  <th className="soft-th sticky left-0 z-10 min-w-[260px] bg-[rgba(226,232,240,0.9)] backdrop-blur">
-                    {t(locale, "kpi.monthly")}
-                  </th>
-                  {monthlyDisplay.map((m) => (
-                    <th
-                      key={m.period}
-                      className="soft-th min-w-[72px] whitespace-nowrap text-center"
-                    >
-                      {m.label}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {kpiMatrixRows.map((row) => (
-                  <tr key={row.key} className="bg-white/60">
-                    <td className="soft-td sticky left-0 z-10 bg-[rgba(255,255,255,0.85)] font-medium text-slate-900 backdrop-blur">
-                      {row.label}
-                    </td>
-                    {monthlyDisplay.map((m) => (
-                      <td
-                        key={m.period}
-                        className="soft-td whitespace-nowrap text-center tabular-nums text-slate-700"
-                      >
-                        {fmtValue(row.kind, row.getMonth(m))}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : null}
-
-        {/* Per-Trainer KPI */}
-        {periodMode === "monthly" ? (
-          <div className="mt-6 rounded-xl bg-white/60 p-4 shadow-sm">
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <div>
-                <div className="text-sm font-semibold text-slate-900">
-                  Trainer Conduct KPI
-                </div>
-                <div className="mt-1 text-xs text-slate-600">
-                  {isAllBranches
-                    ? t(locale, "kpi.allBranches")
-                    : (selectedBranch?.name ?? "This branch")} ·{" "}
-                  {trainerWindow.label}
-                </div>
-              </div>
-
-              <AutoRefreshQueryForm
-                action="/kpi"
-                className="flex items-end gap-2"
-              >
-                <label className="block">
-                  <div className="text-[11px] text-slate-600">Mode</div>
-                  <select
-                    name="trainerMode"
-                    defaultValue={trainerMode}
-                    className="soft-select mt-1"
-                    disabled={periodMode === "monthly"}
-                    title={
-                      periodMode === "monthly"
-                        ? "Monthly view uses calendar month."
-                        : undefined
-                    }
-                  >
-                    <option value="branch">Branch (1–end)</option>
-                    <option value="salary">Salary (16–15)</option>
-                  </select>
-                </label>
-
-                <label className="block">
-                  <div className="text-[11px] text-slate-600">View</div>
-                  <select
-                    name="trainerView"
-                    defaultValue={trainerView}
-                    className="soft-select mt-1"
-                    disabled={periodMode === "monthly" || trainerMode === "salary"}
-                    title={
-                      periodMode === "monthly"
-                        ? "Monthly view uses calendar month."
-                        : trainerMode === "salary"
-                          ? "Salary mode uses payroll range; weekly breakdown is shown within it."
-                          : undefined
-                    }
-                  >
-                    <option value="monthly">Monthly</option>
-                    <option value="weekly">Weekly</option>
-                  </select>
-                </label>
-              </AutoRefreshQueryForm>
-            </div>
-
-            <div className="mt-4 overflow-x-auto">
-              {trainerKpiList.length === 0 ? (
-                <div className="rounded-lg bg-white/70 p-4 text-sm text-slate-700">
-                  No trainer conduct data for this period.
-                </div>
-              ) : (
-                <table className="w-full border-separate border-spacing-0 text-sm">
-                  <thead>
-                    <tr className="soft-thead text-left text-xs font-semibold tracking-wide uppercase">
-                      <th className="soft-th">Trainer</th>
-                      <th className="soft-th text-right">Sessions</th>
-                      <th className="soft-th text-right">Hours</th>
-                      <th className="soft-th text-right">Trials Done</th>
-                      <th className="soft-th text-right">Free</th>
-                      <th className="soft-th text-right">Paid Trial</th>
-                      <th className="soft-th text-right">Paid</th>
-                      <th className="soft-th text-right">Member</th>
-                      <th className="soft-th text-right">Group</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {trainerKpiList.map((trainer) => (
-                      <tr key={trainer.id} className="bg-white/60">
-                        <td className="soft-td font-medium text-slate-900">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <a
-                              href={`/employees/${trainer.id}`}
-                              className="soft-link"
-                            >
-                              {trainer.name}
-                            </a>
-                            {trainer.branchId ? (
-                              <BranchPill
-                                code={trainer.branchCode}
-                                name={trainer.branchName}
-                                color={trainer.branchColor}
-                                status={trainer.branchStatus}
-                                className="text-[10px]"
-                              />
-                            ) : null}
-                          </div>
-                        </td>
-                        <td className="soft-td text-right">
-                          {trainer.sessionsCount}
-                        </td>
-                        <td className="soft-td text-right">
-                          {trainer.conductHours.toFixed(1)}
-                        </td>
-                        <td className="soft-td text-right">
-                          {trainer.trialsDone}
-                        </td>
-                        <td className="soft-td text-right">
-                          {trainer.freeTrialConducts}
-                        </td>
-                        <td className="soft-td text-right">
-                          {trainer.paidTrialConducts}
-                        </td>
-                        <td className="soft-td text-right">
-                          {trainer.paidConducts}
-                        </td>
-                        <td className="soft-td text-right">
-                          {trainer.memberConducts}
-                        </td>
-                        <td className="soft-td text-right">
-                          {trainer.groupConducts}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-            </div>
-
-            {periodMode !== "monthly" &&
-            (trainerMode === "salary" || trainerView === "weekly") ? (
-              <div className="mt-4">
-                <div className="text-xs font-semibold tracking-wide text-slate-700 uppercase">
-                  Weekly breakdown
-                </div>
-                <div className="mt-2 overflow-x-auto">
-                  {trainerWeeklyList.length === 0 ? (
-                    <div className="rounded-lg bg-white/70 p-4 text-sm text-slate-700">
-                      No weekly trainer conduct data for this period.
-                    </div>
-                  ) : (
-                    <table className="w-full border-separate border-spacing-0 text-sm">
-                      <thead>
-                        <tr className="soft-thead text-left text-xs font-semibold tracking-wide uppercase">
-                          <th className="soft-th">Week</th>
-                          <th className="soft-th">Trainer</th>
-                          <th className="soft-th text-right">Sessions</th>
-                          <th className="soft-th text-right">Hours</th>
-                          <th className="soft-th text-right">Trials Done</th>
-                          <th className="soft-th text-right">Free</th>
-                          <th className="soft-th text-right">Paid Trial</th>
-                          <th className="soft-th text-right">Paid</th>
-                          <th className="soft-th text-right">Member</th>
-                          <th className="soft-th text-right">Group</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {trainerWeeklyList.map((row) => (
-                          <tr
-                            key={`${row.trainerId}-${row.weekStart.toISOString()}`}
-                            className="bg-white/60"
-                          >
-                            <td className="soft-td font-medium whitespace-nowrap text-slate-900">
-                              {shortDateFmt.format(row.weekStart)} –{" "}
-                              {shortDateFmt.format(row.weekEnd)}
-                            </td>
-                            <td className="soft-td font-medium text-slate-900">
-                              <div className="flex flex-wrap items-center gap-2">
-                                <a
-                                  href={`/employees/${row.trainerId}`}
-                                  className="soft-link"
-                                >
-                                  {row.name}
-                                </a>
-                                {row.branchId ? (
-                                  <BranchPill
-                                    code={row.branchCode}
-                                    name={row.branchName}
-                                    color={row.branchColor}
-                                    status={row.branchStatus}
-                                    className="text-[10px]"
-                                  />
-                                ) : null}
-                              </div>
-                            </td>
-                            <td className="soft-td text-right">
-                              {row.sessionsCount}
-                            </td>
-                            <td className="soft-td text-right">
-                              {row.conductHours.toFixed(1)}
-                            </td>
-                            <td className="soft-td text-right">
-                              {row.trialsDone}
-                            </td>
-                            <td className="soft-td text-right">
-                              {row.freeTrialConducts}
-                            </td>
-                            <td className="soft-td text-right">
-                              {row.paidTrialConducts}
-                            </td>
-                            <td className="soft-td text-right">
-                              {row.paidConducts}
-                            </td>
-                            <td className="soft-td text-right">
-                              {row.memberConducts}
-                            </td>
-                            <td className="soft-td text-right">
-                              {row.groupConducts}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  )}
-                </div>
-              </div>
-            ) : null}
-          </div>
-        ) : null}
+        {/* Monthly business KPI view is currently disabled (periodMode is fixed to yearly for non-trainers). */}
 
         {!isTrainerView && periodMode === "yearly" ? (
           /* KPI Yearly (single table) */
@@ -2031,7 +1661,203 @@ export default async function KpiPage({
           </div>
         ) : null}
 
+        {/* Trainer Conduct KPI - collapsible section */}
+        {canSeeTrainerConduct ? (
+          <details className="group mt-6 rounded-xl bg-white/60 shadow-sm">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl p-4 hover:bg-white/80 transition-colors [&::-webkit-details-marker]:hidden">
+              <div className="flex items-center gap-3">
+                <svg
+                  className="h-4 w-4 text-slate-500 transition-transform group-open:rotate-90"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  strokeWidth={2}
+                >
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+                </svg>
+                <div>
+                  <div className="text-sm font-semibold text-slate-900">
+                    Trainer Conduct KPI
+                  </div>
+                  <div className="mt-0.5 text-xs text-slate-600">
+                    {isAllBranches
+                      ? t(locale, "kpi.allBranches")
+                      : (selectedBranch?.name ?? "This branch")} ·{" "}
+                    {trainerWindow.label}
+                    <span className="text-slate-400"> · </span>
+                    <span className="font-medium text-slate-700">
+                      {trainerConductItemsCount} done item
+                      {trainerConductItemsCount === 1 ? "" : "s"}
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <span className="text-xs text-slate-500 group-open:hidden">Click to expand</span>
+            </summary>
 
+            <div className="border-t border-slate-100 px-4 pb-4 pt-3">
+              <AutoRefreshQueryForm
+                action="/kpi"
+                className="flex flex-wrap items-end gap-2"
+              >
+                <label className="block">
+                  <div className="text-[11px] text-slate-600">Month</div>
+                  <input
+                    name="trainerMonth"
+                    type="month"
+                    defaultValue={trainerMonthValue}
+                    className="soft-input mt-1"
+                  />
+                </label>
+
+                <label className="block">
+                  <div className="text-[11px] text-slate-600">Period</div>
+                  <select
+                    name="trainerMode"
+                    defaultValue={trainerMode}
+                    className="soft-select mt-1"
+                  >
+                    <option value="branch">Calendar month</option>
+                    <option value="salary">Salary (16–15)</option>
+                  </select>
+                </label>
+              </AutoRefreshQueryForm>
+
+              <div className="mt-4 overflow-x-auto">
+              {trainerKpiList.length === 0 ? (
+                <div className="rounded-lg bg-white/70 p-4 text-sm text-slate-700">
+                  No trainer conduct data for this period.
+                </div>
+              ) : (
+                <table className="w-full border-separate border-spacing-0 text-sm">
+                  <thead>
+                    <tr className="soft-thead text-left text-xs font-semibold tracking-wide uppercase">
+                      <th className="soft-th">Trainer</th>
+                      <th className="soft-th text-right">Free Trial</th>
+                      <th className="soft-th text-right">Paid Trial</th>
+                      <th className="soft-th text-right">Paid Session</th>
+                      <th className="soft-th text-right">Group Class</th>
+                      <th className="soft-th text-right">Total</th>
+                      <th className="soft-th w-16 text-center">Detail</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {trainerConductByBranch.flatMap((group) => {
+                      const subtotalLabel = group.branchName
+                        ? `Total ${group.branchName}`
+                        : "Total (No branch)";
+                      const rows = group.rows.map((trainer) => {
+                        const qs = new URLSearchParams();
+                        qs.set("trainerMonth", trainerMonthValue);
+                        qs.set("trainerMode", trainerMode);
+                        if (selectedBranchId && selectedBranchId !== ALL_BRANCHES) {
+                          qs.set("branchId", selectedBranchId);
+                        }
+                        const historyHref = `/kpi/conduct/${trainer.id}?${qs.toString()}`;
+                        return (
+                          <tr key={trainer.id} className="bg-white/60 hover:bg-slate-50/80 transition-colors">
+                            <td className="soft-td font-medium text-slate-900">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <a
+                                  href={`/employees/${trainer.id}`}
+                                  className="soft-link"
+                                >
+                                  {trainer.name}
+                                </a>
+                                {trainer.branchId ? (
+                                  <BranchPill
+                                    code={trainer.branchCode}
+                                    name={trainer.branchName}
+                                    color={trainer.branchColor}
+                                    status={trainer.branchStatus}
+                                    className="text-[10px]"
+                                  />
+                                ) : null}
+                              </div>
+                            </td>
+                            <td className="soft-td text-right tabular-nums">
+                              {nf1.format(trainer.freeTrialUnits)}
+                            </td>
+                            <td className="soft-td text-right tabular-nums">
+                              {nf1.format(trainer.paidTrialUnits)}
+                            </td>
+                            <td className="soft-td text-right tabular-nums">
+                              {nf1.format(trainer.paidSessionUnits)}
+                            </td>
+                            <td className="soft-td text-right tabular-nums">
+                              {nf1.format(trainer.groupSessionUnits)}
+                            </td>
+                            <td className="soft-td text-right font-semibold tabular-nums">
+                              {trainer.totalUnitsLabel}
+                            </td>
+                            <td className="soft-td text-center">
+                              <Link
+                                href={historyHref}
+                                className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 bg-white/80 text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors"
+                                title={`View ${trainer.name}'s session history`}
+                              >
+                                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+                                </svg>
+                              </Link>
+                            </td>
+                          </tr>
+                        );
+                      });
+
+                      rows.push(
+                        <tr
+                          key={`subtotal-${group.key}`}
+                          className="bg-slate-50/80 font-semibold"
+                        >
+                          <td className="soft-td text-slate-900">{subtotalLabel}</td>
+                          <td className="soft-td text-right tabular-nums">
+                            {nf1.format(group.totals.freeTrialUnits)}
+                          </td>
+                          <td className="soft-td text-right tabular-nums">
+                            {nf1.format(group.totals.paidTrialUnits)}
+                          </td>
+                          <td className="soft-td text-right tabular-nums">
+                            {nf1.format(group.totals.paidSessionUnits)}
+                          </td>
+                          <td className="soft-td text-right tabular-nums">
+                            {nf1.format(group.totals.groupSessionUnits)}
+                          </td>
+                          <td className="soft-td text-right tabular-nums">
+                            {nf1.format(group.totals.totalUnits)}
+                          </td>
+                          <td className="soft-td"></td>
+                        </tr>,
+                      );
+                      return rows;
+                    })}
+
+                    <tr className="bg-emerald-50/70 font-semibold">
+                      <td className="soft-td text-emerald-900">Grand Total</td>
+                      <td className="soft-td text-right tabular-nums text-emerald-900">
+                        {nf1.format(trainerConductGrandTotal.freeTrialUnits)}
+                      </td>
+                      <td className="soft-td text-right tabular-nums text-emerald-900">
+                        {nf1.format(trainerConductGrandTotal.paidTrialUnits)}
+                      </td>
+                      <td className="soft-td text-right tabular-nums text-emerald-900">
+                        {nf1.format(trainerConductGrandTotal.paidSessionUnits)}
+                      </td>
+                      <td className="soft-td text-right tabular-nums text-emerald-900">
+                        {nf1.format(trainerConductGrandTotal.groupSessionUnits)}
+                      </td>
+                      <td className="soft-td text-right tabular-nums text-emerald-900">
+                        {nf1.format(trainerConductGrandTotal.totalUnits)}
+                      </td>
+                      <td className="soft-td"></td>
+                    </tr>
+                  </tbody>
+                </table>
+              )}
+              </div>
+            </div>
+          </details>
+        ) : null}
 
         {!isTrainerView ? (
           <div className="mt-3 text-xs text-slate-600">

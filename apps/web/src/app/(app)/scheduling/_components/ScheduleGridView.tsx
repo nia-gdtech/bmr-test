@@ -1731,6 +1731,19 @@ export function ScheduleGridView({
   const searchParams = useSearchParams();
   const [selectedSlot, setSelectedSlot] = useState<BookingSlot | null>(null);
   const [editingSlot, setEditingSlot] = useState<BookingSlot | null>(null);
+  const [collapsedDays, setCollapsedDays] = useState<Set<string>>(new Set());
+
+  const toggleDayCollapse = useCallback((dateKey: string) => {
+    setCollapsedDays((prev) => {
+      const next = new Set(prev);
+      if (next.has(dateKey)) {
+        next.delete(dateKey);
+      } else {
+        next.add(dateKey);
+      }
+      return next;
+    });
+  }, []);
 
   const branchColorById = useMemo(() => {
     const isHex = (value: string) => /^#[0-9A-F]{6}$/i.test(value);
@@ -2074,16 +2087,33 @@ export function ScheduleGridView({
                 a[0].localeCompare(b[0]),
               );
 
+              const isCollapsed = collapsedDays.has(dateKey);
+
               return (
                 <Fragment key={dateKey}>
-                  {/* Date header row */}
-                  <tr className="bg-slate-100">
+                  {/* Date header row - clickable to collapse/expand */}
+                  <tr
+                    className="bg-slate-100 cursor-pointer hover:bg-slate-200/80 transition-colors"
+                    onClick={() => toggleDayCollapse(dateKey)}
+                  >
                     <td
                       colSpan={DISPLAY_TIME_SLOTS.length + 1}
                       className="border-b border-slate-200 px-3 py-2 text-xs font-bold text-slate-700"
                     >
                       <div className="flex flex-wrap items-center gap-2">
+                        <svg
+                          className={`h-3.5 w-3.5 text-slate-500 transition-transform ${isCollapsed ? "" : "rotate-90"}`}
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                          strokeWidth={2}
+                        >
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+                        </svg>
                         <span>{dateDisplay}</span>
+                        <span className="text-[0.5625rem] font-normal text-slate-500">
+                          ({rows.length} trainer{rows.length === 1 ? "" : "s"})
+                        </span>
                         {branchEntries.length ? (
                           <span className="flex flex-wrap items-center gap-1">
                             {branchEntries.map(([code, bId]) => (
@@ -2105,8 +2135,8 @@ export function ScheduleGridView({
                     </td>
                   </tr>
 
-                  {/* Trainer rows for this date */}
-                  {rows.map((row, rowIndex) => {
+                  {/* Trainer rows for this date (hidden when collapsed) */}
+                  {!isCollapsed && rows.map((row, rowIndex) => {
                     const cells = getRenderedCells(row);
 
                     return (

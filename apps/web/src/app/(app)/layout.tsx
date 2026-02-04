@@ -44,8 +44,8 @@ export default async function AppLayout({
   })();
 
   const navItems: Array<{ href: string; label: ReactNode; className?: string }> = [
-    { href: "/customers", label: t(locale, "nav.customers") },
     { href: "/scheduling", label: t(locale, "nav.scheduling") },
+    { href: "/customers", label: t(locale, "nav.customers") },
     { href: "/sales", label: t(locale, "nav.sales") },
     { href: "/kpi", label: t(locale, "nav.kpi") },
     { href: "/reports", label: t(locale, "nav.reports") },
@@ -70,7 +70,7 @@ export default async function AppLayout({
         <div className="mx-auto flex max-w-screen-2xl items-center justify-between gap-3 px-4 py-2 sm:px-6 sm:py-3">
           <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-4">
             <Link
-              href="/customers"
+              href="/scheduling"
               className="flex shrink-0 items-center gap-2 text-xs font-semibold tracking-wide text-white sm:text-sm"
             >
               <Image
