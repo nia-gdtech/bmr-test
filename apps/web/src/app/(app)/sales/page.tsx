@@ -140,6 +140,10 @@ export default async function SalesPage({
 
   const today = isoDateToInput(new Date());
   const canCreate = role === "admin" || role === "cs";
+  const nf = new Intl.NumberFormat(locale);
+  const salesSummary = {
+    count: sales.length,
+  };
 
   const listQuery = new URLSearchParams();
   if (q) listQuery.set("q", q);
@@ -157,6 +161,7 @@ export default async function SalesPage({
       <PageTitle
         title={t(locale, "page.sales.title")}
         description={t(locale, "page.sales.desc")}
+        className="mb-2"
       />
 
       {error ? (
@@ -165,25 +170,36 @@ export default async function SalesPage({
         </div>
       ) : null}
 
-      <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
-        <div className="flex flex-wrap gap-2">
-          {add ? (
-            <Link href={`/sales${listQuerySuffix}`} className="soft-button">
-              {t(locale, "common.cancel")}
-            </Link>
-          ) : (
-            <Link
-              href={`/sales?add=1&mode=new${listQueryString ? `&${listQueryString}` : ""}`}
-              className="btn-primary-compact"
-            >
-              + {t(locale, "sales.new")}
-            </Link>
-          )}
+      <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
+        <div className="flex flex-col">
+          <div className="mb-2 flex flex-wrap gap-2">
+            {add ? (
+              <Link href={`/sales${listQuerySuffix}`} className="soft-button">
+                {t(locale, "common.cancel")}
+              </Link>
+            ) : (
+              <Link
+                href={`/sales?add=1&mode=new${listQueryString ? `&${listQueryString}` : ""}`}
+                className="btn-add"
+              >
+                + {t(locale, "sales.new")}
+              </Link>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
+            <span className="whitespace-nowrap">
+              {t(locale, "nav.sales")}: {" "}
+              <span className="font-semibold text-slate-700">
+                {nf.format(salesSummary.count)}
+              </span>
+            </span>
+          </div>
         </div>
 
         <AutoRefreshQueryForm
           action="/sales"
-          className="flex flex-wrap items-end gap-2 lg:flex-nowrap lg:justify-end"
+          className="flex flex-wrap items-end gap-2"
           debounceMs={600}
         >
           {add ? (
@@ -193,13 +209,23 @@ export default async function SalesPage({
             </>
           ) : null}
 
+          <label className="block">
+            <div className="text-xs text-slate-600">{t(locale, "common.search")}</div>
+            <input
+              name="q"
+              defaultValue={q}
+              placeholder={t(locale, "sales.searchPlaceholder")}
+              className="soft-input mt-1 w-64"
+            />
+          </label>
+
           {!scopedBranchId ? (
             <label className="block">
               <div className="text-xs text-slate-600">Branch</div>
               <select
                 name="branchId"
                 defaultValue={selectedBranchIdForList}
-                className="soft-select mt-1"
+                className="soft-input mt-1"
               >
                 <option value="">All</option>
                 {branchesForFilter.map((b) => (
@@ -216,7 +242,7 @@ export default async function SalesPage({
             <select
               name="saleType"
               defaultValue={saleTypeParam}
-              className="soft-select mt-1"
+              className="soft-input mt-1"
             >
               <option value="all">All</option>
               <option value="new">New</option>
@@ -229,7 +255,7 @@ export default async function SalesPage({
             <select
               name="packageId"
               defaultValue={packageIdParam}
-              className="soft-select mt-1"
+              className="soft-input mt-1"
             >
               <option value="">All</option>
               {packagesForFilter.map((p) => (
@@ -246,7 +272,7 @@ export default async function SalesPage({
               type="date"
               name="from"
               defaultValue={from}
-              className="soft-input mt-1"
+              className="soft-input mt-1 w-40"
             />
           </label>
 
@@ -256,16 +282,9 @@ export default async function SalesPage({
               type="date"
               name="to"
               defaultValue={to}
-              className="soft-input mt-1"
+              className="soft-input mt-1 w-40"
             />
           </label>
-
-          <input
-            name="q"
-            defaultValue={q}
-            placeholder={t(locale, "sales.searchPlaceholder")}
-            className="soft-input w-full lg:w-[340px]"
-          />
         </AutoRefreshQueryForm>
       </div>
 
@@ -535,8 +554,8 @@ export default async function SalesPage({
         </div>
       ) : null}
 
-      <div>
-        <div className="mt-4">
+      <div className="soft-table-wrap">
+        <div>
           <table className="w-full border-separate border-spacing-0">
             <thead className="soft-thead">
               <tr>

@@ -8,11 +8,11 @@ import type { BookingSlot, ScheduleManagerDay } from "./_components/types";
 
 export const dynamic = "force-dynamic";
 
-const GROUP_CLASS_NAMES = [
+const DEFAULT_GROUP_CLASS_NAMES = [
   "Posture Correction",
   "Lower Back Pain",
   "Knee Pain",
-  "Pospartum Recovery",
+  "Postpartum Recovery",
   "Senior Group Class",
 ];
 
@@ -43,18 +43,6 @@ function startOfWeekMonday(d: Date): Date {
   const diff = (day === 0 ? -6 : 1) - day; // Monday-based
   const ms = d.getTime() + diff * 24 * 60 * 60 * 1000;
   return new Date(ms);
-}
-
-function startOfMonth(d: Date): Date {
-  const date = new Date(d.getFullYear(), d.getMonth(), 1);
-  date.setHours(0, 0, 0, 0);
-  return date;
-}
-
-function endOfMonth(d: Date): Date {
-  const date = new Date(d.getFullYear(), d.getMonth() + 1, 0);
-  date.setHours(0, 0, 0, 0);
-  return date;
 }
 
 function addDays(d: Date, days: number): Date {
@@ -166,6 +154,27 @@ export default async function SchedulingPage({
     code: b.code ?? b.name,
   }));
 
+  let groupClassOptions = DEFAULT_GROUP_CLASS_NAMES;
+  let groupClassDefaultCapacityByName: Record<string, number> =
+    Object.fromEntries(DEFAULT_GROUP_CLASS_NAMES.map((n) => [n, 10]));
+  try {
+    const groupClasses = await prisma.groupClass.findMany({
+      where: { status: "active" },
+      orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+      select: { name: true, defaultCapacity: true },
+      take: 500,
+    });
+    if (groupClasses.length) {
+      groupClassOptions = groupClasses.map((g) => g.name);
+      groupClassDefaultCapacityByName = Object.fromEntries(
+        groupClasses.map((g) => [g.name, g.defaultCapacity ?? 10]),
+      );
+    }
+  } catch {
+    // Backward-compat: if GroupClass table doesn't exist yet in the DB,
+    // fall back to the hardcoded defaults.
+  }
+
   const [
     trainers,
     members,
@@ -261,7 +270,7 @@ export default async function SchedulingPage({
         OR: [{ expiresAt: null }, { expiresAt: { gte: today } }],
         sale: {
           package: {
-            name: { in: GROUP_CLASS_NAMES },
+            name: { in: groupClassOptions },
           },
         },
       },
@@ -490,16 +499,16 @@ export default async function SchedulingPage({
       <PageTitle
         title={t(locale, "page.scheduling.title")}
         description={t(locale, "page.scheduling.desc").replace(/[.。]\s*$/, "")}
-        className="mb-3"
+        className="mb-2"
       />
 
-      <div className="mb-4 flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
+      <div className="mb-3 flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
         <div>
-          <div className="flex gap-2 text-sm font-semibold mb-2 leading-none text-slate-700">
+          <div className="mb-2 flex gap-2 text-sm font-semibold leading-tight text-slate-700">
             <span aria-hidden>📅</span>
             <span>{rangeDisplayShort}</span>
           </div>
-          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
+          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.6875rem] text-slate-500">
             <span className="whitespace-nowrap">
               <span className="font-semibold tabular-nums text-slate-700">
                 {statusCounts.scheduled}
@@ -548,7 +557,7 @@ export default async function SchedulingPage({
           </div>
         </div>
 
-        <div className="flex w-full flex-wrap items-end justify-start gap-3 md:w-auto md:justify-end md:self-end">
+        <div className="flex w-full flex-wrap items-end justify-start gap-2 md:w-auto md:justify-end md:self-end">
           <SchedulingFiltersClient
             selectedDateIso={toIsoDate(selectedDate)}
             prevHref={prevHref}
@@ -570,21 +579,8 @@ export default async function SchedulingPage({
           />
 
           {canAdd && (
-            <a href={addHref} className="btn-primary flex items-center gap-1 text-xs">
-              <svg
-                className="h-4 w-4"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M12 4v16m8-8H4"
-                />
-              </svg>
-              Add
+            <a href={addHref} className="btn-add">
+              + Add
             </a>
           )}
         </div>
@@ -597,10 +593,13 @@ export default async function SchedulingPage({
           branches={branches}
           trainers={trainers}
           members={members}
+          activeTrainerId={effectiveTrainerId}
           lockedBranchId={scopedBranchId}
           canEditStatus={canEditStatus}
           canManageSessions={canManageSessions}
           canCreateGroupSession={canCreateGroupSession}
+          groupClassOptions={groupClassOptions}
+          groupClassDefaultCapacityByName={groupClassDefaultCapacityByName}
           groupEligibilityByCustomer={groupEligibilityByCustomer}
           defaultBranchId={effectiveBranchIdForUi}
           defaultTrainerId={effectiveTrainerId}

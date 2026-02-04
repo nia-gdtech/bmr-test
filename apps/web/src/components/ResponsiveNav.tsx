@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { NavLink } from "@/components/NavLink";
 
-type NavItem = { href: string; label: string };
+type NavItem = { href: string; label: ReactNode; className?: string };
 
 // Avoid SSR warnings; measurements only run in the browser.
 const useIsomorphicLayoutEffect =
@@ -134,6 +134,7 @@ export function ResponsiveNav({ items }: { items: NavItem[] }) {
                 ref={(el: HTMLAnchorElement | null) => {
                   itemRefs.current.set(item.href, el);
                 }}
+                className={item.className}
               >
                 {item.label}
               </NavLink>

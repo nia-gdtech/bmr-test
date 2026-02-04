@@ -19,6 +19,9 @@ export default async function SettingsPage() {
           <a href="/settings/packages" className="soft-button justify-start">
             {t(locale, "settings.packages")}
           </a>
+          <a href="/settings/group-classes" className="soft-button justify-start">
+            {t(locale, "settings.groupClasses")}
+          </a>
           <a href="/settings/promos" className="soft-button justify-start">
             Promo / Discount
           </a>

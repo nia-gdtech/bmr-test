@@ -218,8 +218,8 @@ export default async function MemberReservationsPage({
             </label>
 
             <div className="md:col-span-5" />
-            <button type="submit" className="btn-primary">
-              Add Reservation
+            <button type="submit" className="btn-add">
+              + Add Reservation
             </button>
           </form>
         </div>

@@ -115,8 +115,8 @@ export default async function MembershipsPage({
             </label>
 
             <div className="md:col-span-5" />
-            <button type="submit" className="btn-primary">
-              Add Membership
+            <button type="submit" className="btn-add">
+              + Add Membership
             </button>
           </form>
         ) : (

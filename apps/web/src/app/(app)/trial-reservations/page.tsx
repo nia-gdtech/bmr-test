@@ -193,8 +193,8 @@ export default async function TrialReservationsPage({
           </label>
 
           <div className="md:col-span-5" />
-          <button type="submit" className="btn-primary">
-            Add Trial
+          <button type="submit" className="btn-add">
+            + Add Trial
           </button>
         </form>
         )}

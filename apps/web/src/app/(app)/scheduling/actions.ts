@@ -1,9 +1,15 @@
 "use server";
 
 import { prisma } from "@/lib/db";
+import type { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { requireBranchId, requireRole } from "@/lib/auth";
 import { recomputeCustomerGlobalStatus } from "@/lib/customerStatus";
+
+type Tx = Pick<
+  Prisma.TransactionClient,
+  "customerPass" | "customer" | "sale" | "membership"
+>;
 
 /**
  * Decrements the remaining sessions for a customer's active pass.
@@ -12,7 +18,7 @@ import { recomputeCustomerGlobalStatus } from "@/lib/customerStatus";
  * Also recomputes customer globalStatus after deduction.
  */
 async function deductSessionFromCustomerPass(
-  tx: typeof prisma,
+  tx: Tx,
   customerId: string,
 ): Promise<boolean> {
   // Find the earliest expiring active pass with remaining sessions
@@ -47,7 +53,7 @@ async function deductSessionFromCustomerPass(
 }
 
 async function adjustGroupPassSessions(
-  tx: typeof prisma,
+  tx: Tx,
   args: { customerId: string; groupName: string; delta: number },
 ) {
   const { customerId, groupName, delta } = args;
@@ -636,7 +642,7 @@ export async function updateMemberStatusFromGridAction(
 
     // Deduct session from customer's pass when marked as done
     if (shouldDeductSession) {
-      await deductSessionFromCustomerPass(tx as typeof prisma, mr.customerId);
+      await deductSessionFromCustomerPass(tx, mr.customerId);
     }
   });
 

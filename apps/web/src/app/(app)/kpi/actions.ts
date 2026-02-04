@@ -15,7 +15,7 @@ function parseNumberOrZero(value: FormDataEntryValue | null): number {
 
 export async function upsertBusinessKpiYearTargetAction(formData: FormData) {
   const role = await getRole();
-  if (role !== "admin") {
+  if (role !== "admin" && role !== "management") {
     throw new Error("Forbidden");
   }
 

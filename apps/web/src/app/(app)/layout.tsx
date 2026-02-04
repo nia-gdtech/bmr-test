@@ -10,6 +10,7 @@ import { RefreshButton } from "@/components/RefreshButton";
 import { prisma } from "@/lib/db";
 import Image from "next/image";
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 export default async function AppLayout({
   children,
@@ -28,13 +29,31 @@ export default async function AppLayout({
     branchCode = branch?.code || branch?.name || branchId.slice(0, 8);
   }
 
-  const navItems: Array<{ href: string; label: string }> = [
+  const businessAssessmentLabel = t(locale, "nav.businessAssessment");
+  const businessAssessmentLabelNode: ReactNode = (() => {
+    const parts = businessAssessmentLabel.split(" ").filter(Boolean);
+    if (parts.length < 2) return businessAssessmentLabel;
+    const first = parts[0] ?? businessAssessmentLabel;
+    const rest = parts.slice(1).join(" ");
+    return (
+      <span className="leading-[1.1] text-[0.8rem]">
+        <span className="block">{first}</span>
+        <span className="block">{rest}</span>
+      </span>
+    );
+  })();
+
+  const navItems: Array<{ href: string; label: ReactNode; className?: string }> = [
     { href: "/customers", label: t(locale, "nav.customers") },
     { href: "/scheduling", label: t(locale, "nav.scheduling") },
     { href: "/sales", label: t(locale, "nav.sales") },
     { href: "/kpi", label: t(locale, "nav.kpi") },
     { href: "/reports", label: t(locale, "nav.reports") },
-    { href: "/business-assessment", label: t(locale, "nav.businessAssessment") },
+    {
+      href: "/business-assessment",
+      label: businessAssessmentLabelNode,
+      className: "w-[6.5rem] text-center whitespace-normal",
+    },
     { href: "/employees", label: t(locale, "nav.staff") },
     { href: "/settings", label: t(locale, "nav.settings") },
   ];
@@ -48,7 +67,7 @@ export default async function AppLayout({
   return (
     <div className="min-h-screen bg-transparent">
       <header className="border-b border-white/10 bg-gradient-to-r from-blue-950 via-slate-950 to-blue-950">
-        <div className="mx-auto flex max-w-screen-2xl items-center justify-between gap-3 px-4 py-3 sm:px-6 sm:py-4">
+        <div className="mx-auto flex max-w-screen-2xl items-center justify-between gap-3 px-4 py-2 sm:px-6 sm:py-3">
           <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-4">
             <Link
               href="/customers"

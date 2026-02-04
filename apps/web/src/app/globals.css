@@ -238,6 +238,27 @@ body {
   background-color: rgb(30 58 138);
 }
 
+.btn-add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.375rem;
+  background-color: rgb(23 37 84);
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 400;
+  color: white;
+  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  transition: all 0.15s ease;
+  cursor: pointer;
+  border: none;
+  white-space: nowrap;
+}
+.btn-add:hover {
+  background-color: rgb(30 58 138);
+}
+
 /* Links & Badges */
 .soft-link {
   font-weight: 500;

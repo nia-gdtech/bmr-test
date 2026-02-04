@@ -67,6 +67,7 @@ type ScheduleGridViewProps = {
   locale: string;
   days: ScheduleManagerDay[];
   activeBranchLabel?: string | null;
+  activeTrainerId?: string | null;
   branches: Array<{ id: string; name: string; code: string | null; color: string }>;
   trainers: Array<{ id: string; name: string; branchId: string }>;
   members: Array<{ id: string; fullName: string; branchId: string | null }>;
@@ -74,6 +75,8 @@ type ScheduleGridViewProps = {
   canEditStatus?: boolean;
   canManageSessions?: boolean;
   canCreateGroupSession?: boolean;
+  groupClassOptions?: string[];
+  groupClassDefaultCapacityByName?: Record<string, number>;
   groupEligibilityByCustomer?: Record<string, string[]>;
   defaultBranchId?: string | null;
   defaultTrainerId?: string | null;
@@ -202,15 +205,9 @@ type CreateReservationModalProps = {
   members: Array<{ id: string; fullName: string; branchId: string | null }>;
   lockedBranchId?: string | null;
   canCreateGroupSession?: boolean;
+  groupClassOptions: string[];
+  groupClassDefaultCapacityByName?: Record<string, number>;
 };
-
-const GROUP_CLASS_OPTIONS = [
-  "Posture Correction",
-  "Lower Back Pain",
-  "Knee Pain",
-  "Pospartum Recovery",
-  "Senior Group Class",
-];
 
 function CreateReservationModal({
   open,
@@ -221,6 +218,8 @@ function CreateReservationModal({
   members,
   lockedBranchId,
   canCreateGroupSession,
+  groupClassOptions,
+  groupClassDefaultCapacityByName,
 }: CreateReservationModalProps) {
   const [mode, setMode] = useState<"trial" | "member" | "group">("trial");
   const [branchId, setBranchId] = useState(() => draft.branchId);
@@ -238,8 +237,11 @@ function CreateReservationModal({
   const [trialStatus, setTrialStatus] = useState("scheduled");
   const [customerId, setCustomerId] = useState("");
   const [notes, setNotes] = useState("");
-  const [groupName, setGroupName] = useState(GROUP_CLASS_OPTIONS[0] ?? "");
-  const [groupCapacity, setGroupCapacity] = useState("10");
+  const initialGroupName = groupClassOptions[0] ?? "";
+  const [groupName, setGroupName] = useState(initialGroupName);
+  const [groupCapacity, setGroupCapacity] = useState(
+    () => String(groupClassDefaultCapacityByName?.[initialGroupName] ?? 10),
+  );
 
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -550,10 +552,16 @@ function CreateReservationModal({
               <select
                 name="groupName"
                 value={groupName}
-                onChange={(e) => setGroupName(e.target.value)}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setGroupName(next);
+                  setGroupCapacity(
+                    String(groupClassDefaultCapacityByName?.[next] ?? 10),
+                  );
+                }}
                 className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
               >
-                {GROUP_CLASS_OPTIONS.map((name) => (
+                {groupClassOptions.map((name) => (
                   <option key={name} value={name}>
                     {name}
                   </option>
@@ -781,12 +789,11 @@ function SlotDetailModal({
   groupEligibilityByCustomer,
   branchColorById,
 }: SlotDetailModalProps) {
-  if (!slot) return null;
-
   const [selectedMemberId, setSelectedMemberId] = useState("");
   const [sessionError, setSessionError] = useState<string | null>(null);
 
   const eligibleMembers = useMemo(() => {
+    if (!slot) return [];
     const branchId = slot.branchId ?? null;
     const scoped = allMembers.filter((m) => !branchId || !m.branchId || m.branchId === branchId);
     if (!isGroupSession(slot)) return scoped;
@@ -799,6 +806,8 @@ function SlotDetailModal({
       return allowed.some((n) => n.toLowerCase() === groupName.toLowerCase());
     });
   }, [allMembers, groupEligibilityByCustomer, slot]);
+
+  if (!slot) return null;
 
   const members = slot.participants.filter((p) => p.role === "MEMBER");
   const formatSlotTime = (start: string, end?: string | null) =>
@@ -939,7 +948,7 @@ function SlotDetailModal({
               {formatSlotTime(slot.startTime, slot.endTime)}
             </span>
             <span
-              className="rounded px-2 py-0.5 text-[11px] font-semibold text-slate-900"
+              className="rounded px-2 py-0.5 text-[0.6875rem] font-semibold text-slate-900"
               style={{
                 backgroundColor: slot.branchId
                   ? (branchColorById.get(slot.branchId) ?? "#E2E8F0")
@@ -1105,7 +1114,7 @@ function SlotDetailModal({
                           </div>
                         </form>
                       ) : m.outcome ? (
-                        <div className="mt-1 text-[11px] text-slate-500">
+                        <div className="mt-1 text-[0.6875rem] text-slate-500">
                           {effectiveSessionBookingStatus(
                             m.outcome,
                             slot.slotStatus,
@@ -1702,6 +1711,7 @@ export function ScheduleGridView({
   locale,
   days,
   activeBranchLabel,
+  activeTrainerId,
   branches,
   trainers,
   members,
@@ -1709,6 +1719,8 @@ export function ScheduleGridView({
   canEditStatus,
   canManageSessions,
   canCreateGroupSession,
+  groupClassOptions,
+  groupClassDefaultCapacityByName,
   groupEligibilityByCustomer,
   defaultBranchId,
   defaultTrainerId,
@@ -1784,8 +1796,20 @@ export function ScheduleGridView({
     const branchById = new Map(branches.map((b) => [b.id, b]));
     const map = new Map<string, TrainerRow[]>();
 
+    const visibleBranchIds = new Set<string>();
+    for (const tr of trainers) visibleBranchIds.add(tr.branchId);
+    for (const day of days) {
+      for (const slot of day.slots) {
+        if (slot.branchId) visibleBranchIds.add(slot.branchId);
+      }
+    }
+    if (lockedBranchId) visibleBranchIds.add(lockedBranchId);
+    if (defaultBranchId) visibleBranchIds.add(defaultBranchId);
+
+    const visibleBranches = branches.filter((b) => visibleBranchIds.has(b.id));
+
     const fallbackBranchId =
-      lockedBranchId ?? defaultBranchId ?? branches[0]?.id ?? "";
+      lockedBranchId ?? defaultBranchId ?? visibleBranches[0]?.id ?? branches[0]?.id ?? "";
     const fallbackBranch = fallbackBranchId
       ? branchById.get(fallbackBranchId)
       : null;
@@ -1798,6 +1822,7 @@ export function ScheduleGridView({
       const rows: TrainerRow[] = [];
 
       for (const tr of trainers) {
+        if (activeTrainerId && tr.id !== activeTrainerId) continue;
         const b = branchById.get(tr.branchId);
         const branchCode = displayBranchCode(b?.code ?? b?.name);
         if (activeBranchLabel && activeBranchLabel !== branchCode) continue;
@@ -1811,21 +1836,26 @@ export function ScheduleGridView({
         });
       }
 
-      const branchesWithRows = new Set(rows.map((r) => r.branchId).filter(Boolean));
+      const branchesWithRows = new Set(
+        rows.map((r) => r.branchId).filter(Boolean),
+      );
 
-      // Ensure active branches without trainers still show an Unassigned row.
-      for (const branch of branches) {
-        const branchCode = displayBranchCode(branch.code ?? branch.name);
-        if (activeBranchLabel && activeBranchLabel !== branchCode) continue;
-        if (!branchesWithRows.has(branch.id)) {
-          rows.push({
-            trainerName: "Unassigned",
-            trainerId: null,
-            branchId: branch.id,
-            branch: branchCode,
-            date: day.date,
-            slots: new Map<number, ProcessedSlot>(),
-          });
+      // Ensure visible branches without trainers still show an Unassigned row.
+      // When filtering to a specific trainer, don't add extra branch lanes.
+      if (!activeTrainerId) {
+        for (const branch of visibleBranches) {
+          const branchCode = displayBranchCode(branch.code ?? branch.name);
+          if (activeBranchLabel && activeBranchLabel !== branchCode) continue;
+          if (!branchesWithRows.has(branch.id)) {
+            rows.push({
+              trainerName: "Unassigned",
+              trainerId: null,
+              branchId: branch.id,
+              branch: branchCode,
+              date: day.date,
+              slots: new Map<number, ProcessedSlot>(),
+            });
+          }
         }
       }
 
@@ -1835,6 +1865,7 @@ export function ScheduleGridView({
         (r) => r.trainerId === null && r.branchId === fallbackBranchId,
       );
       if (
+        !activeTrainerId &&
         hasTrainers &&
         (!activeBranchLabel || activeBranchLabel === fallbackBranchCode) &&
         !hasFallbackUnassigned
@@ -1856,8 +1887,12 @@ export function ScheduleGridView({
     for (const day of days) {
       const rows = map.get(day.date) ?? [];
       const byTrainerKey = new Map<string, TrainerRow>();
+
+        const toTrainerKey = (trainerId: string | null, branchId: string | null) =>
+          trainerId ? `t:${trainerId}` : `u:${branchId ?? "__none__"}`;
+
       for (const r of rows) {
-        byTrainerKey.set(r.trainerId ?? "__unassigned__", r);
+          byTrainerKey.set(toTrainerKey(r.trainerId, r.branchId), r);
       }
 
       for (const slot of day.slots) {
@@ -1868,7 +1903,7 @@ export function ScheduleGridView({
 
         const trainerName = slot.trainerName ?? "Unassigned";
         const trainerId = slot.trainerId ?? null;
-        const trainerKey = trainerId ?? "__unassigned__";
+        const trainerKey = toTrainerKey(trainerId, slot.branchId ?? null);
 
         const startIndex = timeToIndex(slot.startTime);
         if (startIndex < 0) continue;
@@ -1918,6 +1953,7 @@ export function ScheduleGridView({
     return map;
   }, [
     activeBranchLabel,
+    activeTrainerId,
     branches,
     days,
     defaultBranchId,
@@ -2008,10 +2044,10 @@ export function ScheduleGridView({
   return (
     <>
       <div className="rounded border border-slate-200 bg-white">
-        <table className="w-full table-fixed border-collapse text-[10px] sm:text-[11px]">
+        <table className="w-full table-fixed border-collapse text-[0.625rem] sm:text-[0.6875rem]">
           <thead>
             <tr className="bg-slate-100">
-              <th className="sticky left-0 top-0 z-30 w-[120px] min-w-[120px] border-r border-b border-slate-200 bg-slate-100 px-2 py-1.5 text-left font-semibold text-slate-600">
+              <th className="sticky left-0 top-0 z-30 w-[96px] min-w-[96px] border-r border-b border-slate-200 bg-slate-100 px-2 py-1.5 text-left font-semibold text-slate-600">
                 Trainer
               </th>
               {DISPLAY_TIME_SLOTS.map((time) => (
@@ -2053,7 +2089,7 @@ export function ScheduleGridView({
                             {branchEntries.map(([code, bId]) => (
                               <span
                                 key={code}
-                                className="rounded px-1.5 py-0.5 text-[9px] font-semibold text-slate-900"
+                                className="rounded px-1.5 py-0.5 text-[0.5625rem] font-semibold text-slate-900"
                                 style={{
                                   backgroundColor: bId
                                     ? (branchColorById.get(bId) ?? "#E2E8F0")
@@ -2080,7 +2116,7 @@ export function ScheduleGridView({
                           rowIndex % 2 === 0 ? "bg-white" : "bg-slate-50/50"
                         }
                       >
-                        <td className="sticky left-0 z-10 w-[120px] min-w-[120px] border-r border-b border-slate-200 bg-inherit px-2 py-1">
+                        <td className="sticky left-0 z-10 w-[96px] min-w-[96px] border-r border-b border-slate-200 bg-inherit px-2 py-1">
                           <div className="flex items-center justify-between gap-2">
                             <span
                               className="truncate font-medium text-slate-700"
@@ -2089,7 +2125,7 @@ export function ScheduleGridView({
                               {row.trainerName}
                             </span>
                             <span
-                              className="rounded px-1.5 py-0.5 text-[9px] font-semibold text-slate-900"
+                              className="rounded px-1.5 py-0.5 text-[0.5625rem] font-semibold text-slate-900"
                               style={{
                                 backgroundColor: row.branchId
                                   ? (branchColorById.get(row.branchId) ?? "#E2E8F0")
@@ -2119,7 +2155,7 @@ export function ScheduleGridView({
                                       DISPLAY_TIME_SLOTS[cellIndex],
                                     )
                                   }
-                                  className="h-full w-full px-1 py-2 text-[10px] text-transparent hover:bg-slate-100/60 hover:text-slate-500 focus:ring-1 focus:ring-blue-400 focus:outline-none focus:ring-inset"
+                                  className="h-full w-full px-1 py-2 text-[0.625rem] text-transparent hover:bg-slate-100/60 hover:text-slate-500 focus:ring-1 focus:ring-blue-400 focus:outline-none focus:ring-inset"
                                   title="Create"
                                 >
                                   +
@@ -2170,16 +2206,16 @@ export function ScheduleGridView({
                               >
                                 <div className="flex items-start gap-1">
                                   <span
-                                    className={`${typeColorClass} mt-0.5 flex h-3 w-3 flex-shrink-0 items-center justify-center rounded text-[8px] font-bold text-white`}
+                                    className={`${typeColorClass} mt-0.5 flex h-3 w-3 flex-shrink-0 items-center justify-center rounded text-[0.5rem] font-bold text-white`}
                                   >
                                     {typeLabel}
                                   </span>
                                   <div className="min-w-0 flex-1 overflow-hidden">
-                                    <div className="overflow-hidden text-[10px] leading-tight font-medium text-ellipsis whitespace-nowrap text-slate-800">
+                                    <div className="overflow-hidden text-[0.625rem] leading-tight font-medium text-ellipsis whitespace-nowrap text-slate-800">
                                       {memberText}
                                     </div>
                                     {cell.slot.slotStatus && (
-                                      <div className="overflow-hidden text-ellipsis whitespace-nowrap text-[9px] text-slate-500">
+                                      <div className="overflow-hidden text-ellipsis whitespace-nowrap text-[0.5625rem] text-slate-500">
                                         {cell.slot.slotStatus}
                                       </div>
                                     )}
@@ -2233,6 +2269,8 @@ export function ScheduleGridView({
           members={members}
           lockedBranchId={lockedBranchId}
           canCreateGroupSession={canCreateGroupSession}
+          groupClassOptions={groupClassOptions ?? []}
+          groupClassDefaultCapacityByName={groupClassDefaultCapacityByName}
         />
       ) : null}
     </>

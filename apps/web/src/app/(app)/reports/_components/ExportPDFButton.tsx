@@ -5,7 +5,15 @@ import { useCallback, useState } from "react";
 // Clean SVG Icon
 function FileDownIcon({ className }: { className?: string }) {
   return (
-    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
       <polyline points="14,2 14,8 20,8" />
       <path d="M12 18v-6" />
@@ -167,12 +175,19 @@ export function ExportPDFButton({
   className = "",
 }: ExportPDFButtonProps) {
   const [isExporting, setIsExporting] = useState(false);
+  const [toast, setToast] = useState<
+    { kind: "error"; message: string } | null
+  >(null);
 
   const handleExportPDF = useCallback(async () => {
     setIsExporting(true);
 
     let restoreColors: (() => void) | null = null;
-    let originalStyles: { width: string; maxWidth: string; overflow: string } | null = null;
+    let originalStyles: {
+      width: string;
+      maxWidth: string;
+      overflow: string;
+    } | null = null;
 
     try {
       // Dynamically import html2canvas and jspdf for client-side only
@@ -253,7 +268,11 @@ export function ExportPDFButton({
       const imgData = canvas.toDataURL("image/png", 1.0);
 
       // A4 portrait dimensions in mm
-      const pdf = new jsPDF({ unit: "mm", format: "a4", orientation: "portrait" });
+      const pdf = new jsPDF({
+        unit: "mm",
+        format: "a4",
+        orientation: "portrait",
+      });
       const pageWidth = 210;
       const pageHeight = 297;
       const margin = 10;
@@ -290,7 +309,10 @@ export function ExportPDFButton({
       pdf.save(`${filename}.pdf`);
     } catch (error) {
       console.error("Error generating PDF:", error);
-      alert(`Error generating PDF: ${error instanceof Error ? error.message : "Unknown error"}`);
+      setToast({
+        kind: "error",
+        message: `Error generating PDF: ${error instanceof Error ? error.message : "Unknown error"}`,
+      });
     } finally {
       // Ensure cleanup happens even on error
       if (restoreColors) {
@@ -309,13 +331,37 @@ export function ExportPDFButton({
   }, [targetId, filename]);
 
   return (
-    <button
-      onClick={handleExportPDF}
-      disabled={isExporting}
-      className={`btn-primary gap-2 disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
-    >
-      <FileDownIcon className="h-4 w-4" />
-      {isExporting ? "Exporting..." : "Export as PDF"}
-    </button>
+    <>
+      {toast ? (
+        <div
+          className="fixed bottom-4 right-4 z-[100] max-w-sm rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900 shadow-lg"
+          role="status"
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div className="font-medium leading-snug">{toast.message}</div>
+            <button
+              type="button"
+              className="text-xs opacity-70 hover:opacity-100"
+              onClick={() => setToast(null)}
+              aria-label="Dismiss"
+            >
+              ✕
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      <button
+        onClick={() => {
+          setToast(null);
+          void handleExportPDF();
+        }}
+        disabled={isExporting}
+        className={`btn-primary gap-2 disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
+      >
+        <FileDownIcon className="h-4 w-4" />
+        {isExporting ? "Exporting..." : "Export as PDF"}
+      </button>
+    </>
   );
 }

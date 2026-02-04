@@ -152,8 +152,8 @@ export default async function PackageSettingsPage({
 
           <div className="md:col-span-3" />
 
-          <button type="submit" className="btn-primary">
-            Add Package
+          <button type="submit" className="btn-add">
+            + Add Package
           </button>
         </form>
 

@@ -46,6 +46,14 @@ const BRANCHES = [
   { name: "Kelapa Gading", code: "KG", color: "#FFD966" },
   { name: "Pantai Indah Kapuk", code: "PIK", color: "#EA9999" },
 ];
+
+const GROUP_CLASSES = [
+  "Posture Correction",
+  "Lower Back Pain",
+  "Knee Pain",
+  "Postpartum Recovery",
+  "Senior Group Class",
+];
 const DEMO_TAG = "Demo";
 const CUSTOMER_COUNT_PER_BRANCH = 40; // 40 x 3 branches = 120 customers
 const MAX_SALES_PER_CUSTOMER = 3;
@@ -368,6 +376,27 @@ async function main() {
     if (!existing) branchesCreated++;
   }
 
+  // ─────────────────────────────────────────────────────────────────────────
+  // GROUP CLASSES: Master data for Scheduling dropdown.
+  // Idempotent upsert by name.
+  // ─────────────────────────────────────────────────────────────────────────
+
+  let groupClassesCreated = 0;
+  for (const [idx, name] of GROUP_CLASSES.entries()) {
+    const existing = await prisma.groupClass.findUnique({
+      where: { name },
+      select: { id: true },
+    });
+
+    await prisma.groupClass.upsert({
+      where: { name },
+      create: { name, status: "active", sortOrder: idx, defaultCapacity: 10 },
+      update: { status: "active", sortOrder: idx, defaultCapacity: 10 },
+    });
+
+    if (!existing) groupClassesCreated++;
+  }
+
   let created = 0;
   let updated = 0;
 
@@ -525,6 +554,9 @@ async function main() {
 
   console.log(
     `Seeded branches: ${BRANCHES.length} total (${branchesCreated} created).`,
+  );
+  console.log(
+    `Seeded group classes: ${GROUP_CLASSES.length} total (${groupClassesCreated} created).`,
   );
 
   if (!shouldSeedDemo) {

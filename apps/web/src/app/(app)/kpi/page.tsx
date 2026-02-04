@@ -1,10 +1,13 @@
 import { PageTitle } from "@/components/PageTitle";
 import { AutoRefreshQueryForm } from "@/components/AutoRefreshQueryForm";
+import { BranchPill } from "@/components/BranchPill";
 import { prisma } from "@/lib/db";
 import { getBranchId, getRole } from "@/lib/auth";
 import { getLocale, t } from "@/lib/i18n";
 import { upsertBusinessKpiYearTargetAction } from "./actions";
 import Link from "next/link";
+import { ConfirmingYearTargetForm } from "./ConfirmingYearTargetForm";
+import { DownloadCsvButton } from "../../../components/DownloadCsvButton";
 
 function parseFiscalYearEndParam(value: string | undefined): number {
   const now = new Date();
@@ -138,12 +141,14 @@ export default async function KpiPage({
     trainerModeParam === "salary" ? "salary" : "branch";
   const trainerView: "monthly" | "weekly" =
     trainerViewParam === "weekly" ? "weekly" : "monthly";
+  const periodMode: "monthly" | "yearly" = isTrainerView ? "monthly" : "yearly";
 
   const buildKpiHref = (
     overrides: Record<string, string | null | undefined>,
   ): string => {
     const usp = new URLSearchParams();
     for (const [k, v] of Object.entries(sp)) {
+      if (k === "period" || k === "month") continue;
       if (typeof v === "string" && v.length) usp.set(k, v);
     }
     for (const [k, v] of Object.entries(overrides)) {
@@ -164,13 +169,21 @@ export default async function KpiPage({
     take: 500,
   });
 
+  const defaultBranchIdForRole =
+    !scopedBranchId &&
+    !branchParam &&
+    role === "management" &&
+    branches.length > 0
+      ? branches[0].id
+      : null;
+
   const selectedBranchId =
     scopedBranchId ??
     (branchParam === ALL_BRANCHES
       ? ALL_BRANCHES
       : branchParam && branches.some((b) => b.id === branchParam)
         ? branchParam
-        : ALL_BRANCHES);
+        : (defaultBranchIdForRole ?? ALL_BRANCHES));
 
   const isAllBranches =
     Boolean(!scopedBranchId) && selectedBranchId === ALL_BRANCHES;
@@ -227,9 +240,9 @@ export default async function KpiPage({
   const fyStartDate = periodsToShow[0].startDate;
   const fyEndDate = periodsToShow[periodsToShow.length - 1].endDate;
 
-  const canEditTargets = role === "admin" || role === "management";
+  const canSeeYearTargetEdit = role === "admin" || role === "management";
   const canEditYearTarget =
-    canEditTargets &&
+    canSeeYearTargetEdit &&
     !isAllBranches &&
     Boolean(selectedBranchId) &&
     selectedBranchId !== ALL_BRANCHES;
@@ -418,44 +431,54 @@ export default async function KpiPage({
   });
 
   // 5b. ClassSession per trainer (for per-trainer KPI)
-  const trainerSessions = !isAllBranches
-    ? await prisma.classSession.findMany({
-        where: {
-          ...branchFilter,
-          date: { gte: trainerWindow.start, lte: trainerWindow.end },
-          status: { in: ["done"] },
-          trainerId: { not: null },
-        },
+  const trainerSessions = await prisma.classSession.findMany({
+    where: {
+      ...branchFilter,
+      date: { gte: trainerWindow.start, lte: trainerWindow.end },
+      status: { in: ["done"] },
+      trainerId: { not: null },
+    },
+    select: {
+      id: true,
+      trainerId: true,
+      date: true,
+      startTime: true,
+      endTime: true,
+      kind: true,
+      groupName: true,
+      trainer: {
         select: {
           id: true,
-          trainerId: true,
-          date: true,
-          startTime: true,
-          endTime: true,
-          kind: true,
-          groupName: true,
-          trainer: { select: { id: true, name: true } },
-          bookings: { select: { customerId: true, status: true } },
+          name: true,
+          branchId: true,
+          branch: { select: { id: true, name: true, code: true, color: true, status: true } },
         },
-      })
-    : [];
+      },
+      bookings: { select: { customerId: true, status: true } },
+    },
+  });
 
   // 5c. Trial reservations per trainer
-  const trialsPerTrainer = !isAllBranches
-    ? await prisma.trialReservation.findMany({
-        where: {
-          ...branchFilter,
-          status: "done",
-          trialAt: { gte: trainerWindow.start, lte: trainerWindow.end },
-          trainerId: { not: null },
-        },
+  const trialsPerTrainer = await prisma.trialReservation.findMany({
+    where: {
+      ...branchFilter,
+      status: "done",
+      trialAt: { gte: trainerWindow.start, lte: trainerWindow.end },
+      trainerId: { not: null },
+    },
+    select: {
+      trainerId: true,
+      trialAt: true,
+      trainer: {
         select: {
-          trainerId: true,
-          trialAt: true,
-          trainer: { select: { id: true, name: true } },
+          id: true,
+          name: true,
+          branchId: true,
+          branch: { select: { id: true, name: true, code: true, color: true, status: true } },
         },
-      })
-    : [];
+      },
+    },
+  });
 
   // Aggregate per-trainer stats
   const attendedStatuses = new Set(["attended", "late"]);
@@ -464,6 +487,11 @@ export default async function KpiPage({
     string,
     {
       name: string;
+      branchId: string | null;
+      branchName: string | null;
+      branchCode: string | null;
+      branchColor: string | null;
+      branchStatus: "active" | "inactive" | null;
       conductMinutes: number;
       sessionsCount: number;
       trialsDone: number;
@@ -480,6 +508,11 @@ export default async function KpiPage({
     {
       trainerId: string;
       name: string;
+      branchId: string | null;
+      branchName: string | null;
+      branchCode: string | null;
+      branchColor: string | null;
+      branchStatus: "active" | "inactive" | null;
       weekStart: Date;
       weekEnd: Date;
       conductMinutes: number;
@@ -493,7 +526,18 @@ export default async function KpiPage({
     }
   >();
 
-  const getTrainerWeekStat = (trainerId: string, name: string, date: Date) => {
+  const getTrainerWeekStat = (
+    trainerId: string,
+    name: string,
+    date: Date,
+    branch?: {
+      id?: string | null;
+      name?: string | null;
+      code?: string | null;
+      color?: string | null;
+      status?: "active" | "inactive" | null;
+    },
+  ) => {
     const ws = weekStartMonday(date);
     const weekKey = ws.toISOString().slice(0, 10);
     const key = `${trainerId}|${weekKey}`;
@@ -504,6 +548,11 @@ export default async function KpiPage({
       trainerWeekStats.set(key, {
         trainerId,
         name,
+        branchId: branch?.id ?? null,
+        branchName: branch?.name ?? null,
+        branchCode: branch?.code ?? null,
+        branchColor: branch?.color ?? null,
+        branchStatus: branch?.status ?? null,
         weekStart: ws,
         weekEnd: we,
         conductMinutes: 0,
@@ -526,9 +575,6 @@ export default async function KpiPage({
   const uniqueCustomerIds = Array.from(new Set(allCustomerIds));
 
   const memberPasses =
-    !isAllBranches &&
-    selectedBranchId &&
-    selectedBranchId !== ALL_BRANCHES &&
     uniqueCustomerIds.length > 0
       ? await prisma.customerPass.findMany({
           where: {
@@ -539,7 +585,7 @@ export default async function KpiPage({
               { expiresAt: null },
               { expiresAt: { gte: trainerWindow.start } },
             ],
-            sale: { branchId: selectedBranchId },
+            sale: branchFilter,
           },
           select: {
             customerId: true,
@@ -577,9 +623,15 @@ export default async function KpiPage({
 
   for (const session of trainerSessions) {
     if (!session.trainerId) continue;
+    const trainerBranch = session.trainer?.branch ?? null;
     if (!trainerStats.has(session.trainerId)) {
       trainerStats.set(session.trainerId, {
         name: session.trainer?.name ?? "Unknown",
+        branchId: trainerBranch?.id ?? null,
+        branchName: trainerBranch?.name ?? null,
+        branchCode: trainerBranch?.code ?? null,
+        branchColor: trainerBranch?.color ?? null,
+        branchStatus: trainerBranch?.status ?? null,
         conductMinutes: 0,
         sessionsCount: 0,
         trialsDone: 0,
@@ -591,10 +643,18 @@ export default async function KpiPage({
       });
     }
     const stats = trainerStats.get(session.trainerId)!;
+    if (!stats.branchId && trainerBranch?.id) {
+      stats.branchId = trainerBranch.id;
+      stats.branchName = trainerBranch.name ?? null;
+      stats.branchCode = trainerBranch.code ?? null;
+      stats.branchColor = trainerBranch.color ?? null;
+      stats.branchStatus = trainerBranch.status ?? null;
+    }
     const weekStats = getTrainerWeekStat(
       session.trainerId,
       stats.name,
       session.date,
+      trainerBranch ?? undefined,
     );
     stats.sessionsCount += 1;
     weekStats.sessionsCount += 1;
@@ -639,9 +699,15 @@ export default async function KpiPage({
 
   for (const trial of trialsPerTrainer) {
     if (!trial.trainerId) continue;
+    const trainerBranch = trial.trainer?.branch ?? null;
     if (!trainerStats.has(trial.trainerId)) {
       trainerStats.set(trial.trainerId, {
         name: trial.trainer?.name ?? "Unknown",
+        branchId: trainerBranch?.id ?? null,
+        branchName: trainerBranch?.name ?? null,
+        branchCode: trainerBranch?.code ?? null,
+        branchColor: trainerBranch?.color ?? null,
+        branchStatus: trainerBranch?.status ?? null,
         conductMinutes: 0,
         sessionsCount: 0,
         trialsDone: 0,
@@ -652,14 +718,23 @@ export default async function KpiPage({
         groupConducts: 0,
       });
     }
-    trainerStats.get(trial.trainerId)!.trialsDone += 1;
+    const stats = trainerStats.get(trial.trainerId)!;
+    if (!stats.branchId && trainerBranch?.id) {
+      stats.branchId = trainerBranch.id;
+      stats.branchName = trainerBranch.name ?? null;
+      stats.branchCode = trainerBranch.code ?? null;
+      stats.branchColor = trainerBranch.color ?? null;
+      stats.branchStatus = trainerBranch.status ?? null;
+    }
+    stats.trialsDone += 1;
 
     if (trial.trialAt) {
-      const name = trainerStats.get(trial.trainerId)!.name;
+      const name = stats.name;
       const weekStats = getTrainerWeekStat(
         trial.trainerId,
         name,
         trial.trialAt,
+        trainerBranch ?? undefined,
       );
       weekStats.trialsDone += 1;
     }
@@ -669,6 +744,11 @@ export default async function KpiPage({
     .map(([id, stats]) => ({
       id,
       name: stats.name,
+      branchId: stats.branchId,
+      branchName: stats.branchName,
+      branchCode: stats.branchCode,
+      branchColor: stats.branchColor,
+      branchStatus: stats.branchStatus,
       conductHours: stats.conductMinutes / 60,
       sessionsCount: stats.sessionsCount,
       trialsDone: stats.trialsDone,
@@ -684,6 +764,11 @@ export default async function KpiPage({
     .map((stats) => ({
       trainerId: stats.trainerId,
       name: stats.name,
+      branchId: stats.branchId,
+      branchName: stats.branchName,
+      branchCode: stats.branchCode,
+      branchColor: stats.branchColor,
+      branchStatus: stats.branchStatus,
       weekStart: stats.weekStart,
       weekEnd: stats.weekEnd,
       conductHours: stats.conductMinutes / 60,
@@ -907,7 +992,7 @@ export default async function KpiPage({
     const oneSessionUnitPrice =
       conductHours > 0 ? totalSalesAmount / conductHours : null;
 
-    const label = `${monthNameFmt.format(new Date(p.year, p.month - 1, 1))} '${String(p.year).slice(-2)}`;
+    const label = `${monthNameFmt.format(new Date(p.year, p.month - 1, 1))}`;
 
     monthly.push({
       period: p.period,
@@ -928,6 +1013,8 @@ export default async function KpiPage({
       totalSalesAmount,
     });
   }
+
+  const monthlyDisplay = monthly;
 
   const monthsWithData = monthly.filter((m) => m.hasData);
   const hasAnyDataInYear = monthsWithData.length > 0;
@@ -1011,198 +1098,307 @@ export default async function KpiPage({
     const { kind, actual, target } = args;
     if (actual == null || target == null) return "—";
     const diff = actual - target;
-    const sign = diff > 0 ? "+" : "";
-    if (kind === "int") return `${sign}${numberFormatInt.format(diff)}`;
-    if (kind === "pct") return `${sign}${numberFormatPct.format(diff)}%`;
-    if (kind === "float1") return `${sign}${numberFormat1Dec.format(diff)}`;
-    return `${sign}${currencyIdr.format(Math.round(diff))}`;
+    const sign = diff > 0 ? "+" : diff < 0 ? "-" : "";
+    if (kind === "int") return `${diff > 0 ? "+" : ""}${numberFormatInt.format(diff)}`;
+    if (kind === "pct") return `${diff > 0 ? "+" : ""}${numberFormatPct.format(diff)}%`;
+    if (kind === "float1")
+      return `${diff > 0 ? "+" : ""}${numberFormat1Dec.format(diff)}`;
+    return `${sign}${fmtIdrCompactNoSymbol(Math.abs(Math.round(diff)))}`;
   };
 
-  const totalMetrics: Array<{
-    label: string;
-    title?: string;
-    value: string;
-  }> = [
+  const fmtValue = (
+    kind: "int" | "pct" | "currency" | "float1",
+    value: number | null | undefined,
+  ): string => {
+    if (value == null) return "—";
+    if (kind === "int") return numberFormatInt.format(value);
+    if (kind === "pct") return `${numberFormatPct.format(value)}%`;
+    if (kind === "float1") return numberFormat1Dec.format(value);
+    const sign = value < 0 ? "-" : "";
+    return `${sign}${fmtIdrNoSymbol(Math.abs(Math.round(value)))}`;
+  };
+
+  const numberFormatCompactInt = new Intl.NumberFormat("en-US", {
+    maximumFractionDigits: 1,
+    notation: "compact",
+    compactDisplay: "short",
+  });
+  const currencyIdrCompact = new Intl.NumberFormat("id-ID", {
+    style: "currency",
+    currency: "IDR",
+    notation: "compact",
+    compactDisplay: "short",
+    maximumFractionDigits: 1,
+  });
+
+  const stripIdrSymbol = (s: string): string =>
+    s.replace(/^\s*Rp[\s\u00A0]*/i, "");
+
+  const fmtIdrNoSymbol = (value: number): string =>
+    stripIdrSymbol(currencyIdr.format(value));
+
+  const fmtIdrCompactNoSymbol = (value: number): string =>
+    stripIdrSymbol(currencyIdrCompact.format(value));
+
+  const fmtValueTight = (
+    kind: "int" | "pct" | "currency" | "float1",
+    value: number | null | undefined,
+  ): string => {
+    if (value == null) return "—";
+    if (kind === "pct") return `${numberFormatPct.format(value)}%`;
+    if (kind === "float1") return numberFormat1Dec.format(value);
+    if (kind === "int") {
+      return Math.abs(value) >= 10000
+        ? numberFormatCompactInt.format(value)
+        : numberFormatInt.format(value);
+    }
+    const sign = value < 0 ? "-" : "";
+    return `${sign}${fmtIdrCompactNoSymbol(Math.abs(value))}`;
+  };
+
+  const monthlyRenewalRate = (m: MonthlyKpi): number | null => {
+    if (!m.hasData) return null;
+    const denom = m.ticketBuyersRenewal + m.withdrawalsNotRenewed;
+    if (denom <= 0) return null;
+    return (m.ticketBuyersRenewal / denom) * 100;
+  };
+
+  const kpiMatrixRows = [
     {
+      key: "trialDone",
       label: t(locale, "kpi.trialBookingDone"),
       title: "Trial reservation yang sudah done",
-      value: hasAnyDataInYear
-        ? numberFormatInt.format(yearScore.trialDone)
-        : "—",
+      colClassName: "w-[6%]",
+      invertGap: false,
+      kind: "int",
+      targetField: "target.trialDone",
+      inputMode: "numeric",
+      getMonth: (m: MonthlyKpi) => (m.hasData ? m.trialDone : null),
+      getScore: () => (hasAnyDataInYear ? yearScore.trialDone : null),
+      getTarget: () => yearTarget?.trialDone ?? null,
     },
     {
+      key: "ticketBuyers",
       label: t(locale, "kpi.ticketBuyersNewRenew"),
       title: "Pembelian tiket (New + Renewal)",
-      value: hasAnyDataInYear
-        ? numberFormatInt.format(yearScore.ticketBuyers)
-        : "—",
+      colClassName: "w-[9%]",
+      invertGap: false,
+      kind: "int",
+      targetField: "target.ticketBuyers",
+      inputMode: "numeric",
+      getMonth: (m: MonthlyKpi) => (m.hasData ? m.ticketBuyers : null),
+      getScore: () => (hasAnyDataInYear ? yearScore.ticketBuyers : null),
+      getTarget: () => yearTarget?.ticketBuyers ?? null,
     },
     {
+      key: "renewal",
       label: t(locale, "kpi.renewal"),
       title: "Pembelian tiket renewal",
-      value: hasAnyDataInYear
-        ? numberFormatInt.format(yearScore.ticketBuyersRenewal)
-        : "—",
+      colClassName: "w-[5%]",
+      invertGap: false,
+      kind: "int",
+      targetField: "target.ticketBuyersRenewal",
+      inputMode: "numeric",
+      getMonth: (m: MonthlyKpi) =>
+        m.hasData ? m.ticketBuyersRenewal : null,
+      getScore: () =>
+        hasAnyDataInYear ? yearScore.ticketBuyersRenewal : null,
+      getTarget: () => yearTarget?.ticketBuyersRenewal ?? null,
     },
     {
+      key: "buyRate",
       label: t(locale, "kpi.ticketBuyRate"),
       title: "Ticket Buyers ÷ Trial Done",
-      value:
-        !hasAnyDataInYear || yearScore.ticketBuyRateNewPct == null
-          ? "—"
-          : `${numberFormatPct.format(yearScore.ticketBuyRateNewPct)}%`,
+      colClassName: "w-[6%]",
+      invertGap: false,
+      kind: "pct",
+      targetField: "target.ticketBuyRateNewPct",
+      inputMode: "decimal",
+      getMonth: (m: MonthlyKpi) =>
+        m.hasData && m.ticketBuyRatePct != null ? m.ticketBuyRatePct : null,
+      getScore: () =>
+        hasAnyDataInYear ? yearScore.ticketBuyRateNewPct : null,
+      getTarget: () => yearTarget?.ticketBuyRateNewPct ?? null,
     },
     {
+      key: "renewalRate",
       label: t(locale, "kpi.ticketBuyRateRenewal"),
       title: "Renewal ÷ (Renewal + Withdrawals)",
-      value:
-        !hasAnyDataInYear || yearScore.ticketBuyRateRenewalPct == null
-          ? "—"
-          : `${numberFormatPct.format(yearScore.ticketBuyRateRenewalPct)}%`,
+      colClassName: "w-[9%]",
+      invertGap: false,
+      kind: "pct",
+      targetField: "target.ticketBuyRateRenewalPct",
+      inputMode: "decimal",
+      getMonth: (m: MonthlyKpi) => monthlyRenewalRate(m),
+      getScore: () =>
+        hasAnyDataInYear ? yearScore.ticketBuyRateRenewalPct : null,
+      getTarget: () => yearTarget?.ticketBuyRateRenewalPct ?? null,
     },
     {
+      key: "activeMembers",
       label: t(locale, "kpi.membershipActive"),
       title: "Member aktif (bulan terakhir)",
-      value: hasAnyDataInYear
-        ? numberFormatInt.format(yearScore.activeMembers)
-        : "—",
+      colClassName: "w-[7%]",
+      invertGap: false,
+      kind: "int",
+      targetField: "target.activeMembers",
+      inputMode: "numeric",
+      getMonth: (m: MonthlyKpi) => (m.hasData ? m.activeMembers : null),
+      getScore: () => (hasAnyDataInYear ? yearScore.activeMembers : null),
+      getTarget: () => yearTarget?.activeMembers ?? null,
     },
     {
+      key: "sessionHrs",
       label: t(locale, "kpi.sessionConduct"),
       title: "Total jam sesi (ClassSession)",
-      value: hasAnyDataInYear
-        ? numberFormat1Dec.format(yearScore.conductHours)
-        : "—",
+      colClassName: "w-[7%]",
+      invertGap: false,
+      kind: "float1",
+      targetField: "target.conductHours",
+      inputMode: "decimal",
+      getMonth: (m: MonthlyKpi) => (m.hasData ? m.conductHours : null),
+      getScore: () => (hasAnyDataInYear ? yearScore.conductHours : null),
+      getTarget: () => yearTarget?.conductHours ?? null,
     },
     {
+      key: "withdrawals",
       label: t(locale, "kpi.withdrawalsNotRenewed"),
       title: "Member inactive (withdrawals)",
-      value: hasAnyDataInYear
-        ? numberFormatInt.format(yearScore.withdrawalsNotRenewed)
-        : "—",
+      colClassName: "w-[10%]",
+      invertGap: true,
+      kind: "int",
+      targetField: "target.withdrawalsNotRenewed",
+      inputMode: "numeric",
+      getMonth: (m: MonthlyKpi) =>
+        m.hasData ? m.withdrawalsNotRenewed : null,
+      getScore: () =>
+        hasAnyDataInYear ? yearScore.withdrawalsNotRenewed : null,
+      getTarget: () => yearTarget?.withdrawalsNotRenewed ?? null,
     },
     {
+      key: "avgVisits",
       label: t(locale, "kpi.avgVisitsPerMonth"),
       title: "Visits ÷ Active Members",
-      value:
-        !hasAnyDataInYear || yearScore.avgVisitsPerMonth == null
-          ? "—"
-          : numberFormat1Dec.format(yearScore.avgVisitsPerMonth),
+      colClassName: "w-[7%]",
+      invertGap: false,
+      kind: "float1",
+      targetField: "target.avgVisitsPerMonth",
+      inputMode: "decimal",
+      getMonth: (m: MonthlyKpi) =>
+        m.hasData ? m.avgVisitsPerMonth : null,
+      getScore: () => (hasAnyDataInYear ? yearScore.avgVisitsPerMonth : null),
+      getTarget: () => yearTarget?.avgVisitsPerMonth ?? null,
     },
     {
-      label: t(locale, "kpi.customerUnitPrice"),
+      key: "custUnit",
+      label: `${t(locale, "kpi.customerUnitPrice")} (Rp)`,
       title: "Total Sales ÷ Active Members",
-      value:
-        !hasAnyDataInYear || yearScore.customerUnitPrice == null
-          ? "—"
-          : currencyIdr.format(Math.round(yearScore.customerUnitPrice)),
+      colClassName: "w-[9%]",
+      invertGap: false,
+      kind: "currency",
+      targetField: "target.customerUnitPrice",
+      inputMode: "numeric",
+      getMonth: (m: MonthlyKpi) => (m.hasData ? m.customerUnitPrice : null),
+      getScore: () => (hasAnyDataInYear ? yearScore.customerUnitPrice : null),
+      getTarget: () => yearTarget?.customerUnitPrice ?? null,
     },
     {
-      label: t(locale, "kpi.oneSessionUnitPrice"),
+      key: "sessionUnit",
+      label: `${t(locale, "kpi.oneSessionUnitPrice")} (Rp)`,
       title: "Total Sales ÷ Conduct Hours",
-      value:
-        !hasAnyDataInYear || yearScore.oneSessionUnitPrice == null
-          ? "—"
-          : currencyIdr.format(Math.round(yearScore.oneSessionUnitPrice)),
+      colClassName: "w-[10%]",
+      invertGap: false,
+      kind: "currency",
+      targetField: "target.oneSessionUnitPrice",
+      inputMode: "numeric",
+      getMonth: (m: MonthlyKpi) => (m.hasData ? m.oneSessionUnitPrice : null),
+      getScore: () => (hasAnyDataInYear ? yearScore.oneSessionUnitPrice : null),
+      getTarget: () => yearTarget?.oneSessionUnitPrice ?? null,
     },
     {
-      label: t(locale, "kpi.monthlySales"),
+      key: "sales",
+      label: `${t(locale, "kpi.monthlySales")} (Rp)`,
       title: "Total sales amount",
-      value: hasAnyDataInYear
-        ? currencyIdr.format(Math.round(yearScore.totalSalesAmount))
-        : "—",
-    },
-  ];
-
-  const monthlyRows = [
-    {
-      label: t(locale, "kpi.trialBookingDone"),
-      fmt: (v: MonthlyKpi) =>
-        v.hasData ? numberFormatInt.format(v.trialDone) : "—",
-    },
-    {
-      label: t(locale, "kpi.ticketBuyersNewRenew"),
-      fmt: (v: MonthlyKpi) =>
-        v.hasData ? numberFormatInt.format(v.ticketBuyers) : "—",
-    },
-    {
-      label: t(locale, "kpi.ticketBuyRate"),
-      fmt: (v: MonthlyKpi) =>
-        !v.hasData || v.ticketBuyRatePct == null
-          ? "—"
-          : `${numberFormatPct.format(v.ticketBuyRatePct)}%`,
-    },
-    {
-      label: t(locale, "kpi.expired"),
-      fmt: (v: MonthlyKpi) =>
-        v.hasData ? numberFormatInt.format(v.expired) : "—",
-    },
-    {
-      label: t(locale, "kpi.renewal"),
-      fmt: (v: MonthlyKpi) =>
-        v.hasData ? numberFormatInt.format(v.ticketBuyersRenewal) : "—",
-    },
-    {
-      label: t(locale, "kpi.nonRenewal"),
-      fmt: (v: MonthlyKpi) =>
-        v.hasData ? numberFormatInt.format(v.withdrawalsNotRenewed) : "—",
+      colClassName: "w-[7%]",
+      invertGap: false,
+      kind: "currency",
+      targetField: "target.totalSalesAmount",
+      inputMode: "numeric",
+      getMonth: (m: MonthlyKpi) => (m.hasData ? m.totalSalesAmount : null),
+      getScore: () => (hasAnyDataInYear ? yearScore.totalSalesAmount : null),
+      getTarget: () => yearTarget?.totalSalesAmount ?? null,
     },
   ] as const;
 
-  const kpiHeaderShort = (key: string): string => {
-    const map: Record<string, Record<string, string>> = {
-      id: {
-        "kpi.trialBookingDone": "Trial Done",
-        "kpi.ticketBuyersNewRenew": "Ticket Buyers",
-        "kpi.renewal": "Renewal",
-        "kpi.ticketBuyRate": "Buy Rate",
-        "kpi.ticketBuyRateRenewal": "Renewal Rate",
-        "kpi.membershipActive": "Active Members",
-        "kpi.sessionConduct": "Session Hrs",
-        "kpi.withdrawalsNotRenewed": "Withdrawals",
-        "kpi.avgVisitsPerMonth": "Avg Visits/mo",
-        "kpi.customerUnitPrice": "Cust Unit",
-        "kpi.oneSessionUnitPrice": "Session Unit",
-        "kpi.monthlySales": "Sales",
-      },
-      en: {
-        "kpi.trialBookingDone": "Trial Done",
-        "kpi.ticketBuyersNewRenew": "Ticket Buyers",
-        "kpi.renewal": "Renewal",
-        "kpi.ticketBuyRate": "Buy Rate",
-        "kpi.ticketBuyRateRenewal": "Renewal Rate",
-        "kpi.membershipActive": "Active Members",
-        "kpi.sessionConduct": "Session Hrs",
-        "kpi.withdrawalsNotRenewed": "Withdrawals",
-        "kpi.avgVisitsPerMonth": "Avg Visits/mo",
-        "kpi.customerUnitPrice": "Cust Unit",
-        "kpi.oneSessionUnitPrice": "Session Unit",
-        "kpi.monthlySales": "Sales",
-      },
-      jp: {
-        "kpi.trialBookingDone": "体験",
-        "kpi.ticketBuyersNewRenew": "購入(新+更)",
-        "kpi.renewal": "更新",
-        "kpi.ticketBuyRate": "購入率",
-        "kpi.ticketBuyRateRenewal": "購入率(更)",
-        "kpi.membershipActive": "有効会員",
-        "kpi.sessionConduct": "実施時間",
-        "kpi.withdrawalsNotRenewed": "退会",
-        "kpi.avgVisitsPerMonth": "平均/月",
-        "kpi.customerUnitPrice": "顧客単価",
-        "kpi.oneSessionUnitPrice": "1回単価",
-        "kpi.monthlySales": "売上",
-      },
-    };
-
-    return map[locale]?.[key] ?? t(locale, key as never);
+  const gapNumber = (kpi: (typeof kpiMatrixRows)[number]): number | null => {
+    const actual = kpi.getScore();
+    const target = kpi.getTarget();
+    if (actual == null || target == null) return null;
+    return actual - target;
   };
+
+  const gapCellClassName = (
+    kpi: (typeof kpiMatrixRows)[number],
+  ): string => {
+    const gap = gapNumber(kpi);
+    if (gap == null) return "";
+    if (gap === 0) return "bg-slate-50/60 text-slate-700";
+    const isGood = kpi.invertGap ? gap < 0 : gap > 0;
+    return isGood
+      ? "bg-emerald-100/60 text-emerald-900"
+      : "bg-rose-100/60 text-rose-900";
+  };
+
+  const csvHeaders = [
+    t(locale, "kpi.period"),
+    ...kpiMatrixRows.map((row) => row.label),
+  ];
+
+  const csvRows = [
+    ...monthlyDisplay.map((m) => [
+      m.label,
+      ...kpiMatrixRows.map((row) => fmtValue(row.kind, row.getMonth(m))),
+    ]),
+    [
+      t(locale, "kpi.score"),
+      ...kpiMatrixRows.map((row) => fmtValue(row.kind, row.getScore())),
+    ],
+    [
+      t(locale, "kpi.target"),
+      ...kpiMatrixRows.map((row) => fmtValue(row.kind, row.getTarget())),
+    ],
+    [
+      t(locale, "kpi.gap"),
+      ...kpiMatrixRows.map((row) =>
+        fmtGap({
+          kind: row.kind,
+          actual: row.getScore(),
+          target: row.getTarget(),
+        }),
+      ),
+    ],
+  ];
+
+  const csvBranchSlug = (selectedBranch?.code ?? selectedBranch?.name ?? "all")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/(^-|-$)/g, "");
+  const csvFileName = `kpi-${fiscalYearEnd}-${csvBranchSlug || "branch"}.csv`;
 
   return (
     <div>
       <PageTitle
         title={t(locale, "page.kpi.title")}
         description={`${t(locale, "page.kpi.desc")} · ${isAllBranches ? t(locale, "kpi.allBranches") : (selectedBranch?.code ?? selectedBranch?.name ?? "Store")} · ${rangeLabel}`}
+        right={
+          !isTrainerView && periodMode === "yearly" ? (
+            <DownloadCsvButton
+              fileName={csvFileName}
+              headers={csvHeaders}
+              rows={csvRows}
+            />
+          ) : null
+        }
       />
 
       <div>
@@ -1221,7 +1417,7 @@ export default async function KpiPage({
             >
               {(fyOptions.length ? fyOptions : [fiscalYearEnd]).map((fy) => (
                 <option key={fy} value={String(fy)}>
-                  {fiscalRangeLabel(locale, fy)}
+                  {fy}
                 </option>
               ))}
             </select>
@@ -1251,10 +1447,19 @@ export default async function KpiPage({
           </label>
         </AutoRefreshQueryForm>
 
-        {!isTrainerView ? (
+        {!isTrainerView &&
+        periodMode === "yearly" &&
+        canSeeYearTargetEdit &&
+        !canEditYearTarget ? (
+          <div className="mt-2 text-xs text-slate-600">
+            Pilih branch (bukan All Branches) untuk edit target.
+          </div>
+        ) : null}
+
+        {!isTrainerView && periodMode === "monthly" ? (
           /* Monthly KPI (mobile) */
           <div className="mt-4 grid gap-3 lg:hidden">
-            {monthly.map((m) => (
+            {monthlyDisplay.map((m) => (
               <div
                 key={m.period}
                 className="rounded-lg bg-white/70 p-3 shadow-sm"
@@ -1263,14 +1468,14 @@ export default async function KpiPage({
                   {m.label}
                 </div>
                 <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-2">
-                  {monthlyRows.map((row) => (
+                  {kpiMatrixRows.map((row) => (
                     <div
-                      key={row.label}
+                      key={row.key}
                       className="col-span-2 grid grid-cols-2"
                     >
                       <div className="text-xs text-slate-600">{row.label}</div>
                       <div className="text-right text-sm font-medium text-slate-900">
-                        {row.fmt(m)}
+                        {fmtValue(row.kind, row.getMonth(m))}
                       </div>
                     </div>
                   ))}
@@ -1280,34 +1485,37 @@ export default async function KpiPage({
           </div>
         ) : null}
 
-        {!isTrainerView ? (
+        {!isTrainerView && periodMode === "monthly" ? (
           /* Monthly KPI (desktop table) */
           <div className="soft-table-wrap mt-4 hidden lg:block">
             <table className="w-full border-separate border-spacing-0 text-sm">
               <thead>
                 <tr className="soft-thead text-left text-xs font-semibold tracking-wide uppercase">
                   <th className="soft-th sticky left-0 z-10 min-w-[260px] bg-[rgba(226,232,240,0.9)] backdrop-blur">
-                    {t(locale, "kpi.monthly")} ({rangeLabel})
+                    {t(locale, "kpi.monthly")}
                   </th>
-                  {monthly.map((m) => (
-                    <th key={m.period} className="soft-th text-right">
+                  {monthlyDisplay.map((m) => (
+                    <th
+                      key={m.period}
+                      className="soft-th min-w-[72px] whitespace-nowrap text-center"
+                    >
                       {m.label}
                     </th>
                   ))}
                 </tr>
               </thead>
               <tbody>
-                {monthlyRows.map((row) => (
-                  <tr key={row.label} className="bg-white/60">
+                {kpiMatrixRows.map((row) => (
+                  <tr key={row.key} className="bg-white/60">
                     <td className="soft-td sticky left-0 z-10 bg-[rgba(255,255,255,0.85)] font-medium text-slate-900 backdrop-blur">
                       {row.label}
                     </td>
-                    {monthly.map((m) => (
+                    {monthlyDisplay.map((m) => (
                       <td
                         key={m.period}
-                        className="soft-td text-right text-slate-700"
+                        className="soft-td whitespace-nowrap text-center tabular-nums text-slate-700"
                       >
-                        {row.fmt(m)}
+                        {fmtValue(row.kind, row.getMonth(m))}
                       </td>
                     ))}
                   </tr>
@@ -1317,8 +1525,8 @@ export default async function KpiPage({
           </div>
         ) : null}
 
-        {/* Per-Trainer KPI (only when a specific branch is selected) */}
-        {!isAllBranches ? (
+        {/* Per-Trainer KPI */}
+        {periodMode === "monthly" ? (
           <div className="mt-6 rounded-xl bg-white/60 p-4 shadow-sm">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
@@ -1326,7 +1534,9 @@ export default async function KpiPage({
                   Trainer Conduct KPI
                 </div>
                 <div className="mt-1 text-xs text-slate-600">
-                  {selectedBranch?.name ?? "This branch"} ·{" "}
+                  {isAllBranches
+                    ? t(locale, "kpi.allBranches")
+                    : (selectedBranch?.name ?? "This branch")} ·{" "}
                   {trainerWindow.label}
                 </div>
               </div>
@@ -1341,6 +1551,12 @@ export default async function KpiPage({
                     name="trainerMode"
                     defaultValue={trainerMode}
                     className="soft-select mt-1"
+                    disabled={periodMode === "monthly"}
+                    title={
+                      periodMode === "monthly"
+                        ? "Monthly view uses calendar month."
+                        : undefined
+                    }
                   >
                     <option value="branch">Branch (1–end)</option>
                     <option value="salary">Salary (16–15)</option>
@@ -1353,11 +1569,13 @@ export default async function KpiPage({
                     name="trainerView"
                     defaultValue={trainerView}
                     className="soft-select mt-1"
-                    disabled={trainerMode === "salary"}
+                    disabled={periodMode === "monthly" || trainerMode === "salary"}
                     title={
-                      trainerMode === "salary"
-                        ? "Salary mode uses payroll range; weekly breakdown is shown within it."
-                        : undefined
+                      periodMode === "monthly"
+                        ? "Monthly view uses calendar month."
+                        : trainerMode === "salary"
+                          ? "Salary mode uses payroll range; weekly breakdown is shown within it."
+                          : undefined
                     }
                   >
                     <option value="monthly">Monthly</option>
@@ -1391,12 +1609,23 @@ export default async function KpiPage({
                     {trainerKpiList.map((trainer) => (
                       <tr key={trainer.id} className="bg-white/60">
                         <td className="soft-td font-medium text-slate-900">
-                          <a
-                            href={`/employees/${trainer.id}`}
-                            className="soft-link"
-                          >
-                            {trainer.name}
-                          </a>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <a
+                              href={`/employees/${trainer.id}`}
+                              className="soft-link"
+                            >
+                              {trainer.name}
+                            </a>
+                            {trainer.branchId ? (
+                              <BranchPill
+                                code={trainer.branchCode}
+                                name={trainer.branchName}
+                                color={trainer.branchColor}
+                                status={trainer.branchStatus}
+                                className="text-[10px]"
+                              />
+                            ) : null}
+                          </div>
                         </td>
                         <td className="soft-td text-right">
                           {trainer.sessionsCount}
@@ -1429,7 +1658,8 @@ export default async function KpiPage({
               )}
             </div>
 
-            {trainerMode === "salary" || trainerView === "weekly" ? (
+            {periodMode !== "monthly" &&
+            (trainerMode === "salary" || trainerView === "weekly") ? (
               <div className="mt-4">
                 <div className="text-xs font-semibold tracking-wide text-slate-700 uppercase">
                   Weekly breakdown
@@ -1466,12 +1696,23 @@ export default async function KpiPage({
                               {shortDateFmt.format(row.weekEnd)}
                             </td>
                             <td className="soft-td font-medium text-slate-900">
-                              <a
-                                href={`/employees/${row.trainerId}`}
-                                className="soft-link"
-                              >
-                                {row.name}
-                              </a>
+                              <div className="flex flex-wrap items-center gap-2">
+                                <a
+                                  href={`/employees/${row.trainerId}`}
+                                  className="soft-link"
+                                >
+                                  {row.name}
+                                </a>
+                                {row.branchId ? (
+                                  <BranchPill
+                                    code={row.branchCode}
+                                    name={row.branchName}
+                                    color={row.branchColor}
+                                    status={row.branchStatus}
+                                    className="text-[10px]"
+                                  />
+                                ) : null}
+                              </div>
                             </td>
                             <td className="soft-td text-right">
                               {row.sessionsCount}
@@ -1508,539 +1749,289 @@ export default async function KpiPage({
           </div>
         ) : null}
 
-        {!isTrainerView ? (
-          /* KPI Total (mobile) */
-          <div className="mt-4 grid gap-2 lg:hidden">
-            <div className="rounded-lg bg-white/70 p-3 shadow-sm">
-              <div className="text-sm font-semibold text-slate-900">
-                {isAllBranches
-                  ? `${t(locale, "kpi.total")} (${rangeLabel})`
-                  : selectedBranch
-                    ? `${selectedBranch.code ?? selectedBranch.name} · ${t(locale, "kpi.total")} (${rangeLabel})`
-                    : `Store · ${t(locale, "kpi.total")} (${rangeLabel})`}
-              </div>
-              <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                {totalMetrics.map((m) => (
-                  <div
-                    key={m.label}
-                    className="rounded-md bg-white/80 p-2"
-                    title={m.title}
-                  >
-                    <div className="text-[11px] font-semibold tracking-wide text-slate-500 uppercase">
-                      {m.label}
-                    </div>
-                    <div className="mt-1 text-base font-semibold text-slate-900">
-                      {m.value}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        ) : null}
-
-        {!isTrainerView ? (
-          /* KPI Total (desktop table) */
-          <div className="soft-table-wrap mt-4 hidden lg:block">
-            <table className="w-full border-separate border-spacing-0 text-sm">
-              <thead>
-                <tr className="soft-thead text-left text-xs font-semibold tracking-wide uppercase">
-                  <th className="soft-th min-w-[180px]">
-                    {isAllBranches
-                      ? `${t(locale, "kpi.total")} (${rangeLabel})`
-                      : selectedBranch
-                        ? `${selectedBranch.code ?? selectedBranch.name} · ${t(locale, "kpi.total")} (${rangeLabel})`
-                        : `Store · ${t(locale, "kpi.total")} (${rangeLabel})`}
-                  </th>
-                  <th
-                    className="soft-th"
-                    title={t(locale, "kpi.trialBookingDone")}
-                  >
-                    {kpiHeaderShort("kpi.trialBookingDone")}
-                  </th>
-                  <th
-                    className="soft-th"
-                    title={t(locale, "kpi.ticketBuyersNewRenew")}
-                  >
-                    {kpiHeaderShort("kpi.ticketBuyersNewRenew")}
-                  </th>
-                  <th className="soft-th" title={t(locale, "kpi.renewal")}>
-                    {kpiHeaderShort("kpi.renewal")}
-                  </th>
-                  <th
-                    className="soft-th"
-                    title={t(locale, "kpi.ticketBuyRate")}
-                  >
-                    {kpiHeaderShort("kpi.ticketBuyRate")}
-                  </th>
-                  <th
-                    className="soft-th"
-                    title={t(locale, "kpi.ticketBuyRateRenewal")}
-                  >
-                    {kpiHeaderShort("kpi.ticketBuyRateRenewal")}
-                  </th>
-                  <th
-                    className="soft-th"
-                    title={t(locale, "kpi.membershipActive")}
-                  >
-                    {kpiHeaderShort("kpi.membershipActive")}
-                  </th>
-                  <th
-                    className="soft-th"
-                    title={t(locale, "kpi.sessionConduct")}
-                  >
-                    {kpiHeaderShort("kpi.sessionConduct")}
-                  </th>
-                  <th
-                    className="soft-th"
-                    title={t(locale, "kpi.withdrawalsNotRenewed")}
-                  >
-                    {kpiHeaderShort("kpi.withdrawalsNotRenewed")}
-                  </th>
-                  <th
-                    className="soft-th"
-                    title={t(locale, "kpi.avgVisitsPerMonth")}
-                  >
-                    {kpiHeaderShort("kpi.avgVisitsPerMonth")}
-                  </th>
-                  <th
-                    className="soft-th"
-                    title={t(locale, "kpi.customerUnitPrice")}
-                  >
-                    {kpiHeaderShort("kpi.customerUnitPrice")}
-                  </th>
-                  <th
-                    className="soft-th"
-                    title={t(locale, "kpi.oneSessionUnitPrice")}
-                  >
-                    {kpiHeaderShort("kpi.oneSessionUnitPrice")}
-                  </th>
-                  <th className="soft-th" title={t(locale, "kpi.monthlySales")}>
-                    {kpiHeaderShort("kpi.monthlySales")}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr className="bg-white/60">
-                  <td className="soft-td font-semibold text-slate-900">
-                    {t(locale, "kpi.score")}
-                  </td>
-                  <td className="soft-td">
-                    {hasAnyDataInYear
-                      ? numberFormatInt.format(yearScore.trialDone)
-                      : "—"}
-                  </td>
-                  <td className="soft-td">
-                    {hasAnyDataInYear
-                      ? numberFormatInt.format(yearScore.ticketBuyers)
-                      : "—"}
-                  </td>
-                  <td className="soft-td">
-                    {hasAnyDataInYear
-                      ? numberFormatInt.format(yearScore.ticketBuyersRenewal)
-                      : "—"}
-                  </td>
-                  <td className="soft-td">
-                    {!hasAnyDataInYear || yearScore.ticketBuyRateNewPct == null
-                      ? "—"
-                      : `${numberFormatPct.format(yearScore.ticketBuyRateNewPct)}%`}
-                  </td>
-                  <td className="soft-td">
-                    {!hasAnyDataInYear ||
-                    yearScore.ticketBuyRateRenewalPct == null
-                      ? "—"
-                      : `${numberFormatPct.format(yearScore.ticketBuyRateRenewalPct)}%`}
-                  </td>
-                  <td className="soft-td">
-                    {hasAnyDataInYear
-                      ? numberFormatInt.format(yearScore.activeMembers)
-                      : "—"}
-                  </td>
-                  <td className="soft-td">
-                    {hasAnyDataInYear
-                      ? numberFormat1Dec.format(yearScore.conductHours)
-                      : "—"}
-                  </td>
-                  <td className="soft-td">
-                    {hasAnyDataInYear
-                      ? numberFormatInt.format(yearScore.withdrawalsNotRenewed)
-                      : "—"}
-                  </td>
-                  <td className="soft-td">
-                    {!hasAnyDataInYear || yearScore.avgVisitsPerMonth == null
-                      ? "—"
-                      : numberFormat1Dec.format(yearScore.avgVisitsPerMonth)}
-                  </td>
-                  <td className="soft-td">
-                    {!hasAnyDataInYear || yearScore.customerUnitPrice == null
-                      ? "—"
-                      : currencyIdr.format(
-                          Math.round(yearScore.customerUnitPrice),
-                        )}
-                  </td>
-                  <td className="soft-td">
-                    {!hasAnyDataInYear || yearScore.oneSessionUnitPrice == null
-                      ? "—"
-                      : currencyIdr.format(
-                          Math.round(yearScore.oneSessionUnitPrice),
-                        )}
-                  </td>
-                  <td className="soft-td">
-                    {hasAnyDataInYear
-                      ? currencyIdr.format(
-                          Math.round(yearScore.totalSalesAmount),
-                        )
-                      : "—"}
-                  </td>
-                </tr>
-
-                <tr className="bg-white/60">
-                  <td className="soft-td font-semibold text-slate-900">
-                    <div className="flex items-center gap-2">
-                      <span>Target</span>
-                      {canEditYearTarget ? (
-                        <Link
-                          href={buildKpiHref({ editYearTarget: "1" })}
-                          className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-slate-200 bg-white/70 text-xs text-slate-700 hover:bg-white"
-                          title="Edit yearly KPI target"
-                          aria-label="Edit yearly KPI target"
-                        >
-                          ✎
-                        </Link>
-                      ) : null}
-                    </div>
-                  </td>
-                  <td className="soft-td">
-                    {yearTarget
-                      ? numberFormatInt.format(yearTarget.trialDone)
-                      : "—"}
-                  </td>
-                  <td className="soft-td">
-                    {yearTarget
-                      ? numberFormatInt.format(yearTarget.ticketBuyers)
-                      : "—"}
-                  </td>
-                  <td className="soft-td">
-                    {yearTarget
-                      ? numberFormatInt.format(yearTarget.ticketBuyersRenewal)
-                      : "—"}
-                  </td>
-                  <td className="soft-td">
-                    {yearTarget
-                      ? `${numberFormatPct.format(yearTarget.ticketBuyRateNewPct)}%`
-                      : "—"}
-                  </td>
-                  <td className="soft-td">
-                    {yearTarget
-                      ? `${numberFormatPct.format(yearTarget.ticketBuyRateRenewalPct)}%`
-                      : "—"}
-                  </td>
-                  <td className="soft-td">
-                    {yearTarget
-                      ? numberFormatInt.format(yearTarget.activeMembers)
-                      : "—"}
-                  </td>
-                  <td className="soft-td">
-                    {yearTarget
-                      ? numberFormat1Dec.format(yearTarget.conductHours)
-                      : "—"}
-                  </td>
-                  <td className="soft-td">
-                    {yearTarget
-                      ? numberFormatInt.format(yearTarget.withdrawalsNotRenewed)
-                      : "—"}
-                  </td>
-                  <td className="soft-td">
-                    {yearTarget
-                      ? numberFormat1Dec.format(yearTarget.avgVisitsPerMonth)
-                      : "—"}
-                  </td>
-                  <td className="soft-td">
-                    {yearTarget
-                      ? currencyIdr.format(
-                          Math.round(yearTarget.customerUnitPrice),
-                        )
-                      : "—"}
-                  </td>
-                  <td className="soft-td">
-                    {yearTarget
-                      ? currencyIdr.format(
-                          Math.round(yearTarget.oneSessionUnitPrice),
-                        )
-                      : "—"}
-                  </td>
-                  <td className="soft-td">
-                    {yearTarget
-                      ? currencyIdr.format(
-                          Math.round(yearTarget.totalSalesAmount),
-                        )
-                      : "—"}
-                  </td>
-                </tr>
-
-                <tr className="bg-white/60">
-                  <td className="soft-td font-semibold text-slate-900">Gap</td>
-                  <td className="soft-td">
-                    {fmtGap({
-                      kind: "int",
-                      actual: hasAnyDataInYear ? yearScore.trialDone : null,
-                      target: yearTarget?.trialDone,
-                    })}
-                  </td>
-                  <td className="soft-td">
-                    {fmtGap({
-                      kind: "int",
-                      actual: hasAnyDataInYear ? yearScore.ticketBuyers : null,
-                      target: yearTarget?.ticketBuyers,
-                    })}
-                  </td>
-                  <td className="soft-td">
-                    {fmtGap({
-                      kind: "int",
-                      actual: hasAnyDataInYear
-                        ? yearScore.ticketBuyersRenewal
-                        : null,
-                      target: yearTarget?.ticketBuyersRenewal,
-                    })}
-                  </td>
-                  <td className="soft-td">
-                    {fmtGap({
-                      kind: "pct",
-                      actual: hasAnyDataInYear
-                        ? yearScore.ticketBuyRateNewPct
-                        : null,
-                      target: yearTarget?.ticketBuyRateNewPct,
-                    })}
-                  </td>
-                  <td className="soft-td">
-                    {fmtGap({
-                      kind: "pct",
-                      actual: hasAnyDataInYear
-                        ? yearScore.ticketBuyRateRenewalPct
-                        : null,
-                      target: yearTarget?.ticketBuyRateRenewalPct,
-                    })}
-                  </td>
-                  <td className="soft-td">
-                    {fmtGap({
-                      kind: "int",
-                      actual: hasAnyDataInYear ? yearScore.activeMembers : null,
-                      target: yearTarget?.activeMembers,
-                    })}
-                  </td>
-                  <td className="soft-td">
-                    {fmtGap({
-                      kind: "float1",
-                      actual: hasAnyDataInYear ? yearScore.conductHours : null,
-                      target: yearTarget?.conductHours,
-                    })}
-                  </td>
-                  <td className="soft-td">
-                    {fmtGap({
-                      kind: "int",
-                      actual: hasAnyDataInYear
-                        ? yearScore.withdrawalsNotRenewed
-                        : null,
-                      target: yearTarget?.withdrawalsNotRenewed,
-                    })}
-                  </td>
-                  <td className="soft-td">
-                    {fmtGap({
-                      kind: "float1",
-                      actual: hasAnyDataInYear
-                        ? yearScore.avgVisitsPerMonth
-                        : null,
-                      target: yearTarget?.avgVisitsPerMonth,
-                    })}
-                  </td>
-                  <td className="soft-td">
-                    {fmtGap({
-                      kind: "currency",
-                      actual: hasAnyDataInYear
-                        ? yearScore.customerUnitPrice
-                        : null,
-                      target: yearTarget?.customerUnitPrice,
-                    })}
-                  </td>
-                  <td className="soft-td">
-                    {fmtGap({
-                      kind: "currency",
-                      actual: hasAnyDataInYear
-                        ? yearScore.oneSessionUnitPrice
-                        : null,
-                      target: yearTarget?.oneSessionUnitPrice,
-                    })}
-                  </td>
-                  <td className="soft-td">
-                    {fmtGap({
-                      kind: "currency",
-                      actual: hasAnyDataInYear
-                        ? yearScore.totalSalesAmount
-                        : null,
-                      target: yearTarget?.totalSalesAmount,
-                    })}
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        ) : null}
-
-        {canEditYearTarget && editYearTarget ? (
-          <div className="soft-panel mt-6">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="text-sm font-medium">KPI Target (Year)</div>
-              <Link
-                href={buildKpiHref({ editYearTarget: null })}
-                className="soft-button-compact"
+        {!isTrainerView && periodMode === "yearly" ? (
+          /* KPI Yearly (single table) */
+          <div className="soft-table-wrap mt-4" style={{ overflowX: "hidden" }}>
+            {canEditYearTarget && editYearTarget ? (
+              <ConfirmingYearTargetForm
+                action={upsertBusinessKpiYearTargetAction}
+                cancelHref={buildKpiHref({
+                  editYearTarget: null,
+                  branchId: selectedBranchId,
+                })}
+                confirmMessage="Save yearly KPI targets?"
+                successMessage="Yearly KPI targets saved."
               >
-                Cancel
-              </Link>
-            </div>
-            <div className="mt-1 text-xs text-slate-600">
-              Admin-only. Saved for the selected fiscal year and branch.
-            </div>
+                <input type="hidden" name="branchId" value={selectedBranchId} />
+                <input
+                  type="hidden"
+                  name="fyEndYear"
+                  value={String(fiscalYearEnd)}
+                />
 
-            <form action={upsertBusinessKpiYearTargetAction} className="mt-4">
-              <input type="hidden" name="branchId" value={selectedBranchId} />
-              <input
-                type="hidden"
-                name="fyEndYear"
-                value={String(fiscalYearEnd)}
-              />
+                <div className="mb-2 flex items-center justify-end gap-2">
+                  <Link
+                    href={buildKpiHref({
+                      editYearTarget: null,
+                      branchId: selectedBranchId,
+                    })}
+                    className="soft-button-compact"
+                  >
+                    Cancel
+                  </Link>
+                  <button type="submit" className="btn-primary">
+                    Save
+                  </button>
+                </div>
 
-              <div className="grid gap-3 md:grid-cols-4">
-                <label className="block">
-                  <div className="text-xs text-slate-600">Trial Done</div>
-                  <input
-                    className="soft-input mt-1 w-full text-right"
-                    inputMode="numeric"
-                    name="target.trialDone"
-                    defaultValue={yearTarget?.trialDone ?? 0}
-                  />
-                </label>
+                <table className="w-full table-fixed border-separate border-spacing-0 text-[11px]">
+                  <colgroup>
+                    <col className="w-[8%]" />
+                    {kpiMatrixRows.map((kpi) => (
+                      <col
+                        key={kpi.key}
+                        className={kpi.colClassName ?? "w-[7%]"}
+                      />
+                    ))}
+                  </colgroup>
+                  <thead>
+                    <tr className="soft-thead text-left text-[10px] font-semibold tracking-wide uppercase">
+                      <th className="soft-th sticky left-0 z-10 min-w-[72px] bg-[rgba(226,232,240,0.9)] px-2 py-2 backdrop-blur">
+                        {t(locale, "kpi.period")}
+                      </th>
+                      {kpiMatrixRows.map((kpi) => (
+                        <th
+                          key={kpi.key}
+                          className="soft-th whitespace-normal break-words px-2 py-2 text-center leading-snug"
+                          title={kpi.title}
+                        >
+                          {kpi.label}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {monthlyDisplay.map((m) => (
+                      <tr key={m.period} className="bg-white/60">
+                        <td className="soft-td sticky left-0 z-10 min-w-[72px] bg-[rgba(255,255,255,0.85)] px-2 py-2 font-medium text-slate-900 backdrop-blur">
+                          {m.label}
+                        </td>
+                        {kpiMatrixRows.map((kpi) => (
+                          <td
+                            key={kpi.key}
+                            className="soft-td px-2 py-2 text-center tabular-nums text-slate-700"
+                            title={fmtValue(kpi.kind, kpi.getMonth(m))}
+                          >
+                            <div className="truncate">
+                              {fmtValueTight(kpi.kind, kpi.getMonth(m))}
+                            </div>
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
 
-                <label className="block">
-                  <div className="text-xs text-slate-600">Ticket Buyers</div>
-                  <input
-                    className="soft-input mt-1 w-full text-right"
-                    inputMode="numeric"
-                    name="target.ticketBuyers"
-                    defaultValue={yearTarget?.ticketBuyers ?? 0}
-                  />
-                </label>
+                    <tr className="bg-emerald-50/70">
+                      <td className="soft-td sticky left-0 z-10 min-w-[72px] bg-[rgba(236,253,245,0.92)] px-2 py-2 font-semibold text-emerald-900 backdrop-blur">
+                        {t(locale, "kpi.score")}
+                      </td>
+                      {kpiMatrixRows.map((kpi) => (
+                        <td
+                          key={kpi.key}
+                          className="soft-td px-2 py-2 text-center tabular-nums font-medium text-emerald-900"
+                          title={fmtValue(kpi.kind, kpi.getScore())}
+                        >
+                          <div className="truncate">
+                            {fmtValueTight(kpi.kind, kpi.getScore())}
+                          </div>
+                        </td>
+                      ))}
+                    </tr>
 
-                <label className="block">
-                  <div className="text-xs text-slate-600">Renewal</div>
-                  <input
-                    className="soft-input mt-1 w-full text-right"
-                    inputMode="numeric"
-                    name="target.ticketBuyersRenewal"
-                    defaultValue={yearTarget?.ticketBuyersRenewal ?? 0}
-                  />
-                </label>
+                    <tr className="bg-indigo-50/70">
+                      <td className="soft-td sticky left-0 z-10 min-w-[72px] bg-[rgba(224,231,255,0.92)] px-2 py-2 font-semibold text-indigo-900 backdrop-blur">
+                        {t(locale, "kpi.target")}
+                      </td>
+                      {kpiMatrixRows.map((kpi) => (
+                        <td
+                          key={kpi.key}
+                          className="soft-td px-2 py-2 text-center tabular-nums"
+                        >
+                          <input
+                            className="soft-input h-7 w-full px-1 py-1 text-center text-[11px]"
+                            inputMode={kpi.inputMode}
+                            name={kpi.targetField}
+                            defaultValue={kpi.getTarget() ?? ""}
+                          />
+                        </td>
+                      ))}
+                    </tr>
 
-                <label className="block">
-                  <div className="text-xs text-slate-600">Buy Rate %</div>
-                  <input
-                    className="soft-input mt-1 w-full text-right"
-                    inputMode="decimal"
-                    name="target.ticketBuyRateNewPct"
-                    defaultValue={yearTarget?.ticketBuyRateNewPct ?? 0}
-                  />
-                </label>
+                    <tr className="bg-amber-50/70">
+                      <td className="soft-td sticky left-0 z-10 min-w-[72px] bg-[rgba(255,251,235,0.92)] px-2 py-2 font-semibold text-amber-900 backdrop-blur">
+                        {t(locale, "kpi.gap")}
+                      </td>
+                      {kpiMatrixRows.map((kpi) => (
+                        <td
+                          key={kpi.key}
+                          className={`soft-td px-2 py-2 text-center tabular-nums font-medium ${gapCellClassName(kpi)}`}
+                          title={fmtGap({
+                            kind: kpi.kind,
+                            actual: kpi.getScore(),
+                            target: kpi.getTarget(),
+                          })}
+                        >
+                          <div className="truncate">
+                            {fmtGap({
+                              kind: kpi.kind,
+                              actual: kpi.getScore(),
+                              target: kpi.getTarget(),
+                            })}
+                          </div>
+                        </td>
+                      ))}
+                    </tr>
+                  </tbody>
+                </table>
+              </ConfirmingYearTargetForm>
+            ) : (
+              <div>
+              <table className="w-full table-fixed border-separate border-spacing-0 text-[11px]">
+                <colgroup>
+                  <col className="w-[8%]" />
+                  {kpiMatrixRows.map((kpi) => (
+                    <col
+                      key={kpi.key}
+                      className={kpi.colClassName ?? "w-[7%]"}
+                    />
+                  ))}
+                </colgroup>
+                <thead>
+                  <tr className="soft-thead text-left text-[10px] font-semibold tracking-wide uppercase">
+                    <th className="soft-th sticky left-0 z-10 min-w-[72px] bg-[rgba(226,232,240,0.9)] px-2 py-2 backdrop-blur">
+                      {t(locale, "kpi.period")}
+                    </th>
+                    {kpiMatrixRows.map((kpi) => (
+                      <th
+                        key={kpi.key}
+                        className="soft-th whitespace-normal break-words px-2 py-2 text-center leading-snug"
+                        title={kpi.title}
+                      >
+                        {kpi.label}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {monthlyDisplay.map((m) => (
+                    <tr key={m.period} className="bg-white/60">
+                      <td className="soft-td sticky left-0 z-10 min-w-[72px] bg-[rgba(255,255,255,0.85)] px-2 py-2 font-medium text-slate-900 backdrop-blur">
+                        {m.label}
+                      </td>
+                      {kpiMatrixRows.map((kpi) => (
+                        <td
+                          key={kpi.key}
+                          className="soft-td px-2 py-2 text-center tabular-nums text-slate-700"
+                          title={fmtValue(kpi.kind, kpi.getMonth(m))}
+                        >
+                          <div className="truncate">
+                            {fmtValueTight(kpi.kind, kpi.getMonth(m))}
+                          </div>
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
 
-                <label className="block">
-                  <div className="text-xs text-slate-600">Renewal Rate %</div>
-                  <input
-                    className="soft-input mt-1 w-full text-right"
-                    inputMode="decimal"
-                    name="target.ticketBuyRateRenewalPct"
-                    defaultValue={yearTarget?.ticketBuyRateRenewalPct ?? 0}
-                  />
-                </label>
+                  <tr className="bg-emerald-50/70">
+                    <td className="soft-td sticky left-0 z-10 min-w-[72px] bg-[rgba(236,253,245,0.92)] px-2 py-2 font-semibold text-emerald-900 backdrop-blur">
+                      {t(locale, "kpi.score")}
+                    </td>
+                    {kpiMatrixRows.map((kpi) => (
+                      <td
+                        key={kpi.key}
+                        className="soft-td px-2 py-2 text-center tabular-nums font-medium text-emerald-900"
+                        title={fmtValue(kpi.kind, kpi.getScore())}
+                      >
+                        <div className="truncate">
+                          {fmtValueTight(kpi.kind, kpi.getScore())}
+                        </div>
+                      </td>
+                    ))}
+                  </tr>
 
-                <label className="block">
-                  <div className="text-xs text-slate-600">Active Members</div>
-                  <input
-                    className="soft-input mt-1 w-full text-right"
-                    inputMode="numeric"
-                    name="target.activeMembers"
-                    defaultValue={yearTarget?.activeMembers ?? 0}
-                  />
-                </label>
+                  <tr className="bg-indigo-50/70">
+                    <td className="soft-td sticky left-0 z-10 min-w-[72px] bg-[rgba(224,231,255,0.92)] px-2 py-2 font-semibold text-indigo-900 backdrop-blur">
+                      <div className="flex items-center justify-center gap-1">
+                        <span>{t(locale, "kpi.target")}</span>
+                        {canSeeYearTargetEdit ? (
+                          canEditYearTarget ? (
+                            <Link
+                              href={buildKpiHref({
+                                editYearTarget: "1",
+                                branchId: selectedBranchId,
+                              })}
+                              className="inline-flex h-5 w-5 items-center justify-center rounded-md border border-indigo-200 bg-white/70 text-[10px] text-indigo-800 hover:bg-white"
+                              title="Edit yearly KPI target"
+                              aria-label="Edit yearly KPI target"
+                            >
+                              ✎
+                            </Link>
+                          ) : (
+                            <span
+                              className="inline-flex h-5 w-5 items-center justify-center rounded-md border border-indigo-200 bg-white/40 text-[10px] text-indigo-300"
+                              title="Select a specific branch to edit targets"
+                              aria-label="Select a specific branch to edit targets"
+                            >
+                              ✎
+                            </span>
+                          )
+                        ) : null}
+                      </div>
+                    </td>
+                    {kpiMatrixRows.map((kpi) => (
+                      <td
+                        key={kpi.key}
+                        className="soft-td px-2 py-2 text-center tabular-nums font-medium text-indigo-900"
+                        title={fmtValue(kpi.kind, kpi.getTarget())}
+                      >
+                        <div className="truncate">
+                          {fmtValueTight(kpi.kind, kpi.getTarget())}
+                        </div>
+                      </td>
+                    ))}
+                  </tr>
 
-                <label className="block">
-                  <div className="text-xs text-slate-600">Conduct Hrs</div>
-                  <input
-                    className="soft-input mt-1 w-full text-right"
-                    inputMode="decimal"
-                    name="target.conductHours"
-                    defaultValue={yearTarget?.conductHours ?? 0}
-                  />
-                </label>
-
-                <label className="block">
-                  <div className="text-xs text-slate-600">Withdrawals</div>
-                  <input
-                    className="soft-input mt-1 w-full text-right"
-                    inputMode="numeric"
-                    name="target.withdrawalsNotRenewed"
-                    defaultValue={yearTarget?.withdrawalsNotRenewed ?? 0}
-                  />
-                </label>
-
-                <label className="block">
-                  <div className="text-xs text-slate-600">Avg Visits/mo</div>
-                  <input
-                    className="soft-input mt-1 w-full text-right"
-                    inputMode="decimal"
-                    name="target.avgVisitsPerMonth"
-                    defaultValue={yearTarget?.avgVisitsPerMonth ?? 0}
-                  />
-                </label>
-
-                <label className="block">
-                  <div className="text-xs text-slate-600">Cust Unit (IDR)</div>
-                  <input
-                    className="soft-input mt-1 w-full text-right"
-                    inputMode="numeric"
-                    name="target.customerUnitPrice"
-                    defaultValue={yearTarget?.customerUnitPrice ?? 0}
-                  />
-                </label>
-
-                <label className="block">
-                  <div className="text-xs text-slate-600">
-                    Session Unit (IDR)
-                  </div>
-                  <input
-                    className="soft-input mt-1 w-full text-right"
-                    inputMode="numeric"
-                    name="target.oneSessionUnitPrice"
-                    defaultValue={yearTarget?.oneSessionUnitPrice ?? 0}
-                  />
-                </label>
-
-                <label className="block">
-                  <div className="text-xs text-slate-600">Sales (IDR)</div>
-                  <input
-                    className="soft-input mt-1 w-full text-right"
-                    inputMode="numeric"
-                    name="target.totalSalesAmount"
-                    defaultValue={yearTarget?.totalSalesAmount ?? 0}
-                  />
-                </label>
+                  <tr className="bg-amber-50/70">
+                    <td className="soft-td sticky left-0 z-10 min-w-[72px] bg-[rgba(255,251,235,0.92)] px-2 py-2 font-semibold text-amber-900 backdrop-blur">
+                      {t(locale, "kpi.gap")}
+                    </td>
+                    {kpiMatrixRows.map((kpi) => (
+                      <td
+                        key={kpi.key}
+                        className={`soft-td px-2 py-2 text-center tabular-nums font-medium ${gapCellClassName(kpi)}`}
+                        title={fmtGap({
+                          kind: kpi.kind,
+                          actual: kpi.getScore(),
+                          target: kpi.getTarget(),
+                        })}
+                      >
+                        <div className="truncate">
+                          {fmtGap({
+                            kind: kpi.kind,
+                            actual: kpi.getScore(),
+                            target: kpi.getTarget(),
+                          })}
+                        </div>
+                      </td>
+                    ))}
+                  </tr>
+                </tbody>
+              </table>
               </div>
-
-              <div className="mt-4 flex justify-end">
-                <button type="submit" className="btn-primary">
-                  Save Year Target
-                </button>
-              </div>
-            </form>
+            )}
           </div>
         ) : null}
+
+
 
         {!isTrainerView ? (
           <div className="mt-3 text-xs text-slate-600">

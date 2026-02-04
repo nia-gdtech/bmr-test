@@ -110,8 +110,8 @@ export default async function PromoSettingsPage({
 
           <div className="md:col-span-5" />
 
-          <button type="submit" className="btn-primary">
-            Add Promo
+          <button type="submit" className="btn-add">
+            + Add Promo
           </button>
         </form>
 

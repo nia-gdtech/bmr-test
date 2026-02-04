@@ -60,8 +60,6 @@ function getYearOptions(): number[] {
 
 export const dynamic = "force-dynamic";
 
-const ALL_BRANCHES = "__all__";
-
 export default async function ReportsPage({
   searchParams,
 }: {
@@ -120,7 +118,6 @@ export default async function ReportsPage({
   };
 
   const sp = searchParams ? await searchParams : {};
-  const branchParam = typeof sp.branchId === "string" ? sp.branchId : undefined;
   const yearParam = typeof sp.year === "string" ? parseInt(sp.year, 10) : NaN;
 
   const now = new Date();
@@ -143,26 +140,9 @@ export default async function ReportsPage({
   });
 
   const branchIds = branches.map((b) => b.id);
-  const selectedBranchId =
-    scopedBranchId ??
-    (branchParam === ALL_BRANCHES
-      ? ALL_BRANCHES
-      : branchParam && branches.some((b) => b.id === branchParam)
-        ? branchParam
-        : ALL_BRANCHES);
-
-  const isAllBranches =
-    Boolean(!scopedBranchId) && selectedBranchId === ALL_BRANCHES;
-
-  const selectedBranch =
-    selectedBranchId && selectedBranchId !== ALL_BRANCHES
-      ? (branches.find((b) => b.id === selectedBranchId) ?? null)
-      : null;
-
-  // Build branch filter for queries
-  const branchFilter = isAllBranches
-    ? { branchId: { in: branchIds } }
-    : { branchId: selectedBranchId };
+  // Global dashboard always loads all accessible branches.
+  // Per-card branch selectors filter client-side using rowsByBranch/monthlyDemoByBranch.
+  const branchFilter = { branchId: { in: branchIds } };
 
   const [customers, sales, passes] = await Promise.all([
     prisma.customer.findMany({
@@ -188,7 +168,7 @@ export default async function ReportsPage({
     prisma.customerPass.findMany({
       where: {
         expiresAt: { gte: start, lt: endExclusive },
-        sale: branchFilter,
+        sale: { branchId: { in: branchIds } },
       },
       select: { id: true, customerId: true, expiresAt: true },
       take: 200_000,
@@ -200,6 +180,7 @@ export default async function ReportsPage({
 
   // Map customerId -> dob for senior classification.
   const dobByCustomer = new Map(customers.map((c) => [c.id, c.dateOfBirth]));
+  const branchIdByCustomer = new Map(customers.map((c) => [c.id, c.branchId]));
 
   // month -> counts
   const rowsByMonth = new Map<string, MonthlyRow>();
@@ -335,9 +316,7 @@ export default async function ReportsPage({
         const row = branchRowsMap.get(month);
         if (!row) continue;
         for (const customerId of set) {
-          // Check if customer belongs to this branch
-          const cust = customers.find(c => c.id === customerId && c.branchId === branch.id);
-          if (!cust) continue;
+          if (branchIdByCustomer.get(customerId) !== branch.id) continue;
           const senior = isSenior(dobByCustomer.get(customerId) ?? null, now);
           if (senior) row.notRenewSenior += 1;
           else row.notRenewNonSenior += 1;
@@ -354,9 +333,7 @@ export default async function ReportsPage({
     where: {
       status: "active",
       globalStatus: "memberActive",
-      ...(isAllBranches
-        ? { branchId: { in: branchIds } }
-        : { branchId: selectedBranchId }),
+      branchId: { in: branchIds },
     },
     select: {
       id: true,
@@ -601,43 +578,6 @@ export default async function ReportsPage({
               ))}
             </select>
           </div>
-
-          {/* Branch Filter */}
-          <div>
-            <label
-              htmlFor="branchId"
-              className="mb-1 block text-sm font-medium text-slate-700"
-            >
-              {t(locale, "reports.branch")}
-            </label>
-            <select
-              id="branchId"
-              name="branchId"
-              defaultValue={selectedBranchId ?? ALL_BRANCHES}
-              className="rounded-md border border-slate-300 px-3 py-1.5 text-sm"
-              disabled={Boolean(scopedBranchId)}
-            >
-              {!scopedBranchId && (
-                <option value={ALL_BRANCHES}>
-                  {t(locale, "reports.allBranches")}
-                </option>
-              )}
-              {branches.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.code || b.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {selectedBranch && (
-            <div className="text-sm text-slate-600">
-              {t(locale, "reports.viewing")}: {" "}
-              <span className="font-medium">
-                {selectedBranch.code || selectedBranch.name}
-              </span>
-            </div>
-          )}
         </AutoRefreshQueryForm>
       </div>
 
@@ -645,7 +585,7 @@ export default async function ReportsPage({
       <div id="analysis-dashboard-content">
         {!hasRealData ? (
           <div className="mb-4 rounded-md border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
-            No data found for the selected filters.
+            No data found for the selected year.
           </div>
         ) : null}
 

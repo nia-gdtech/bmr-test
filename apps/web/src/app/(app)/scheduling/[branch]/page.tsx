@@ -415,22 +415,9 @@ export default async function BranchSchedulingPage({
               {canAdd && (
               <a
                 href="#add-schedule-form"
-                className="btn-primary flex items-center gap-1 text-xs"
+                className="btn-add"
               >
-                <svg
-                  className="h-4 w-4"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M12 4v16m8-8H4"
-                  />
-                </svg>
-                Add Schedule
+                + Add Schedule
               </a>
               )}
             </div>
@@ -554,7 +541,7 @@ export default async function BranchSchedulingPage({
                         return (
                           <div
                             key={hour}
-                            className="relative text-[10px] text-slate-500"
+                            className="relative text-[0.625rem] text-slate-500"
                             style={{ height: 60 * MINUTE_PX }}
                           >
                             <div className="absolute -top-2 right-2">
@@ -675,11 +662,11 @@ export default async function BranchSchedulingPage({
                                       {e.title}
                                     </div>
                                     {e.customerStatus ? (
-                                      <div className="truncate text-[10px] opacity-90">
+                                      <div className="truncate text-[0.625rem] opacity-90">
                                         {e.customerStatus}
                                       </div>
                                     ) : null}
-                                    <div className="truncate text-[10px] opacity-80">
+                                    <div className="truncate text-[0.625rem] opacity-80">
                                       {style.label}
                                     </div>
                                   </div>
@@ -845,8 +832,8 @@ export default async function BranchSchedulingPage({
               </label>
 
               <div className="md:col-span-2" />
-              <button type="submit" className="btn-primary">
-                Add
+              <button type="submit" className="btn-add">
+                + Add
               </button>
             </form>
           </div>

@@ -213,14 +213,32 @@ export default async function CustomersPage({
       <PageTitle
         title={t(locale, "page.customers.title")}
         description={t(locale, "page.customers.desc")}
-        className="mb-3"
+        className="mb-2"
       />
 
       <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-wrap gap-2">
-          <Link href="/customers/new" className="btn-primary-compact">
-            {t(locale, "customers.newCounseling")}
-          </Link>
+        <div className="flex flex-col">
+          <div className="mb-2 flex flex-wrap gap-2">
+            <Link href="/customers/new" className="btn-add">
+              + {t(locale, "customers.newCounseling")}
+            </Link>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
+            <span className="whitespace-nowrap">
+              {t(locale, "customers.sessionsPurchased")}: {" "}
+              <span className="font-semibold text-slate-700">
+                {nf.format(sessionSummary.purchased)}
+              </span>
+            </span>
+            <span className="text-slate-300">•</span>
+            <span className="whitespace-nowrap">
+              {t(locale, "customers.sessionsUnused")}: {" "}
+              <span className="font-semibold text-slate-700">
+                {nf.format(sessionSummary.unused)}
+              </span>
+            </span>
+          </div>
         </div>
 
         <AutoRefreshQueryForm
@@ -295,22 +313,6 @@ export default async function CustomersPage({
             </select>
           </label>
         </AutoRefreshQueryForm>
-      </div>
-
-      <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
-        <span className="whitespace-nowrap">
-          {t(locale, "customers.sessionsPurchased")}: {" "}
-          <span className="font-semibold text-slate-700">
-            {nf.format(sessionSummary.purchased)}
-          </span>
-        </span>
-        <span className="text-slate-300">•</span>
-        <span className="whitespace-nowrap">
-          {t(locale, "customers.sessionsUnused")}: {" "}
-          <span className="font-semibold text-slate-700">
-            {nf.format(sessionSummary.unused)}
-          </span>
-        </span>
       </div>
 
       <div className="soft-table-wrap">
