@@ -145,5 +145,60 @@
     "validityMonths": 9,
     "pricePerSession": 565000,
     "status": "active"
+  },
+  {
+    "code": "GRP-PC-8",
+    "name": "Posture Correction",
+    "type": "package",
+    "basePrice": 2000000,
+    "sessions": 8,
+    "sessionMinutes": 60,
+    "validityMonths": 2,
+    "pricePerSession": 250000,
+    "status": "active"
+  },
+  {
+    "code": "GRP-LBP-8",
+    "name": "Lower Back Pain",
+    "type": "package",
+    "basePrice": 2000000,
+    "sessions": 8,
+    "sessionMinutes": 60,
+    "validityMonths": 2,
+    "pricePerSession": 250000,
+    "status": "active"
+  },
+  {
+    "code": "GRP-KP-8",
+    "name": "Knee Pain",
+    "type": "package",
+    "basePrice": 2000000,
+    "sessions": 8,
+    "sessionMinutes": 60,
+    "validityMonths": 2,
+    "pricePerSession": 250000,
+    "status": "active"
+  },
+  {
+    "code": "GRP-PR-8",
+    "name": "Pospartum Recovery",
+    "type": "package",
+    "basePrice": 2000000,
+    "sessions": 8,
+    "sessionMinutes": 60,
+    "validityMonths": 2,
+    "pricePerSession": 250000,
+    "status": "active"
+  },
+  {
+    "code": "GRP-SEN-8",
+    "name": "Senior Group Class",
+    "type": "package",
+    "basePrice": 2000000,
+    "sessions": 8,
+    "sessionMinutes": 60,
+    "validityMonths": 2,
+    "pricePerSession": 250000,
+    "status": "active"
   }
 ]

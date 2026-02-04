@@ -46,6 +46,53 @@ async function deductSessionFromCustomerPass(
   return true;
 }
 
+async function adjustGroupPassSessions(
+  tx: typeof prisma,
+  args: { customerId: string; groupName: string; delta: number },
+) {
+  const { customerId, groupName, delta } = args;
+  if (!groupName || delta === 0) return;
+
+  if (delta < 0) {
+    const pass = await tx.customerPass.findFirst({
+      where: {
+        customerId,
+        status: "active",
+        remainingSessions: { gt: 0 },
+        OR: [{ expiresAt: null }, { expiresAt: { gte: new Date() } }],
+        sale: { package: { name: { equals: groupName, mode: "insensitive" } } },
+      },
+      orderBy: [{ expiresAt: "asc" }, { createdAt: "asc" }],
+      select: { id: true, remainingSessions: true },
+    });
+    if (!pass) throw new Error("no_group_pass");
+    await tx.customerPass.update({
+      where: { id: pass.id },
+      data: { remainingSessions: pass.remainingSessions - 1 },
+    });
+    return;
+  }
+
+  const pass = await tx.customerPass.findFirst({
+    where: {
+      customerId,
+      status: { in: ["active", "exhausted"] },
+      sale: { package: { name: { equals: groupName, mode: "insensitive" } } },
+    },
+    orderBy: [{ createdAt: "desc" }],
+    select: { id: true, remainingSessions: true, totalSessions: true, status: true },
+  });
+  if (!pass) return;
+  const nextRemaining = Math.min(pass.totalSessions, pass.remainingSessions + 1);
+  await tx.customerPass.update({
+    where: { id: pass.id },
+    data: {
+      remainingSessions: nextRemaining,
+      status: nextRemaining > 0 ? "active" : pass.status,
+    },
+  });
+}
+
 function normalizeWhatsapp(value: string | null | undefined): string | null {
   const raw = String(value ?? "").trim();
   if (!raw) return null;
@@ -647,6 +694,8 @@ export async function createSessionWithOptionalBookingAction(
 
   const title = String(formData.get("title") || "").trim() || "Session";
   const kind = String(formData.get("kind") || "paidSession");
+  const groupNameRaw = String(formData.get("groupName") || "").trim();
+  const capacityRaw = String(formData.get("capacity") || "").trim();
   const trainerIdRaw = String(formData.get("trainerId") || "");
   const roomIdRaw = String(formData.get("roomId") || "");
   const customerIdRaw = String(formData.get("customerId") || "");
@@ -669,23 +718,30 @@ export async function createSessionWithOptionalBookingAction(
   if (!startTimeStr) throw new Error("startTime is required");
   if (!endTimeStr) throw new Error("endTime is required");
 
+  if (kind === "groupSession" && role !== "admin") {
+    throw new Error("forbidden");
+  }
+
   const date = parseDateOnly(dateStr);
   const startTime = parseTimeOnly(startTimeStr);
   const endTime = parseTimeOnly(endTimeStr);
 
   if (endTime <= startTime) throw new Error("endTime must be after startTime");
 
+  const capacity = Math.max(1, Number.parseInt(capacityRaw || "20", 10) || 20);
+
   const session = await prisma.classSession.create({
     data: {
       title,
       kind: kind as never,
+      groupName: groupNameRaw || null,
       branchId,
       date,
       startTime,
       endTime,
       trainerId: trainerIdRaw || null,
       roomId: roomIdRaw || null,
-      capacity: 20,
+      capacity,
       status: "scheduled",
     },
     select: { id: true },
@@ -791,12 +847,19 @@ export async function createSessionWithOptionalBookingAction(
   }
 
   if (bookingCustomerId) {
-    await prisma.sessionBooking.create({
-      data: {
+    await prisma.sessionBooking.upsert({
+      where: {
+        sessionId_customerId: {
+          sessionId: session.id,
+          customerId: bookingCustomerId,
+        },
+      },
+      create: {
         sessionId: session.id,
         customerId: bookingCustomerId,
         status: "registered",
       },
+      update: {},
     });
   }
 
@@ -808,11 +871,81 @@ export async function addBookingToSessionAction(
   formData: FormData,
 ) {
   const role = await requireRole();
+  assertSchedulingWriteRole(role);
   const scopedBranchId = role === "cs" ? await requireBranchId() : null;
 
   const customerId = String(formData.get("customerId") || "");
 
   if (!customerId) throw new Error("customerId is required");
+
+  const session = await prisma.classSession.findUnique({
+    where: { id: sessionId },
+    select: {
+      branchId: true,
+      capacity: true,
+      kind: true,
+      groupName: true,
+      title: true,
+      _count: { select: { bookings: true } },
+    },
+  });
+
+  if (!session) throw new Error("session_not_found");
+
+  if (scopedBranchId && session.branchId !== scopedBranchId) {
+    throw new Error("branch_forbidden");
+  }
+
+  if (session._count.bookings >= session.capacity) {
+    throw new Error("capacity_full");
+  }
+
+  if (session.kind === "groupSession") {
+    const groupName = (session.groupName ?? session.title ?? "").trim();
+    if (!groupName) throw new Error("invalid_group_session");
+
+    const eligiblePass = await prisma.customerPass.findFirst({
+      where: {
+        customerId,
+        status: "active",
+        remainingSessions: { gt: 0 },
+        OR: [{ expiresAt: null }, { expiresAt: { gte: new Date() } }],
+        sale: {
+          package: {
+            name: { equals: groupName, mode: "insensitive" },
+          },
+        },
+      },
+      select: { id: true },
+    });
+
+    if (!eligiblePass) throw new Error("invalid_group_package");
+  }
+
+  await prisma.sessionBooking.upsert({
+    where: {
+      sessionId_customerId: {
+        sessionId,
+        customerId,
+      },
+    },
+    create: {
+      sessionId,
+      customerId,
+      status: "registered",
+    },
+    update: {},
+  });
+
+  revalidatePath("/scheduling");
+}
+
+export async function deleteSessionAction(sessionId: string) {
+  const role = await requireRole();
+  assertSchedulingWriteRole(role);
+  const scopedBranchId = role === "cs" ? await requireBranchId() : null;
+
+  if (!sessionId) throw new Error("missing_session");
 
   if (scopedBranchId) {
     const session = await prisma.classSession.findUnique({
@@ -824,12 +957,165 @@ export async function addBookingToSessionAction(
     }
   }
 
-  await prisma.sessionBooking.create({
-    data: {
-      sessionId,
-      customerId,
-      status: "registered",
-    },
+  await prisma.classSession.delete({ where: { id: sessionId } });
+  revalidatePath("/scheduling");
+}
+
+export async function updateSessionStatusAction(
+  sessionId: string,
+  formData: FormData,
+) {
+  const role = await requireRole();
+  assertSchedulingWriteRole(role);
+  const scopedBranchId = role === "cs" ? await requireBranchId() : null;
+
+  const status = String(formData.get("status") ?? "").trim();
+  const allowed = new Set(["scheduled", "done", "canceled"]);
+  if (!sessionId) throw new Error("missing_session");
+  if (!allowed.has(status)) throw new Error("invalid_status");
+
+  if (scopedBranchId) {
+    const session = await prisma.classSession.findUnique({
+      where: { id: sessionId },
+      select: { branchId: true },
+    });
+    if (session?.branchId && session.branchId !== scopedBranchId) {
+      throw new Error("branch_forbidden");
+    }
+  }
+
+  await prisma.$transaction(async (tx) => {
+    const session = await tx.classSession.findUnique({
+      where: { id: sessionId },
+      select: {
+        id: true,
+        kind: true,
+        groupName: true,
+        title: true,
+        bookings: { select: { id: true, status: true, customerId: true } },
+      },
+    });
+    if (!session) throw new Error("session_not_found");
+
+    const sessionStatus = status === "done" ? "done" : status === "canceled" ? "canceled" : "scheduled";
+
+    await tx.classSession.update({
+      where: { id: sessionId },
+      data: { status: sessionStatus as never },
+    });
+
+    if (session.kind === "groupSession") {
+      const groupName = (session.groupName ?? session.title ?? "").trim();
+      const targetStatus =
+        sessionStatus === "done"
+          ? "attended"
+          : sessionStatus === "canceled"
+            ? "canceled"
+            : "registered";
+
+      for (const booking of session.bookings) {
+        if (booking.status !== "registered") continue;
+        await tx.sessionBooking.update({
+          where: { id: booking.id },
+          data: { status: targetStatus as never },
+        });
+        if (targetStatus === "attended") {
+          await adjustGroupPassSessions(tx, {
+            customerId: booking.customerId,
+            groupName,
+            delta: -1,
+          });
+        }
+      }
+    }
+  });
+
+  revalidatePath("/scheduling");
+}
+
+export async function deleteSessionBookingAction(bookingId: string) {
+  const role = await requireRole();
+  assertSchedulingWriteRole(role);
+  const scopedBranchId = role === "cs" ? await requireBranchId() : null;
+
+  if (!bookingId) throw new Error("missing_booking");
+
+  if (scopedBranchId) {
+    const booking = await prisma.sessionBooking.findUnique({
+      where: { id: bookingId },
+      select: { session: { select: { branchId: true } } },
+    });
+    if (booking?.session.branchId && booking.session.branchId !== scopedBranchId) {
+      throw new Error("branch_forbidden");
+    }
+  }
+
+  await prisma.sessionBooking.delete({ where: { id: bookingId } });
+  revalidatePath("/scheduling");
+}
+
+export async function updateSessionBookingStatusAction(
+  bookingId: string,
+  formData: FormData,
+) {
+  const role = await requireRole();
+  assertSchedulingWriteRole(role);
+  const scopedBranchId = role === "cs" ? await requireBranchId() : null;
+
+  const status = String(formData.get("status") ?? "").trim();
+  const allowed = new Set(["scheduled", "done", "canceled"]);
+  if (!bookingId) throw new Error("missing_booking");
+  if (!allowed.has(status)) throw new Error("invalid_status");
+
+  const mappedStatus =
+    status === "done" ? "attended" : status === "canceled" ? "canceled" : "registered";
+
+  if (scopedBranchId) {
+    const booking = await prisma.sessionBooking.findUnique({
+      where: { id: bookingId },
+      select: { session: { select: { branchId: true } } },
+    });
+    if (booking?.session.branchId && booking.session.branchId !== scopedBranchId) {
+      throw new Error("branch_forbidden");
+    }
+  }
+
+  await prisma.$transaction(async (tx) => {
+    const booking = await tx.sessionBooking.findUnique({
+      where: { id: bookingId },
+      select: {
+        id: true,
+        status: true,
+        customerId: true,
+        session: { select: { kind: true, groupName: true, title: true } },
+      },
+    });
+    if (!booking) throw new Error("booking_not_found");
+
+    const prevStatus = booking.status;
+
+    await tx.sessionBooking.update({
+      where: { id: bookingId },
+      data: { status: mappedStatus as never },
+    });
+
+    if (booking.session.kind === "groupSession") {
+      const groupName = (booking.session.groupName ?? booking.session.title ?? "").trim();
+      if (prevStatus !== "attended" && mappedStatus === "attended") {
+        await adjustGroupPassSessions(tx, {
+          customerId: booking.customerId,
+          groupName,
+          delta: -1,
+        });
+      }
+      if (prevStatus === "attended" && mappedStatus !== "attended") {
+        await adjustGroupPassSessions(tx, {
+          customerId: booking.customerId,
+          groupName,
+          delta: 1,
+        });
+      }
+    }
   });
 
   revalidatePath("/scheduling");

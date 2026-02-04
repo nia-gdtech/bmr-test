@@ -118,12 +118,21 @@ const TRAINER_NAMES = {
   PIK: "Trainer Citra",
 };
 
-function dayKey(d) {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}${m}${day}`;
-}
+const GROUP_CLASS_NAMES = [
+  "Posture Correction",
+  "Lower Back Pain",
+  "Knee Pain",
+  "Pospartum Recovery",
+  "Senior Group Class",
+];
+
+const GROUP_PACKAGES = [
+  { code: "GRP-PC-8", name: "Posture Correction" },
+  { code: "GRP-LBP-8", name: "Lower Back Pain" },
+  { code: "GRP-KP-8", name: "Knee Pain" },
+  { code: "GRP-PR-8", name: "Pospartum Recovery" },
+  { code: "GRP-SEN-8", name: "Senior Group Class" },
+];
 
 function periodKey(d) {
   // YYMM format for InvoiceSequence
@@ -288,6 +297,41 @@ async function main() {
     throw new Error("Member package MEM-3M-16-60 not found! Run seed.mjs first.");
   }
 
+  // Ensure group class packages exist
+  for (const pkg of GROUP_PACKAGES) {
+    await prisma.package.upsert({
+      where: { code: pkg.code },
+      create: {
+        code: pkg.code,
+        name: pkg.name,
+        type: "package",
+        basePrice: 2000000,
+        sessions: 8,
+        sessionMinutes: 60,
+        validityMonths: 2,
+        pricePerSession: 250000,
+        status: "active",
+      },
+      update: {
+        name: pkg.name,
+        type: "package",
+        basePrice: 2000000,
+        sessions: 8,
+        sessionMinutes: 60,
+        validityMonths: 2,
+        pricePerSession: 250000,
+        status: "active",
+      },
+    });
+  }
+
+  const groupPackagesByName = new Map();
+  const groupPackages = await prisma.package.findMany({
+    where: { code: { in: GROUP_PACKAGES.map((p) => p.code) } },
+    select: { id: true, name: true, basePrice: true, sessions: true, validityMonths: true },
+  });
+  for (const p of groupPackages) groupPackagesByName.set(p.name, p);
+
   console.log("\nSeeding consistent customer data...\n");
 
   const now = new Date();
@@ -296,6 +340,9 @@ async function main() {
   let totalTrials = 0;
   let totalSales = 0;
   let totalSchedules = 0;
+  let totalGroupSales = 0;
+  let totalGroupBookings = 0;
+  let totalRenewalSales = 0;
 
   for (const [code, customers] of Object.entries(CUSTOMER_DATA)) {
     const branch = branchByCode.get(code);
@@ -504,12 +551,221 @@ async function main() {
     }
   }
 
+  // Seed group class customers + sessions
+  console.log("\nSeeding group class customers and sessions...\n");
+  const groupSessionByBranch = new Map();
+  for (const branch of branchByCode.values()) {
+    const trainer = trainerByBranchId.get(branch.id);
+    for (let i = 0; i < GROUP_CLASS_NAMES.length; i++) {
+      const groupName = GROUP_CLASS_NAMES[i];
+      const sessionDate = addDays(today, 2 + i);
+      const startTime = createTimeOnly(9 + (i % 4), 0);
+      const endTime = createTimeOnly(10 + (i % 4), 0);
+
+      const session = await prisma.classSession.create({
+        data: {
+          title: groupName,
+          kind: "groupSession",
+          groupName,
+          branchId: branch.id,
+          trainerId: trainer?.id ?? null,
+          date: sessionDate,
+          startTime,
+          endTime,
+          capacity: 12,
+          status: "scheduled",
+        },
+        select: { id: true },
+      });
+
+      groupSessionByBranch.set(`${branch.id}::${groupName}`, session.id);
+    }
+  }
+
+  const groupCustomersPerClass = 3;
+  for (const [code, branch] of branchByCode.entries()) {
+    for (let i = 0; i < GROUP_CLASS_NAMES.length; i++) {
+      const groupName = GROUP_CLASS_NAMES[i];
+      const pkg = groupPackagesByName.get(groupName);
+      if (!pkg) continue;
+
+      for (let n = 0; n < groupCustomersPerClass; n++) {
+        const customer = await prisma.customer.create({
+          data: {
+            fullName: `Group ${groupName} ${code} ${i + 1}-${n + 1}`,
+            phone: `08999${Math.floor(100000 + Math.random() * 900000)}`,
+            branchId: branch.id,
+            status: "active",
+            globalStatus: "memberActive",
+          },
+        });
+
+        const saleDate = addDays(today, -1);
+        const sale = await prisma.$transaction(async (tx) => {
+          const invoice = await allocateInvoiceNumber(tx, branch.id, code, saleDate);
+          const s = await tx.sale.create({
+            data: {
+              customerId: customer.id,
+              packageId: pkg.id,
+              branchId: branch.id,
+              date: saleDate,
+              saleType: "new",
+              basePrice: pkg.basePrice,
+              finalPrice: pkg.basePrice,
+              paymentStatus: "paid",
+              notes: "Group class package",
+            },
+          });
+          await tx.invoice.create({
+            data: {
+              saleId: s.id,
+              number: invoice.number,
+              issuedAt: saleDate,
+            },
+          });
+          return s;
+        });
+        totalGroupSales++;
+
+        const expiresAt = addMonths(saleDate, pkg.validityMonths);
+        await prisma.customerPass.create({
+          data: {
+            customerId: customer.id,
+            saleId: sale.id,
+            totalSessions: pkg.sessions,
+            remainingSessions: pkg.sessions,
+            expiresAt,
+            status: "active",
+          },
+        });
+
+        const sessionId = groupSessionByBranch.get(`${branch.id}::${groupName}`);
+        if (sessionId) {
+          await prisma.sessionBooking.create({
+            data: {
+              sessionId,
+              customerId: customer.id,
+              status: "registered",
+            },
+          });
+          totalGroupBookings++;
+        }
+      }
+    }
+  }
+
+  // Seed renewal customers
+  console.log("\nSeeding renewal customers...\n");
+  const renewalSeeds = [
+    { branchCode: "PI", name: "Renewal Budi", phone: "08211000001" },
+    { branchCode: "KG", name: "Renewal Sari", phone: "08211000002" },
+  ];
+
+  for (const seed of renewalSeeds) {
+    const branch = branchByCode.get(seed.branchCode);
+    if (!branch) continue;
+
+    const customer = await prisma.customer.create({
+      data: {
+        fullName: seed.name,
+        phone: seed.phone,
+        branchId: branch.id,
+        status: "active",
+        globalStatus: "memberActive",
+      },
+    });
+
+    // Old sale (expired)
+    const oldSaleDate = addDays(today, -140);
+    const oldSale = await prisma.$transaction(async (tx) => {
+      const invoice = await allocateInvoiceNumber(tx, branch.id, seed.branchCode, oldSaleDate);
+      const s = await tx.sale.create({
+        data: {
+          customerId: customer.id,
+          packageId: memberPackage.id,
+          branchId: branch.id,
+          date: oldSaleDate,
+          saleType: "new",
+          basePrice: memberPackage.basePrice,
+          finalPrice: memberPackage.basePrice,
+          paymentStatus: "paid",
+          notes: "Initial membership",
+        },
+      });
+      await tx.invoice.create({
+        data: {
+          saleId: s.id,
+          number: invoice.number,
+          issuedAt: oldSaleDate,
+        },
+      });
+      return s;
+    });
+    totalSales++;
+
+    const oldExpiresAt = addMonths(oldSaleDate, memberPackage.validityMonths);
+    await prisma.customerPass.create({
+      data: {
+        customerId: customer.id,
+        saleId: oldSale.id,
+        totalSessions: memberPackage.sessions,
+        remainingSessions: 0,
+        expiresAt: oldExpiresAt,
+        status: "expired",
+      },
+    });
+
+    // Renewal sale
+    const renewalDate = addDays(today, -3);
+    const renewalSale = await prisma.$transaction(async (tx) => {
+      const invoice = await allocateInvoiceNumber(tx, branch.id, seed.branchCode, renewalDate);
+      const s = await tx.sale.create({
+        data: {
+          customerId: customer.id,
+          packageId: memberPackage.id,
+          branchId: branch.id,
+          date: renewalDate,
+          saleType: "renewal",
+          basePrice: memberPackage.basePrice,
+          finalPrice: memberPackage.basePrice,
+          paymentStatus: "paid",
+          notes: "Renewal",
+        },
+      });
+      await tx.invoice.create({
+        data: {
+          saleId: s.id,
+          number: invoice.number,
+          issuedAt: renewalDate,
+        },
+      });
+      return s;
+    });
+    totalSales++;
+    totalRenewalSales++;
+
+    const renewalExpiresAt = addMonths(renewalDate, memberPackage.validityMonths);
+    await prisma.customerPass.create({
+      data: {
+        customerId: customer.id,
+        saleId: renewalSale.id,
+        totalSessions: memberPackage.sessions,
+        remainingSessions: memberPackage.sessions,
+        expiresAt: renewalExpiresAt,
+        status: "active",
+      },
+    });
+  }
+
   console.log("\n" + "=".repeat(50));
   console.log("Summary:");
   console.log(`  Customers created: ${totalCustomers}`);
   console.log(`  Trial reservations: ${totalTrials}`);
   console.log(`  Sales created: ${totalSales}`);
   console.log(`  Member schedules: ${totalSchedules}`);
+  console.log(`  Group sales created: ${totalGroupSales}`);
+  console.log(`  Group bookings created: ${totalGroupBookings}`);
+  console.log(`  Renewal sales created: ${totalRenewalSales}`);
   console.log("=".repeat(50));
 
   // Verify data consistency
@@ -537,7 +793,7 @@ async function main() {
 
   let inconsistencies = 0;
   for (const c of customersWithPasses) {
-    const pass = c.passes[0];
+    const pass = c.passes.find((p) => p.status === "active") ?? c.passes[0];
     if (!pass) {
       console.log(`  ⚠ ${c.fullName}: No pass found!`);
       inconsistencies++;

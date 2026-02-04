@@ -21,6 +21,27 @@ function fmtTime(d: Date | null | undefined): string {
   return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 }
 
+function normalizeSessionStatusForUi(value: string | null | undefined):
+  | "scheduled"
+  | "done"
+  | "canceled" {
+  const raw = String(value ?? "").trim().toLowerCase();
+  if (raw === "attended" || raw === "done") return "done";
+  if (raw === "canceled" || raw === "cancelled" || raw === "noshow" || raw === "late")
+    return "canceled";
+  return "scheduled";
+}
+
+function effectiveSessionBookingStatus(
+  bookingStatus: string | null | undefined,
+  sessionStatus: string | null | undefined,
+): "scheduled" | "done" | "canceled" {
+  if (bookingStatus && bookingStatus !== "registered") {
+    return normalizeSessionStatusForUi(bookingStatus);
+  }
+  return normalizeSessionStatusForUi(sessionStatus);
+}
+
 export default async function CustomerDetailPage({
   params,
 }: {
@@ -87,6 +108,27 @@ export default async function CustomerDetailPage({
           trainer: { select: { id: true, name: true } },
           branch: {
             select: { id: true, name: true, code: true, color: true, status: true },
+          },
+        },
+      },
+      bookings: {
+        orderBy: [{ createdAt: "desc" }],
+        take: 20,
+        include: {
+          session: {
+            select: {
+              id: true,
+              title: true,
+              groupName: true,
+              date: true,
+              startTime: true,
+              endTime: true,
+              status: true,
+              branch: {
+                select: { id: true, name: true, code: true, color: true, status: true },
+              },
+              trainer: { select: { id: true, name: true } },
+            },
           },
         },
       },
@@ -616,6 +658,70 @@ export default async function CustomerDetailPage({
           {customer.memberReservations.length === 0 ? (
             <div className="mt-2 text-xs text-slate-600">
               No member reservations yet.
+            </div>
+          ) : null}
+        </div>
+
+        <div className="soft-panel md:col-span-2">
+          <div className="text-sm font-medium">Group Class History</div>
+          <div className="mt-1 text-xs text-slate-600">
+            Latest 20 group class reservations.
+          </div>
+
+          <div className="soft-table-wrap mt-3">
+            <table className="w-full border-separate border-spacing-0">
+              <thead>
+                <tr className="soft-thead text-left text-xs font-semibold tracking-wide uppercase">
+                  <th className="soft-th">{t(locale, "table.date")}</th>
+                  <th className="soft-th">{t(locale, "table.start")}</th>
+                  <th className="soft-th">{t(locale, "table.end")}</th>
+                  <th className="soft-th">Class</th>
+                  <th className="soft-th">{t(locale, "table.trainer")}</th>
+                  <th className="soft-th">{t(locale, "table.location")}</th>
+                  <th className="soft-th">{t(locale, "common.status")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {customer.bookings.map((bk) => (
+                  <tr key={bk.id} className="text-xs text-slate-700">
+                    <td className="soft-td">
+                      {bk.session?.date
+                        ? new Date(bk.session.date).toISOString().slice(0, 10)
+                        : "—"}
+                    </td>
+                    <td className="soft-td">
+                      {bk.session?.startTime ? fmtTime(bk.session.startTime) : "—"}
+                    </td>
+                    <td className="soft-td">
+                      {bk.session?.endTime ? fmtTime(bk.session.endTime) : "—"}
+                    </td>
+                    <td className="soft-td">
+                      {bk.session?.groupName ?? bk.session?.title ?? "—"}
+                    </td>
+                    <td className="soft-td">{bk.session?.trainer?.name ?? "—"}</td>
+                    <td className="soft-td">
+                      {bk.session?.branch ? (
+                        <BranchPill
+                          code={bk.session.branch.code ?? bk.session.branch.name}
+                          name={bk.session.branch.name}
+                          color={bk.session.branch.color}
+                          status={bk.session.branch.status}
+                        />
+                      ) : (
+                        "—"
+                      )}
+                    </td>
+                    <td className="soft-td">
+                      {effectiveSessionBookingStatus(bk.status, bk.session?.status)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {customer.bookings.length === 0 ? (
+            <div className="mt-2 text-xs text-slate-600">
+              No group class reservations yet.
             </div>
           ) : null}
         </div>

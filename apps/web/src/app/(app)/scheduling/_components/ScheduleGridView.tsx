@@ -7,8 +7,14 @@ import type { BookingSlot, ScheduleManagerDay } from "./types";
 import {
   createMemberFromGridAction,
   createTrialFromGridAction,
+  createSessionWithOptionalBookingAction,
   deleteMemberFromGridAction,
   deleteTrialFromGridAction,
+  addBookingToSessionAction,
+  deleteSessionAction,
+  deleteSessionBookingAction,
+  updateSessionStatusAction,
+  updateSessionBookingStatusAction,
   updateMemberFromGridAction,
   updateMemberStatusFromGridAction,
   updateTrialFromGridAction,
@@ -66,6 +72,9 @@ type ScheduleGridViewProps = {
   members: Array<{ id: string; fullName: string; branchId: string | null }>;
   lockedBranchId?: string | null;
   canEditStatus?: boolean;
+  canManageSessions?: boolean;
+  canCreateGroupSession?: boolean;
+  groupEligibilityByCustomer?: Record<string, string[]>;
   defaultBranchId?: string | null;
   defaultTrainerId?: string | null;
   createRequested: boolean;
@@ -105,11 +114,41 @@ function calculateSpan(startTime: string, endTime?: string | null): number {
   return Math.max(1, endIndex - startIndex);
 }
 
+function isGroupSession(slot: BookingSlot): boolean {
+  if (slot.recordType !== "session") return false;
+  if (slot.sessionKind === "groupSession") return true;
+  const raw = String(slot.slotType ?? "").toLowerCase();
+  return raw.includes("group") || raw.includes("posture") || raw.includes("back") || raw.includes("knee") || raw.includes("pospartum") || raw.includes("senior");
+}
+
+function normalizeSessionStatusForUi(value: string | null | undefined):
+  | "scheduled"
+  | "done"
+  | "canceled" {
+  const raw = String(value ?? "").trim().toLowerCase();
+  if (raw === "attended" || raw === "done") return "done";
+  if (raw === "canceled" || raw === "cancelled" || raw === "noshow" || raw === "late")
+    return "canceled";
+  return "scheduled";
+}
+
+function effectiveSessionBookingStatus(
+  bookingStatus: string | null | undefined,
+  sessionStatus: string | null | undefined,
+): "scheduled" | "done" | "canceled" {
+  const normalized = normalizeSessionStatusForUi(bookingStatus);
+  if (bookingStatus && bookingStatus !== "registered") {
+    return normalized;
+  }
+  return normalizeSessionStatusForUi(sessionStatus);
+}
+
 function getSlotBgColor(
   slot: BookingSlot,
   isDone: boolean,
   branchColorById: Map<string, string>,
 ): string {
+  if (isGroupSession(slot)) return "#E9D5FF"; // light purple
   if (!isDone) return "#FFFFFF";
 
   // Use color from branch settings (by ID)
@@ -162,7 +201,16 @@ type CreateReservationModalProps = {
   trainers: Array<{ id: string; name: string; branchId: string }>;
   members: Array<{ id: string; fullName: string; branchId: string | null }>;
   lockedBranchId?: string | null;
+  canCreateGroupSession?: boolean;
 };
+
+const GROUP_CLASS_OPTIONS = [
+  "Posture Correction",
+  "Lower Back Pain",
+  "Knee Pain",
+  "Pospartum Recovery",
+  "Senior Group Class",
+];
 
 function CreateReservationModal({
   open,
@@ -172,8 +220,9 @@ function CreateReservationModal({
   trainers,
   members,
   lockedBranchId,
+  canCreateGroupSession,
 }: CreateReservationModalProps) {
-  const [mode, setMode] = useState<"trial" | "member">("trial");
+  const [mode, setMode] = useState<"trial" | "member" | "group">("trial");
   const [branchId, setBranchId] = useState(() => draft.branchId);
   const [trainerId, setTrainerId] = useState(() => draft.trainerId);
   const [startTime, setStartTime] = useState(() => draft.startTime);
@@ -189,6 +238,8 @@ function CreateReservationModal({
   const [trialStatus, setTrialStatus] = useState("scheduled");
   const [customerId, setCustomerId] = useState("");
   const [notes, setNotes] = useState("");
+  const [groupName, setGroupName] = useState(GROUP_CLASS_OPTIONS[0] ?? "");
+  const [groupCapacity, setGroupCapacity] = useState("10");
 
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -317,7 +368,12 @@ function CreateReservationModal({
             const formData = new FormData(e.currentTarget);
             startTransition(async () => {
               try {
-                const action = mode === "trial" ? createTrialFromGridAction : createMemberFromGridAction;
+                const action =
+                  mode === "trial"
+                    ? createTrialFromGridAction
+                    : mode === "member"
+                      ? createMemberFromGridAction
+                      : createSessionWithOptionalBookingAction;
                 const result = await action(formData);
                 if (result && "error" in result && result.error) {
                   setError(result.error);
@@ -338,6 +394,13 @@ function CreateReservationModal({
           <input type="hidden" name="endTime" value={effectiveEndTime} />
           <input type="hidden" name="trialDate" value={draft.date} />
           <input type="hidden" name="trialTime" value={startTime} />
+          {mode === "group" ? (
+            <>
+              <input type="hidden" name="kind" value="groupSession" />
+              <input type="hidden" name="title" value={groupName} />
+              <input type="hidden" name="capacity" value={groupCapacity} />
+            </>
+          ) : null}
 
           <div className="grid grid-cols-3 gap-3">
             <div>
@@ -416,6 +479,19 @@ function CreateReservationModal({
             >
               Member
             </button>
+            {canCreateGroupSession ? (
+              <button
+                type="button"
+                onClick={() => setMode("group")}
+                className={
+                  mode === "group"
+                    ? "bg-primary rounded px-3 py-1.5 text-xs font-semibold text-white"
+                    : "rounded bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                }
+              >
+                Group Class
+              </button>
+            ) : null}
           </div>
 
           <div className="grid grid-cols-2 gap-3">
@@ -466,7 +542,41 @@ function CreateReservationModal({
             </label>
           </div>
 
-          {mode === "member" ? (
+          {mode === "group" ? (
+            <label className="block">
+              <div className="text-xs font-semibold text-slate-500 uppercase">
+                Group Class
+              </div>
+              <select
+                name="groupName"
+                value={groupName}
+                onChange={(e) => setGroupName(e.target.value)}
+                className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+              >
+                {GROUP_CLASS_OPTIONS.map((name) => (
+                  <option key={name} value={name}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
+
+          {mode === "group" ? (
+            <label className="block">
+              <div className="text-xs font-semibold text-slate-500 uppercase">
+                Capacity
+              </div>
+              <input
+                name="capacity"
+                type="number"
+                min={1}
+                value={groupCapacity}
+                onChange={(e) => setGroupCapacity(e.target.value)}
+                className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+              />
+            </label>
+          ) : mode === "member" ? (
             <label className="block">
               <div className="text-xs font-semibold text-slate-500 uppercase">
                 Member
@@ -655,6 +765,10 @@ type SlotDetailModalProps = {
   onClose: () => void;
   onEdit?: (slot: BookingSlot) => void;
   canEditStatus?: boolean;
+  canManageSessions?: boolean;
+  members: Array<{ id: string; fullName: string; branchId: string | null }>;
+  groupEligibilityByCustomer?: Record<string, string[]>;
+  branchColorById: Map<string, string>;
 };
 
 function SlotDetailModal({
@@ -662,8 +776,29 @@ function SlotDetailModal({
   onClose,
   onEdit,
   canEditStatus,
+  canManageSessions,
+  members: allMembers,
+  groupEligibilityByCustomer,
+  branchColorById,
 }: SlotDetailModalProps) {
   if (!slot) return null;
+
+  const [selectedMemberId, setSelectedMemberId] = useState("");
+  const [sessionError, setSessionError] = useState<string | null>(null);
+
+  const eligibleMembers = useMemo(() => {
+    const branchId = slot.branchId ?? null;
+    const scoped = allMembers.filter((m) => !branchId || !m.branchId || m.branchId === branchId);
+    if (!isGroupSession(slot)) return scoped;
+
+    const groupName = String(slot.slotType ?? "").trim();
+    if (!groupName) return [];
+
+    return scoped.filter((m) => {
+      const allowed = groupEligibilityByCustomer?.[m.id] ?? [];
+      return allowed.some((n) => n.toLowerCase() === groupName.toLowerCase());
+    });
+  }, [allMembers, groupEligibilityByCustomer, slot]);
 
   const members = slot.participants.filter((p) => p.role === "MEMBER");
   const formatSlotTime = (start: string, end?: string | null) =>
@@ -681,6 +816,41 @@ function SlotDetailModal({
         <div className="mb-4 flex items-center justify-between">
           <h3 className="text-lg font-semibold text-slate-800">Detail</h3>
           <div className="flex items-center gap-2">
+            {canManageSessions && slot.recordType === "session" ? (
+              <form
+                action={deleteSessionAction.bind(null, slot.id)}
+                onSubmit={(e) => {
+                  if (!window.confirm("Delete this schedule?")) {
+                    e.preventDefault();
+                    return;
+                  }
+                  onClose();
+                }}
+              >
+                <button
+                  type="submit"
+                  aria-label="Delete schedule"
+                  title="Delete"
+                  className="inline-flex items-center justify-center rounded border border-red-200 bg-red-50 p-2 text-red-700 hover:bg-red-100"
+                >
+                  <svg
+                    className="h-4 w-4"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M3 6h18" />
+                    <path d="M8 6V4h8v2" />
+                    <path d="M6 6l1 16h10l1-16" />
+                    <path d="M10 11v6" />
+                    <path d="M14 11v6" />
+                  </svg>
+                </button>
+              </form>
+            ) : null}
             {canEditStatus &&
             (slot.recordType === "trial" || slot.recordType === "member") ? (
               <form
@@ -768,7 +938,14 @@ function SlotDetailModal({
             <span className="font-semibold text-slate-700">
               {formatSlotTime(slot.startTime, slot.endTime)}
             </span>
-            <span className="text-slate-600">
+            <span
+              className="rounded px-2 py-0.5 text-[11px] font-semibold text-slate-900"
+              style={{
+                backgroundColor: slot.branchId
+                  ? (branchColorById.get(slot.branchId) ?? "#E2E8F0")
+                  : "#E2E8F0",
+              }}
+            >
               {slot.branchLabel ?? slot.branchCode ?? slot.branchId ?? "—"}
             </span>
           </div>
@@ -820,6 +997,35 @@ function SlotDetailModal({
             </div>
           ) : null}
 
+          {slot.recordType === "session" && canManageSessions ? (
+            <form
+              action={updateSessionStatusAction.bind(null, slot.id)}
+              onSubmit={() => onClose()}
+              className="rounded border border-slate-200 bg-slate-50 px-3 py-2"
+            >
+              <div className="text-xs font-semibold text-slate-500 uppercase">
+                Update Session Status
+              </div>
+              <div className="mt-2 flex items-center gap-2">
+                <select
+                  name="status"
+                  defaultValue={normalizeSessionStatusForUi(slot.slotStatus)}
+                  className="w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+                >
+                  <option value="scheduled">scheduled</option>
+                  <option value="done">done</option>
+                  <option value="canceled">canceled</option>
+                </select>
+                <button
+                  type="submit"
+                  className="rounded bg-slate-800 px-3 py-2 text-sm font-medium text-white hover:bg-slate-700"
+                >
+                  Save
+                </button>
+              </div>
+            </form>
+          ) : null}
+
           {slot.notes ? (
             <div>
               <div className="text-xs font-semibold text-slate-500 uppercase">
@@ -828,6 +1034,132 @@ function SlotDetailModal({
               <div className="mt-1 rounded bg-slate-50 px-2 py-1 whitespace-pre-wrap text-slate-600">
                 {slot.notes}
               </div>
+            </div>
+          ) : null}
+
+          {slot.recordType === "session" ? (
+            <div className="space-y-2">
+              <div className="text-xs font-semibold text-slate-500 uppercase">
+                Members ({members.length})
+              </div>
+              {members.length > 0 ? (
+                <ul className="space-y-1">
+                  {members.map((m) => (
+                    <li key={m.id} className="rounded border border-slate-200 bg-slate-50 px-2 py-2">
+                      <div className="flex items-center justify-between gap-2">
+                        {m.customerId ? (
+                          <Link
+                            href={`/customers/${m.customerId}`}
+                            className="text-slate-700 hover:underline"
+                          >
+                            {m.name}
+                          </Link>
+                        ) : (
+                          <span className="text-slate-700">{m.name}</span>
+                        )}
+                        {canManageSessions ? (
+                          <form
+                            action={deleteSessionBookingAction.bind(null, m.id)}
+                            onSubmit={(e) => {
+                              if (!window.confirm("Remove this member?")) {
+                                e.preventDefault();
+                                return;
+                              }
+                              onClose();
+                            }}
+                          >
+                            <button
+                              type="submit"
+                              className="text-xs text-red-600 hover:text-red-700"
+                            >
+                              Remove
+                            </button>
+                          </form>
+                        ) : null}
+                      </div>
+                      {canManageSessions ? (
+                        <form
+                          action={updateSessionBookingStatusAction.bind(null, m.id)}
+                          onSubmit={() => onClose()}
+                          className="mt-2"
+                        >
+                          <div className="flex items-center gap-2">
+                            <select
+                              name="status"
+                              defaultValue={effectiveSessionBookingStatus(
+                                m.outcome,
+                                slot.slotStatus,
+                              )}
+                              className="w-full rounded border border-slate-200 bg-white px-2 py-1 text-xs text-slate-700"
+                            >
+                              <option value="scheduled">scheduled</option>
+                              <option value="done">done</option>
+                              <option value="canceled">canceled</option>
+                            </select>
+                            <button
+                              type="submit"
+                              className="rounded bg-slate-800 px-2 py-1 text-xs font-medium text-white hover:bg-slate-700"
+                            >
+                              Save
+                            </button>
+                          </div>
+                        </form>
+                      ) : m.outcome ? (
+                        <div className="mt-1 text-[11px] text-slate-500">
+                          {effectiveSessionBookingStatus(
+                            m.outcome,
+                            slot.slotStatus,
+                          )}
+                        </div>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <div className="text-sm text-slate-500">No members yet.</div>
+              )}
+
+              {canManageSessions ? (
+                <form
+                  action={addBookingToSessionAction.bind(null, slot.id)}
+                  onSubmit={() => {
+                    setSessionError(null);
+                    setSelectedMemberId("");
+                  }}
+                  className="rounded border border-slate-200 bg-slate-50 px-3 py-2"
+                >
+                  <div className="text-xs font-semibold text-slate-500 uppercase">
+                    Add Member
+                  </div>
+                  <div className="mt-2 flex items-center gap-2">
+                    <select
+                      name="customerId"
+                      value={selectedMemberId}
+                      onChange={(e) => setSelectedMemberId(e.target.value)}
+                      className="w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+                    >
+                      <option value="">Select member…</option>
+                      {eligibleMembers.map((m) => (
+                        <option key={m.id} value={m.id}>
+                          {m.fullName}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="submit"
+                      disabled={!selectedMemberId}
+                      className="bg-primary hover:bg-primary-hover rounded px-3 py-2 text-sm font-medium text-white disabled:opacity-50"
+                    >
+                      Add
+                    </button>
+                  </div>
+                  {sessionError ? (
+                    <div className="mt-2 text-xs text-red-600">
+                      {sessionError}
+                    </div>
+                  ) : null}
+                </form>
+              ) : null}
             </div>
           ) : null}
 
@@ -1375,6 +1707,9 @@ export function ScheduleGridView({
   members,
   lockedBranchId,
   canEditStatus,
+  canManageSessions,
+  canCreateGroupSession,
+  groupEligibilityByCustomer,
   defaultBranchId,
   defaultTrainerId,
   createRequested,
@@ -1799,16 +2134,26 @@ export function ScheduleGridView({
                             cell.isDone,
                             branchColorById,
                           );
-                          const memberText =
-                            cell.memberNames.length > 0
+                          const memberText = isGroupSession(cell.slot)
+                            ? cell.slot.slotType ?? "Group Class"
+                            : cell.memberNames.length > 0
                               ? cell.memberNames.join(", ")
                               : "—";
-                          const typeLabel =
-                            cell.slot.recordType === "trial" ? "T" : "M";
-                          const typeColorClass =
-                            cell.slot.recordType === "trial"
+                          const groupSession = isGroupSession(cell.slot);
+                          const typeLabel = groupSession
+                            ? "G"
+                            : cell.slot.recordType === "trial"
+                              ? "T"
+                              : cell.slot.recordType === "session"
+                                ? "S"
+                                : "M";
+                          const typeColorClass = groupSession
+                            ? "bg-purple-500"
+                            : cell.slot.recordType === "trial"
                               ? "bg-orange-500"
-                              : "bg-blue-500";
+                              : cell.slot.recordType === "session"
+                                ? "bg-slate-500"
+                                : "bg-blue-500";
 
                           return (
                             <td
@@ -1859,6 +2204,10 @@ export function ScheduleGridView({
         onClose={handleCloseModal}
         onEdit={handleEditSlot}
         canEditStatus={canEditStatus}
+        canManageSessions={canManageSessions}
+        members={members}
+        groupEligibilityByCustomer={groupEligibilityByCustomer}
+        branchColorById={branchColorById}
       />
 
       {editingSlot ? (
@@ -1883,6 +2232,7 @@ export function ScheduleGridView({
           trainers={trainers}
           members={members}
           lockedBranchId={lockedBranchId}
+          canCreateGroupSession={canCreateGroupSession}
         />
       ) : null}
     </>

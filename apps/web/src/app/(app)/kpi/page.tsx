@@ -863,17 +863,29 @@ export default async function KpiPage({
 
   const monthNameFmt = new Intl.DateTimeFormat(locale, { month: "short" });
   const monthly: MonthlyKpi[] = [];
+  const now = new Date();
+  const currentMonthEnd = new Date(
+    now.getFullYear(),
+    now.getMonth() + 1,
+    0,
+    23,
+    59,
+    59,
+    999,
+  );
 
   for (const p of periodsToShow) {
+    const isFuturePeriod = p.startDate > currentMonthEnd;
     const data = monthlyData.get(p.period);
-    const hasData = Boolean(
+    const hasData = !isFuturePeriod &&
+      Boolean(
       data &&
       (data.trialDone > 0 ||
         data.ticketBuyersNew > 0 ||
         data.ticketBuyersRenewal > 0 ||
         data.totalSalesAmount > 0 ||
         data.activeMembers > 0),
-    );
+      );
 
     const trialDone = data?.trialDone ?? 0;
     const ticketBuyersNew = data?.ticketBuyersNew ?? 0;

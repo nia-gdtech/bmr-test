@@ -73,6 +73,14 @@ const prisma = new PrismaClient({
 
 const CHECKS = [];
 
+const GROUP_CLASS_NAMES = [
+  "Posture Correction",
+  "Lower Back Pain",
+  "Knee Pain",
+  "Pospartum Recovery",
+  "Senior Group Class",
+];
+
 function check(name, passed, details = null) {
   CHECKS.push({ name, passed, details });
   const icon = passed ? "✅" : "❌";
@@ -296,6 +304,112 @@ async function auditMembershipFlow() {
   );
 }
 
+async function auditGroupClassPasses() {
+  const passes = await prisma.customerPass.findMany({
+    where: {
+      sale: {
+        package: {
+          name: { in: GROUP_CLASS_NAMES },
+        },
+      },
+    },
+    select: {
+      id: true,
+      customerId: true,
+      totalSessions: true,
+      remainingSessions: true,
+      sale: { select: { package: { select: { name: true } } } },
+    },
+    take: 10000,
+  });
+
+  const failures = [];
+  for (const pass of passes) {
+    const groupName = pass.sale.package.name;
+    const attendedCount = await prisma.sessionBooking.count({
+      where: {
+        customerId: pass.customerId,
+        status: "attended",
+        session: {
+          kind: "groupSession",
+          OR: [
+            { groupName: { equals: groupName, mode: "insensitive" } },
+            { title: { equals: groupName, mode: "insensitive" } },
+          ],
+        },
+      },
+    });
+    const expectedRemaining = pass.totalSessions - attendedCount;
+    if (pass.remainingSessions !== expectedRemaining) {
+      failures.push({
+        passId: pass.id,
+        groupName,
+        remainingSessions: pass.remainingSessions,
+        expectedRemaining,
+      });
+    }
+  }
+
+  check(
+    "Rule 8: Group class passes match attended bookings",
+    failures.length === 0,
+    failures.slice(0, 10),
+  );
+}
+
+async function reconcileGroupClassPasses() {
+  const passes = await prisma.customerPass.findMany({
+    where: {
+      sale: {
+        package: {
+          name: { in: GROUP_CLASS_NAMES },
+        },
+      },
+    },
+    select: {
+      id: true,
+      customerId: true,
+      totalSessions: true,
+      remainingSessions: true,
+      sale: { select: { package: { select: { name: true } } } },
+    },
+    take: 10000,
+  });
+
+  let fixed = 0;
+  for (const pass of passes) {
+    const groupName = pass.sale.package.name;
+    const attendedCount = await prisma.sessionBooking.count({
+      where: {
+        customerId: pass.customerId,
+        status: "attended",
+        session: {
+          kind: "groupSession",
+          OR: [
+            { groupName: { equals: groupName, mode: "insensitive" } },
+            { title: { equals: groupName, mode: "insensitive" } },
+          ],
+        },
+      },
+    });
+    const expectedRemaining = pass.totalSessions - attendedCount;
+    if (pass.remainingSessions !== expectedRemaining) {
+      await prisma.customerPass.update({
+        where: { id: pass.id },
+        data: {
+          remainingSessions: expectedRemaining,
+          status: expectedRemaining > 0 ? "active" : "exhausted",
+        },
+      });
+      fixed += 1;
+    }
+  }
+
+  if (fixed > 0) {
+    console.log(`\n🔧 Fixed ${fixed} group class pass records.`);
+  }
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Main Audit
 // ─────────────────────────────────────────────────────────────────────────────
@@ -313,6 +427,10 @@ async function main() {
   await auditSalesIntegrity();
   await auditReservationTrainerBranch();
   await auditMembershipFlow();
+  if (process.env.FIX_GROUP_PASSES === "1") {
+    await reconcileGroupClassPasses();
+  }
+  await auditGroupClassPasses();
 
   await auditDataCounts();
 

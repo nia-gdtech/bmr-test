@@ -4,6 +4,7 @@ export type ScheduleParticipant = {
   id: string;
   role: ScheduleParticipantRole;
   name: string;
+  customerId?: string | null;
   outcome?: string | null;
   rawText?: string | null;
   email?: string | null;
@@ -22,6 +23,7 @@ export type BookingSlot = {
   customerId?: string | null;
   whatsapp?: string | null;
   trialType?: "free" | "paid" | null;
+  sessionKind?: "freeTrial" | "paidTrial" | "paidSession" | "groupSession" | null;
   age?: number | null;
   gender?: string | null;
   whyBooking?: string | null;

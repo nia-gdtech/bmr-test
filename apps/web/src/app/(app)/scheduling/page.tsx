@@ -8,6 +8,14 @@ import type { BookingSlot, ScheduleManagerDay } from "./_components/types";
 
 export const dynamic = "force-dynamic";
 
+const GROUP_CLASS_NAMES = [
+  "Posture Correction",
+  "Lower Back Pain",
+  "Knee Pain",
+  "Pospartum Recovery",
+  "Senior Group Class",
+];
+
 function toIsoDate(d: Date): string {
   // Use UTC to avoid timezone shifting - database stores dates in UTC
   const y = d.getUTCFullYear();
@@ -87,6 +95,8 @@ export default async function SchedulingPage({
   const branchId = await getBranchId();
   const scopedBranchId = role === "cs" && branchId ? branchId : null;
   const canEditStatus = role === "admin" || role === "cs" || role === "trainer";
+  const canManageSessions = role === "admin" || role === "cs";
+  const canCreateGroupSession = role === "admin";
   const canAdd = role !== "management";
 
   const sp = searchParams ? await searchParams : {};
@@ -162,6 +172,7 @@ export default async function SchedulingPage({
     trialReservations,
     memberReservations,
     classSessions,
+    groupPasses,
   ] = await Promise.all([
     prisma.employee.findMany({
       where: {
@@ -243,7 +254,35 @@ export default async function SchedulingPage({
       },
       take: 5000,
     }),
+    prisma.customerPass.findMany({
+      where: {
+        status: "active",
+        remainingSessions: { gt: 0 },
+        OR: [{ expiresAt: null }, { expiresAt: { gte: today } }],
+        sale: {
+          package: {
+            name: { in: GROUP_CLASS_NAMES },
+          },
+        },
+      },
+      select: {
+        customerId: true,
+        sale: { select: { package: { select: { name: true } } } },
+      },
+      take: 5000,
+    }),
   ]);
+
+  const groupEligibilityByCustomer: Record<string, string[]> = {};
+  for (const pass of groupPasses) {
+    const name = pass.sale.package.name;
+    if (!groupEligibilityByCustomer[pass.customerId]) {
+      groupEligibilityByCustomer[pass.customerId] = [];
+    }
+    if (!groupEligibilityByCustomer[pass.customerId].includes(name)) {
+      groupEligibilityByCustomer[pass.customerId].push(name);
+    }
+  }
 
   const days: ScheduleManagerDay[] = [];
   const dayByIso = new Map<string, ScheduleManagerDay>();
@@ -370,9 +409,10 @@ export default async function SchedulingPage({
 
     for (const b of cs.bookings) {
       participants.push({
-        id: b.customer.id,
+        id: b.id,
         role: "MEMBER",
         name: b.customer.fullName,
+        customerId: b.customer.id,
         outcome: b.status,
       });
     }
@@ -388,13 +428,14 @@ export default async function SchedulingPage({
       customerId: null,
       whatsapp: null,
       trialType: null,
+      sessionKind: cs.kind ?? null,
       age: null,
       gender: null,
       whyBooking: null,
       slotDate,
       startTime: formatTimeHHMM(cs.startTime),
       endTime: formatTimeHHMM(cs.endTime),
-      slotType: cs.title,
+      slotType: cs.groupName ?? cs.title,
       slotStatus: normalizeStatus(cs.status, slotDate),
       trainerName: cs.trainer?.name ?? null,
       notes: cs.notes ?? null,
@@ -558,6 +599,9 @@ export default async function SchedulingPage({
           members={members}
           lockedBranchId={scopedBranchId}
           canEditStatus={canEditStatus}
+          canManageSessions={canManageSessions}
+          canCreateGroupSession={canCreateGroupSession}
+          groupEligibilityByCustomer={groupEligibilityByCustomer}
           defaultBranchId={effectiveBranchIdForUi}
           defaultTrainerId={effectiveTrainerId}
           createRequested={createRequested}

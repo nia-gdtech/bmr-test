@@ -128,7 +128,8 @@ export default async function SalesPage({
           where: {
             status: "active",
             ...(scopedBranchId ? { branchId: scopedBranchId } : {}),
-            trialReservations: { some: {} },
+            globalStatus: { in: ["trialFree", "trialPaid"] },
+            counseling: { isNot: null },
           },
           orderBy: { updatedAt: "desc" },
           select: { id: true, fullName: true, globalStatus: true },
