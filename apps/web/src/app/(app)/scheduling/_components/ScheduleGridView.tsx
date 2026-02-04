@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Fragment, useCallback, useMemo, useState, useTransition } from "react";
 import type { BookingSlot, ScheduleManagerDay } from "./types";
@@ -745,12 +746,21 @@ function SlotDetailModal({
         </div>
 
         <div className="space-y-4 text-sm">
-          {/* Customer/Member name - most important */}
+          {/* Customer/Member name - most important, with link to customer detail */}
           {members.length > 0 ? (
             <div>
-              <div className="text-lg font-bold text-slate-800">
-                {members.map((p) => p.name).join(", ")}
-              </div>
+              {slot.customerId ? (
+                <Link
+                  href={`/customers/${slot.customerId}`}
+                  className="text-lg font-bold text-primary hover:underline"
+                >
+                  {members.map((p) => p.name).join(", ")}
+                </Link>
+              ) : (
+                <div className="text-lg font-bold text-slate-800">
+                  {members.map((p) => p.name).join(", ")}
+                </div>
+              )}
             </div>
           ) : null}
 
@@ -872,25 +882,36 @@ function SlotDetailModal({
         </div>
 
         <div className="mt-6">
-          <div className="flex gap-2">
-            {canEditStatus &&
-            (slot.recordType === "trial" || slot.recordType === "member") &&
-            onEdit ? (
+          <div className="flex flex-col gap-2">
+            {/* Add counseling button for trial reservations */}
+            {slot.recordType === "trial" && slot.customerId ? (
+              <Link
+                href={`/customers/${slot.customerId}/counseling`}
+                className="w-full rounded bg-emerald-600 px-4 py-2 text-center text-sm font-medium text-white hover:bg-emerald-700"
+              >
+                Fill Counseling Sheet
+              </Link>
+            ) : null}
+            <div className="flex gap-2">
+              {canEditStatus &&
+              (slot.recordType === "trial" || slot.recordType === "member") &&
+              onEdit ? (
+                <button
+                  type="button"
+                  onClick={() => onEdit(slot)}
+                  className="bg-primary hover:bg-primary-hover w-full rounded px-4 py-2 text-sm font-medium text-white"
+                >
+                  Edit
+                </button>
+              ) : null}
               <button
                 type="button"
-                onClick={() => onEdit(slot)}
-                className="bg-primary hover:bg-primary-hover w-full rounded px-4 py-2 text-sm font-medium text-white"
+                onClick={onClose}
+                className="w-full rounded bg-slate-100 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-200"
               >
-                Edit
+                Close
               </button>
-            ) : null}
-            <button
-              type="button"
-              onClick={onClose}
-              className="w-full rounded bg-slate-100 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-200"
-            >
-              Close
-            </button>
+            </div>
           </div>
         </div>
       </div>

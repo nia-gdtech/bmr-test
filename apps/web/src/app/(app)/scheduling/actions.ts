@@ -54,9 +54,10 @@ function normalizeWhatsapp(value: string | null | undefined): string | null {
 }
 
 function parseDateOnly(value: string): Date {
-  // Expect YYYY-MM-DD
+  // Expect YYYY-MM-DD - create as UTC noon to avoid timezone shifting issues
   const [y, m, d] = value.split("-").map((part) => Number(part));
-  return new Date(y, (m ?? 1) - 1, d ?? 1);
+  // Use UTC noon (12:00) to ensure the date doesn't shift when converted to/from UTC
+  return new Date(Date.UTC(y, (m ?? 1) - 1, d ?? 1, 12, 0, 0, 0));
 }
 
 function parseTimeOnly(value: string): Date {

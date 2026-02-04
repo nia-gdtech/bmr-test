@@ -22,13 +22,29 @@ export const metadata: Metadata = {
   },
 };
 
+// Inline script to apply font size before hydration (prevents flash)
+const fontSizeScript = `
+(function() {
+  try {
+    var stored = localStorage.getItem('bemore-font-size');
+    var sizes = { S: '14px', M: '16px', L: '18px' };
+    if (stored && sizes[stored]) {
+      document.documentElement.style.fontSize = sizes[stored];
+    }
+  } catch (e) {}
+})();
+`;
+
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: fontSizeScript }} />
+      </head>
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >

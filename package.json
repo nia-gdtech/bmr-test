@@ -18,5 +18,9 @@
     "web:format:check": "npm --prefix apps/web run format:check",
     "web:db:seed": "npm --prefix apps/web run db:seed",
     "web:install": "npm --prefix apps/web install"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4",
+    "tailwindcss": "^4"
   }
 }

@@ -8,17 +8,17 @@ import { createSessionWithOptionalBookingAction } from "../actions";
 import { GLOBAL_STATUS_LABELS } from "@/lib/customerLabels";
 
 function toDateInput(d: Date): string {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
+  // Use UTC to avoid timezone shifting - database stores dates in UTC
+  const y = d.getUTCFullYear();
+  const m = String(d.getUTCMonth() + 1).padStart(2, "0");
+  const day = String(d.getUTCDate()).padStart(2, "0");
   return `${y}-${m}-${day}`;
 }
 
 function parseDateOnly(value: string): Date {
   const [y, m, d] = value.split("-").map((part) => Number(part));
-  const date = new Date(y, (m ?? 1) - 1, d ?? 1);
-  date.setHours(0, 0, 0, 0);
-  return date;
+  // Use UTC noon (12:00) to ensure the date doesn't shift when converted to/from UTC
+  return new Date(Date.UTC(y, (m ?? 1) - 1, d ?? 1, 12, 0, 0, 0));
 }
 
 function startOfWeek(d: Date): Date {

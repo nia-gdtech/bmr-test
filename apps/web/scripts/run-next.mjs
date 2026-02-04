@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import dotenv from "dotenv";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -10,6 +11,12 @@ const __dirname = path.dirname(__filename);
 // break module resolution for CSS imports like `@import "tailwindcss";`.
 const projectRoot = path.resolve(__dirname, "..");
 process.chdir(projectRoot);
+
+// Load env files early so our own defaults don't override them.
+// We intentionally load `.env.local` first so it wins over `.env` without
+// overriding variables already provided by the shell.
+dotenv.config({ path: path.join(projectRoot, ".env.local") });
+dotenv.config({ path: path.join(projectRoot, ".env") });
 
 const nextCmd = process.platform === "win32" ? "next.cmd" : "next";
 const nextBin = path.join(projectRoot, "node_modules", ".bin", nextCmd);

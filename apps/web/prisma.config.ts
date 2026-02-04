@@ -1,5 +1,11 @@
-import "dotenv/config";
+import dotenv from "dotenv";
 import { defineConfig } from "prisma/config";
+
+// Prisma Config disables Prisma's automatic .env loading.
+// Load env files early, without overriding shell-provided variables.
+// We load `.env.local` first so it wins over `.env` when both exist.
+dotenv.config({ path: ".env.local" });
+dotenv.config({ path: ".env" });
 
 type DbMode = "sync" | "dummy";
 
