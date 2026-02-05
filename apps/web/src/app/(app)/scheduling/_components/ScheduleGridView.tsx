@@ -2325,17 +2325,17 @@ export function ScheduleGridView({
           </div>
         </div>
       ) : null}
-      <div className="overflow-hidden rounded-xl border shadow-sm" style={{ background: "var(--background)", borderColor: "var(--color-border)" }}>
+      <div className="rounded overflow-hidden border shadow-sm" style={{ background: "var(--background)", borderColor: "var(--color-border)" }}>
         <table className="w-full table-fixed border-collapse text-[0.625rem] sm:text-[0.6875rem]" style={{ color: "var(--foreground)" }}>
           <thead>
             <tr style={{ background: "var(--color-table-header)" }}>
-              <th className="sticky left-0 top-0 z-30 w-[96px] min-w-[96px] border-r border-b px-2 py-1.5 text-left font-semibold" style={{ background: "var(--color-table-header)", borderColor: "var(--color-border)", color: "var(--color-table-header-foreground)" }}>
+              <th className="sticky left-0 top-0 z-30 w-[96px] min-w-[96px] border-r border-b px-2 py-1.5 text-left font-bold" style={{ background: "var(--color-table-header)", borderColor: "var(--color-border)", color: "var(--color-table-header-foreground)" }}>
                 Trainer
               </th>
               {DISPLAY_TIME_SLOTS.map((time) => (
                 <th
                   key={time}
-                  className="sticky top-0 z-20 w-[36px] min-w-[36px] border-r border-b px-0.5 py-1.5 text-center font-medium"
+                  className="sticky top-0 z-20 w-[36px] min-w-[36px] border-r border-b px-0.5 py-1.5 text-center font-bold"
                   style={{ background: "var(--color-table-header)", borderColor: "var(--color-border)", color: "var(--color-table-header-foreground)" }}
                 >
                   {time}
@@ -2392,7 +2392,7 @@ export function ScheduleGridView({
                             {branchEntries.map(([code, bId]) => (
                               <span
                                 key={code}
-                                className="rounded px-1.5 py-0.5 text-[0.5625rem] font-semibold text-[#390002]"
+                                className="rounded px-1.5 py-0.5 text-[0.5625rem] font-bold text-[#390002]"
                                 style={{
                                   backgroundColor: bId
                                     ? (branchColorById.get(bId) ?? "#E2E8F0")
@@ -2430,7 +2430,7 @@ export function ScheduleGridView({
                               {row.trainerName}
                             </span>
                             <span
-                              className="rounded px-1.5 py-0.5 text-[0.5625rem] font-semibold text-[#390002]"
+                              className="rounded px-1.5 py-0.5 text-[0.5625rem] font-bold text-[#390002]"
                               style={{
                                 backgroundColor: row.branchId
                                   ? (branchColorById.get(row.branchId) ?? "#E2E8F0")

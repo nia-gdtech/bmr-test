@@ -493,8 +493,8 @@ export default async function KpiConductPage({
             {trainerConductByBranch.map((group) => {
               const branchLabel = group.branchName ?? "No branch";
               return (
-                <details key={group.key} className="group rounded-xl bg-white/60 shadow-sm" open>
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl p-4 hover:bg-white/80 transition-colors [&::-webkit-details-marker]:hidden">
+                <details key={group.key} className="group rounded-lg border border-slate-200 bg-white shadow-sm overflow-hidden" open>
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-3 bg-slate-50 p-4 transition-colors hover:bg-slate-100 [&::-webkit-details-marker]:hidden border-b border-transparent group-open:border-slate-200">
                     <div className="flex items-center gap-3">
                       <svg
                         className="h-4 w-4 text-[#8b6b6b] transition-transform group-open:rotate-90"
@@ -526,10 +526,10 @@ export default async function KpiConductPage({
                     </div>
                   </summary>
 
-                  <div className="border-t border-[#e8dede] overflow-x-auto">
+                  <div className="w-full overflow-x-auto">
                     <table className="min-w-[800px] w-full border-separate border-spacing-0 text-sm">
                       <thead>
-                        <tr className="soft-thead text-left text-xs font-semibold tracking-wide uppercase">
+                        <tr className="soft-thead text-left text-xs font-bold tracking-wide uppercase">
                           <th className="soft-th">Trainer</th>
                           <th className="soft-th text-center">Free Trial</th>
                           <th className="soft-th text-center">Paid Trial</th>

@@ -21,7 +21,7 @@ export function BranchPill(props: {
   return (
     <span
       className={
-        "inline-flex items-center rounded-[10px] px-2.5 py-0.5 text-xs font-medium text-[#333] " +
+        "inline-flex items-center rounded-[10px] px-2.5 py-0.5 text-xs font-bold text-[#333] " +
         (props.className ?? "")
       }
       style={{ backgroundColor: bg }}
