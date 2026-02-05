@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import { getBranchId, getRole } from "@/lib/auth";
 import Link from "next/link";
 import { getLocale, t } from "@/lib/i18n";
+import { can } from "@/lib/permissions";
 
 export default async function EmployeesPage({
   searchParams,
@@ -22,7 +23,7 @@ export default async function EmployeesPage({
 
   const role = await getRole();
   const branchId = await getBranchId();
-  const canCreate = role === "admin";
+  const canCreate = can(role, "employees.manage");
   const locale = await getLocale();
 
   const isBranchScopedViewer = role === "cs" || role === "trainer";

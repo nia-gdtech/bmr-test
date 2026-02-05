@@ -2,6 +2,7 @@ import { PageTitle } from "@/components/PageTitle";
 import { prisma } from "@/lib/db";
 import { getBranchId, getRole } from "@/lib/auth";
 import { getLocale, t } from "@/lib/i18n";
+import { can } from "@/lib/permissions";
 import { ScheduleGridView } from "./_components/ScheduleGridView";
 import { SchedulingFiltersClient } from "./_components/SchedulingFiltersClient";
 import type { BookingSlot, ScheduleManagerDay } from "./_components/types";
@@ -82,10 +83,10 @@ export default async function SchedulingPage({
   const role = await getRole();
   const branchId = await getBranchId();
   const scopedBranchId = role === "cs" && branchId ? branchId : null;
-  const canEditStatus = role === "admin" || role === "cs" || role === "trainer";
+  const canEditStatus = can(role, "scheduling.manage");
   const canManageSessions = role === "admin" || role === "cs";
   const canCreateGroupSession = role === "admin";
-  const canAdd = role !== "management";
+  const canAdd = canEditStatus;
 
   const sp = searchParams ? await searchParams : {};
   const dateParam = typeof sp.date === "string" ? sp.date.trim() : "";

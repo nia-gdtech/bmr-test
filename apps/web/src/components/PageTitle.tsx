@@ -6,7 +6,7 @@ export function PageTitle({
   right,
   className,
 }: {
-  title: string;
+  title: ReactNode;
   description?: string;
   right?: ReactNode;
   className?: string;

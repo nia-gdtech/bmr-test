@@ -194,6 +194,8 @@ export async function GET(req: Request) {
   const trialDoneByBranch = initBranchPeriodData();
   const inquiryByBranch = initBranchPeriodData();
   const ticketBuyerByBranch = initBranchPeriodData();
+  const trialCustomerDoneByBranch = initBranchPeriodData();
+  const convertedAfterTrialByBranch = initBranchPeriodData();
   const sessionCountByBranch = initBranchPeriodData();
   const renewalCountByBranch = initBranchPeriodData();
   const nonRenewalCountByBranch = initBranchPeriodData();
@@ -236,7 +238,14 @@ export async function GET(req: Request) {
       }),
       prisma.trialReservation.findMany({
         where: { bookingDate: { gte: startDate, lt: endDate }, branchId: { in: branchIds } },
-        select: { id: true, branchId: true, bookingDate: true, status: true },
+        select: {
+          id: true,
+          branchId: true,
+          bookingDate: true,
+          trialAt: true,
+          status: true,
+          customerId: true,
+        },
         take: 200_000,
       }),
       prisma.memberReservation.findMany({
@@ -326,6 +335,9 @@ export async function GET(req: Request) {
     }
   }
 
+  const firstDoneTrialAtByBranchCustomer: Record<string, Map<string, Date>> = {};
+  for (const b of branches) firstDoneTrialAtByBranchCustomer[b.id] = new Map();
+
   for (const trial of trialReservations) {
     if (!trial.branchId) continue;
     const period = getPeriod(trial.bookingDate);
@@ -333,6 +345,53 @@ export async function GET(req: Request) {
 
     inquiryByBranch[trial.branchId][period] += 1;
     if (trial.status === "done") trialDoneByBranch[trial.branchId][period] += 1;
+
+    if (
+      trial.status === "done" &&
+      trial.trialAt &&
+      trial.customerId &&
+      firstDoneTrialAtByBranchCustomer[trial.branchId]
+    ) {
+      if (trial.trialAt >= startDate && trial.trialAt < endDate) {
+        const existing = firstDoneTrialAtByBranchCustomer[trial.branchId].get(trial.customerId);
+        if (!existing || trial.trialAt < existing) {
+          firstDoneTrialAtByBranchCustomer[trial.branchId].set(trial.customerId, trial.trialAt);
+        }
+      }
+    }
+  }
+
+  // Denominator for CVR: unique trial customers by month of first done trial (per branch)
+  for (const b of branches) {
+    for (const firstTrialAt of firstDoneTrialAtByBranchCustomer[b.id].values()) {
+      const p = getPeriod(firstTrialAt);
+      if (!periods.includes(p)) continue;
+      trialCustomerDoneByBranch[b.id][p] += 1;
+    }
+  }
+
+  // Numerator for CVR: unique customers who buy NEW on/after their first done trial (same branch)
+  const convertedSets: Record<string, Record<string, Set<string>>> = {};
+  for (const b of branches) {
+    convertedSets[b.id] = {};
+    for (const p of periods) convertedSets[b.id][p] = new Set<string>();
+  }
+  for (const sale of sales) {
+    if (!sale.branchId || !sale.customerId) continue;
+    if (sale.saleType !== "new") continue;
+
+    const firstTrialAt = firstDoneTrialAtByBranchCustomer[sale.branchId]?.get(sale.customerId);
+    if (!firstTrialAt) continue;
+    if (sale.date < firstTrialAt) continue;
+
+    const p = getPeriod(firstTrialAt);
+    if (!periods.includes(p)) continue;
+    convertedSets[sale.branchId][p].add(sale.customerId);
+  }
+  for (const b of branches) {
+    for (const p of periods) {
+      convertedAfterTrialByBranch[b.id][p] = convertedSets[b.id][p].size;
+    }
   }
 
   for (const res of memberReservations) {
@@ -399,9 +458,10 @@ export async function GET(req: Request) {
       const totalSales = newSales + renewalSales;
       if (totalSales > 0) newTicketSalesPercentByBranch[b.id][p] = (newSales / totalSales) * 100;
 
-      const trialDone = trialDoneByBranch[b.id][p];
       const buyers = ticketBuyerByBranch[b.id][p];
-      if (trialDone > 0) ticketBuyCVRByBranch[b.id][p] = (buyers / trialDone) * 100;
+      const trialCustomers = trialCustomerDoneByBranch[b.id][p];
+      const converted = convertedAfterTrialByBranch[b.id][p];
+      if (trialCustomers > 0) ticketBuyCVRByBranch[b.id][p] = (converted / trialCustomers) * 100;
 
       const renewals = renewalCountByBranch[b.id][p];
       const nonRenewals = nonRenewalCountByBranch[b.id][p];

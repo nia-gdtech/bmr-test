@@ -43,11 +43,13 @@ export default async function AppLayout({
     );
   })();
 
+  const kpiHref = role === "marketing" || role === "management" ? "/kpi" : "/kpi/conduct";
+
   const navItems: Array<{ href: string; label: ReactNode; className?: string }> = [
     { href: "/scheduling", label: t(locale, "nav.scheduling") },
     { href: "/customers", label: t(locale, "nav.customers") },
     { href: "/sales", label: t(locale, "nav.sales") },
-    { href: "/kpi", label: t(locale, "nav.kpi") },
+    { href: kpiHref, label: t(locale, "nav.kpi") },
     { href: "/reports", label: t(locale, "nav.reports") },
     {
       href: "/business-assessment",

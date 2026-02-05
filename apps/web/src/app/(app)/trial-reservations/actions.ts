@@ -3,6 +3,7 @@
 import { prisma } from "@/lib/db";
 import { redirect } from "next/navigation";
 import { requireBranchId, requireRole } from "@/lib/auth";
+import { can } from "@/lib/permissions";
 
 function parseOptionalInt(value: FormDataEntryValue | null): number | null {
   if (!value) return null;
@@ -41,6 +42,9 @@ function parseOptionalDateTime(
 
 export async function createTrialReservationAction(formData: FormData) {
   const role = await requireRole();
+  if (!can(role, "trialReservations.manage")) {
+    redirect("/trial-reservations?error=forbidden");
+  }
   const scopedBranchId = role === "cs" ? await requireBranchId() : null;
 
   const fullName = String(formData.get("fullName") ?? "").trim();
@@ -146,6 +150,9 @@ export async function updateTrialStatusAction(
   formData: FormData,
 ) {
   const role = await requireRole();
+  if (!can(role, "trialReservations.manage")) {
+    redirect("/trial-reservations?error=forbidden");
+  }
   const scopedBranchId = role === "cs" ? await requireBranchId() : null;
 
   const status = String(formData.get("status") ?? "").trim();
@@ -188,6 +195,9 @@ export async function updateTrialStatusAction(
 
 export async function convertTrialToCustomerAction(trialId: string) {
   const role = await requireRole();
+  if (!can(role, "customers.create")) {
+    redirect("/trial-reservations?error=forbidden");
+  }
   const scopedBranchId = role === "cs" ? await requireBranchId() : null;
 
   if (!trialId) redirect("/trial-reservations?error=missing_trial");

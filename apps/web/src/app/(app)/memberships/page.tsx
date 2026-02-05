@@ -5,6 +5,7 @@ import Link from "next/link";
 import { createMembershipAction, updateMembershipAction } from "./actions";
 import { getLocale, t } from "@/lib/i18n";
 import { getRole } from "@/lib/auth";
+import { can } from "@/lib/permissions";
 
 export default async function MembershipsPage({
   searchParams,
@@ -13,7 +14,7 @@ export default async function MembershipsPage({
 }) {
   const locale = await getLocale();
   const role = await getRole();
-  const canEdit = role === "admin" || role === "cs";
+  const canEdit = can(role, "memberships.manage");
   const sp = await searchParams;
   const error = typeof sp.error === "string" ? sp.error : null;
 

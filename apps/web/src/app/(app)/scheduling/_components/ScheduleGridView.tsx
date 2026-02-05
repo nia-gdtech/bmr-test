@@ -2177,19 +2177,23 @@ export function ScheduleGridView({
                                 key={cellIndex}
                                 className="border-r border-b border-slate-200 bg-white p-0"
                               >
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    handleEmptyCellClick(
-                                      row,
-                                      DISPLAY_TIME_SLOTS[cellIndex],
-                                    )
-                                  }
-                                  className="h-full w-full px-1 py-2 text-[0.625rem] text-transparent hover:bg-slate-100/60 hover:text-slate-500 focus:ring-1 focus:ring-blue-400 focus:outline-none focus:ring-inset"
-                                  title="Create"
-                                >
-                                  +
-                                </button>
+                                {canManageSessions ? (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      handleEmptyCellClick(
+                                        row,
+                                        DISPLAY_TIME_SLOTS[cellIndex],
+                                      )
+                                    }
+                                    className="h-full w-full px-1 py-2 text-[0.625rem] text-transparent hover:bg-slate-100/60 hover:text-slate-500 focus:ring-1 focus:ring-blue-400 focus:outline-none focus:ring-inset"
+                                    title="Create"
+                                  >
+                                    +
+                                  </button>
+                                ) : (
+                                  <div className="h-full w-full px-1 py-2" />
+                                )}
                               </td>
                             );
                           }

@@ -8,6 +8,8 @@ import { isoDateToInput } from "@/app/(app)/customers/_shared/counseling";
 import { getBranchId, getRole } from "@/lib/auth";
 import { isAllowed } from "@/lib/routeAccess";
 import { getLocale, t } from "@/lib/i18n";
+import { can } from "@/lib/permissions";
+import { redirect } from "next/navigation";
 
 export default async function SalesPage({
   searchParams,
@@ -39,6 +41,11 @@ export default async function SalesPage({
   const to = typeof sp.to === "string" ? sp.to : "";
   const preselectCustomerId =
     typeof sp.customerId === "string" ? sp.customerId.trim() : "";
+
+  const canCreate = can(role, "sales.create");
+  if (add && !canCreate) {
+    redirect("/sales?error=forbidden");
+  }
 
   const branchesForFilter = await prisma.branch.findMany({
     where: {
@@ -139,7 +146,7 @@ export default async function SalesPage({
     : [[], [], [], [], []];
 
   const today = isoDateToInput(new Date());
-  const canCreate = role === "admin" || role === "cs";
+  // (computed earlier)
   const nf = new Intl.NumberFormat(locale);
   const salesSummary = {
     count: sales.length,
@@ -177,14 +184,14 @@ export default async function SalesPage({
               <Link href={`/sales${listQuerySuffix}`} className="soft-button">
                 {t(locale, "common.cancel")}
               </Link>
-            ) : (
+            ) : canCreate ? (
               <Link
                 href={`/sales?add=1&mode=new${listQueryString ? `&${listQueryString}` : ""}`}
                 className="btn-add"
               >
                 + {t(locale, "sales.new")}
               </Link>
-            )}
+            ) : null}
           </div>
 
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
@@ -343,7 +350,7 @@ export default async function SalesPage({
                     Manage Packages
                   </Link>
                 ) : null}
-                {role && isAllowed("/customers/new", role) ? (
+                {can(role, "customers.create") ? (
                   <Link href="/customers/new" className="soft-button">
                     Add Member
                   </Link>

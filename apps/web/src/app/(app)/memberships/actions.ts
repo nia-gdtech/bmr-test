@@ -3,6 +3,8 @@
 import { prisma } from "@/lib/db";
 import { recomputeCustomerGlobalStatus } from "@/lib/customerStatus";
 import { redirect } from "next/navigation";
+import { requireRole } from "@/lib/auth";
+import { can } from "@/lib/permissions";
 
 function parseOptionalDate(value: FormDataEntryValue | null): Date | null {
   if (!value) return null;
@@ -13,6 +15,10 @@ function parseOptionalDate(value: FormDataEntryValue | null): Date | null {
 }
 
 export async function createMembershipAction(formData: FormData) {
+  const role = await requireRole();
+  if (!can(role, "memberships.manage")) {
+    redirect("/memberships?error=forbidden");
+  }
   const customerId = String(formData.get("customerId") ?? "").trim();
   const branchId = String(formData.get("branchId") ?? "").trim() || null;
   const statusRaw = String(formData.get("status") ?? "active").trim();
@@ -42,6 +48,10 @@ export async function updateMembershipAction(
   membershipId: string,
   formData: FormData,
 ) {
+  const role = await requireRole();
+  if (!can(role, "memberships.manage")) {
+    redirect("/memberships?error=forbidden");
+  }
   const statusRaw = String(formData.get("status") ?? "active").trim();
   const endedAt = parseOptionalDate(formData.get("endedAt"));
   const notes = String(formData.get("notes") ?? "").trim() || null;

@@ -6,6 +6,7 @@ import { prisma } from "@/lib/db";
 import { getBranchId, getRole } from "@/lib/auth";
 import { getLocale, t } from "@/lib/i18n";
 import { GLOBAL_STATUS_LABELS, type GlobalStatusKey } from "@/lib/customerLabels";
+import { can } from "@/lib/permissions";
 
 export const dynamic = "force-dynamic";
 
@@ -80,6 +81,7 @@ export default async function CustomersPage({
 }) {
   const locale = await getLocale();
   const role = await getRole();
+  const canCreate = can(role, "customers.create");
   const branchId = await getBranchId();
   const sp = searchParams ? await searchParams : {};
   const q = typeof sp.q === "string" ? sp.q.trim() : "";
@@ -219,9 +221,11 @@ export default async function CustomersPage({
       <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-col">
           <div className="mb-2 flex flex-wrap gap-2">
-            <Link href="/customers/new" className="btn-add">
-              + {t(locale, "customers.newCounseling")}
-            </Link>
+            {canCreate ? (
+              <Link href="/customers/new" className="btn-add">
+                + {t(locale, "customers.newCounseling")}
+              </Link>
+            ) : null}
           </div>
 
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">

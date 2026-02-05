@@ -23,7 +23,7 @@ export async function loginAction(formData: FormData) {
       await setBranchId(null);
     }
 
-    redirect(nextPath.startsWith("/") ? nextPath : "/customers");
+    redirect(nextPath.startsWith("/") ? nextPath : "/scheduling");
   }
 
   // fallback

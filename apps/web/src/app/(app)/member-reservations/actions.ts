@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { redirect } from "next/navigation";
 import { requireBranchId, requireRole } from "@/lib/auth";
 import { recomputeCustomerGlobalStatus } from "@/lib/customerStatus";
+import { can } from "@/lib/permissions";
 
 /**
  * Decrements the remaining sessions for a customer's active pass.
@@ -83,6 +84,9 @@ function parseOptionalTime(value: FormDataEntryValue | null): Date | null {
 
 export async function createMemberReservationAction(formData: FormData) {
   const role = await requireRole();
+  if (!can(role, "memberReservations.manage")) {
+    redirect("/member-reservations?error=forbidden");
+  }
   const scopedBranchId =
     role === "cs" || role === "trainer" ? await requireBranchId() : null;
 
@@ -140,6 +144,9 @@ export async function updateMemberReservationStatusAction(
   formData: FormData,
 ) {
   const role = await requireRole();
+  if (!can(role, "memberReservations.manage")) {
+    redirect("/member-reservations?error=forbidden");
+  }
   const scopedBranchId =
     role === "cs" || role === "trainer" ? await requireBranchId() : null;
 

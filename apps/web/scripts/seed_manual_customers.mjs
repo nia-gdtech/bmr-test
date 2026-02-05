@@ -309,7 +309,6 @@ async function main() {
         if (hasTrialStep) {
           const trialBookingDate = randomDateInRange(30); // 30 days ago
           const trialDate = addDays(trialBookingDate, 3); // Trial scheduled 3 days after booking
-          const trialTime = timeOnly(9 + Math.floor(Math.random() * 8), 0); // 09:00 - 17:00
           
           let trialStatus = "done"; // Most trials are completed
           if (template.flowType === "trialFreeOnly") {

@@ -224,7 +224,7 @@ function getTableDescription(title: string): string {
     "Monthly Inquiry": "Number of trial reservations received (all statuses).",
     "Monthly Trial Booking (Done)": "Number of completed trials (status='done').",
     "Monthly Ticket Buyer": "Number of unique customers who bought tickets.",
-    "Monthly Ticket Buy CVR": "Conversion rate: Buyers / Trial Done × 100.",
+    "Monthly Ticket Buy CVR": "Conversion rate: Unique customers who buy a new package on/after their first done trial ÷ unique trial customers × 100.",
     "Monthly Renewal": "Number of passes renewed (from expired CustomerPass + renewal sale).",
     "Monthly Non-Renewal": "Number of passes not renewed.",
     "Monthly Renewal Percentage": "Renewal percentage from total expired passes (Renewal / Total Expired × 100).",
@@ -336,7 +336,14 @@ export default async function BusinessAssessmentPage({
         bookingDate: { gte: startDate, lt: endDate },
         branchId: { in: branchIds },
       },
-      select: { id: true, branchId: true, bookingDate: true, status: true },
+      select: {
+        id: true,
+        branchId: true,
+        bookingDate: true,
+        trialAt: true,
+        status: true,
+        customerId: true,
+      },
       take: 200_000,
     }),
     prisma.memberReservation.findMany({
@@ -412,6 +419,8 @@ export default async function BusinessAssessmentPage({
   const trialDoneByBranch = initBranchPeriodData();
   const inquiryByBranch = initBranchPeriodData();
   const ticketBuyerByBranch = initBranchPeriodData();
+  const trialCustomerDoneByBranch = initBranchPeriodData();
+  const convertedAfterTrialByBranch = initBranchPeriodData();
   const sessionCountByBranch = initBranchPeriodData();
   const renewalCountByBranch = initBranchPeriodData();
   const nonRenewalCountByBranch = initBranchPeriodData();
@@ -481,6 +490,12 @@ export default async function BusinessAssessmentPage({
   }
 
   // Process trial reservations
+  // Also prepare the data needed for CVR (trial -> purchase conversion):
+  // - Denominator: unique customers who completed their FIRST done trial in the year (per branch)
+  // - Numerator: those customers who later purchased a NEW package at the same branch
+  const firstDoneTrialAtByBranchCustomer: Record<string, Map<string, Date>> = {};
+  for (const branch of branches) firstDoneTrialAtByBranchCustomer[branch.id] = new Map();
+
   for (const trial of trialReservations) {
     if (!trial.branchId) continue;
     const period = getPeriod(trial.bookingDate);
@@ -490,6 +505,57 @@ export default async function BusinessAssessmentPage({
     
     if (trial.status === "done") {
       trialDoneByBranch[trial.branchId][period] += 1;
+    }
+
+    if (
+      trial.status === "done" &&
+      trial.trialAt &&
+      trial.customerId &&
+      firstDoneTrialAtByBranchCustomer[trial.branchId]
+    ) {
+      // Use trialAt to determine the actual month of trial completion.
+      if (trial.trialAt >= startDate && trial.trialAt < endDate) {
+        const existing = firstDoneTrialAtByBranchCustomer[trial.branchId].get(trial.customerId);
+        if (!existing || trial.trialAt < existing) {
+          firstDoneTrialAtByBranchCustomer[trial.branchId].set(trial.customerId, trial.trialAt);
+        }
+      }
+    }
+  }
+
+  // Build denominator: unique trial customers by the month of their first done trial
+  for (const branch of branches) {
+    const map = firstDoneTrialAtByBranchCustomer[branch.id];
+    for (const firstTrialAt of map.values()) {
+      const p = getPeriod(firstTrialAt);
+      if (!periods.includes(p)) continue;
+      trialCustomerDoneByBranch[branch.id][p] += 1;
+    }
+  }
+
+  // Build numerator: unique customers who purchase NEW after trial (same branch)
+  const convertedSets: Record<string, Record<string, Set<string>>> = {};
+  for (const branch of branches) {
+    convertedSets[branch.id] = {};
+    for (const p of periods) convertedSets[branch.id][p] = new Set<string>();
+  }
+
+  for (const sale of sales) {
+    if (!sale.branchId || !sale.customerId) continue;
+    if (sale.saleType !== "new") continue;
+
+    const firstTrialAt = firstDoneTrialAtByBranchCustomer[sale.branchId]?.get(sale.customerId);
+    if (!firstTrialAt) continue;
+    if (sale.date < firstTrialAt) continue;
+
+    const p = getPeriod(firstTrialAt);
+    if (!periods.includes(p)) continue;
+    convertedSets[sale.branchId][p].add(sale.customerId);
+  }
+
+  for (const branch of branches) {
+    for (const p of periods) {
+      convertedAfterTrialByBranch[branch.id][p] = convertedSets[branch.id][p].size;
     }
   }
 
@@ -607,10 +673,10 @@ export default async function BusinessAssessmentPage({
         newTicketSalesPercentByBranch[branch.id][period] = (newSales / totalSales) * 100;
       }
       
-      const trialDone = trialDoneByBranch[branch.id][period];
-      const buyers = ticketBuyerByBranch[branch.id][period];
-      if (trialDone > 0) {
-        ticketBuyCVRByBranch[branch.id][period] = (buyers / trialDone) * 100;
+      const trialCustomers = trialCustomerDoneByBranch[branch.id][period];
+      const converted = convertedAfterTrialByBranch[branch.id][period];
+      if (trialCustomers > 0) {
+        ticketBuyCVRByBranch[branch.id][period] = (converted / trialCustomers) * 100;
       }
       
       const renewals = renewalCountByBranch[branch.id][period];
@@ -621,6 +687,7 @@ export default async function BusinessAssessmentPage({
       }
       
       const revenue = revenueByBranch[branch.id][period];
+      const buyers = ticketBuyerByBranch[branch.id][period];
       if (buyers > 0) {
         customerUnitPriceByBranch[branch.id][period] = revenue / buyers;
       }
@@ -706,16 +773,36 @@ export default async function BusinessAssessmentPage({
   // Render a metric table
   const renderMetricTable = (table: MetricTableData, index: number) => {
     return (
-      <div key={table.title} className="overflow-x-auto pb-6">
-        <div className="mb-1 text-sm font-semibold text-slate-800">
-          {getTitleEmoji(table.title)} {index + 1}. {lbl(table.title)}
-        </div>
-        <p className="mb-2 text-xs text-slate-500 italic">
-          {getTableDescription(table.title)}
-        </p>
+      <details
+        key={table.title}
+        className="group rounded-xl border border-slate-200 bg-white/60 shadow-sm"
+      >
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 hover:bg-white/70 [&::-webkit-details-marker]:hidden">
+          <div className="min-w-0">
+            <div className="truncate text-sm font-semibold text-slate-800">
+              {getTitleEmoji(table.title)} {index + 1}. {lbl(table.title)}
+            </div>
+            <div className="mt-0.5 truncate text-xs text-slate-500 italic">
+              {getTableDescription(table.title)}
+            </div>
+          </div>
 
-        <div className="rounded-lg overflow-hidden border border-slate-200">
-          <table className="w-full border-collapse text-xs">
+          <svg
+            className="h-4 w-4 flex-none text-slate-500 transition-transform group-open:rotate-90"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            strokeWidth={2}
+            aria-hidden="true"
+          >
+            <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+          </svg>
+        </summary>
+
+        <div className="border-t border-slate-200 px-4 pb-4 pt-3">
+          <div className="overflow-x-auto">
+            <div className="rounded-lg overflow-hidden border border-slate-200">
+              <table className="w-full border-collapse text-xs">
             <thead>
               <tr className={theme.tableHeader}>
                 <th className={`px-3 py-2 text-left font-semibold ${theme.tableHeaderText} sticky left-0 z-10 ${theme.tableHeader} min-w-[100px] border-b border-slate-200`}>
@@ -828,8 +915,10 @@ export default async function BusinessAssessmentPage({
               </tr>
             </tbody>
           </table>
+            </div>
+          </div>
         </div>
-      </div>
+      </details>
     );
   };
 
@@ -913,19 +1002,36 @@ export default async function BusinessAssessmentPage({
       </div>
 
       {/* Main Metric Tables */}
-      <div className="space-y-8">
+      <div className="space-y-4">
         {tables.map((table, idx) => renderMetricTable(table, idx))}
 
         {/* Monthly Personal Session Time */}
-        <div className="overflow-x-auto pb-6">
-          <div className="mb-1 text-sm font-semibold text-slate-800">
-            {getTitleEmoji("Monthly Personal Session Time (Hours)")} {tables.length + 1}. {lbl("Monthly Personal Session Time (Hours)")}
-          </div>
-          <p className="mb-2 text-xs text-slate-500 italic">
-            Total personal session hours per trainer per month. Calculated from MemberReservation duration (status=done). Trainers are shown with branch code to distinguish those with the same name at different branches.
-          </p>
-          <div className="rounded-lg overflow-hidden border border-slate-200">
-            <table className="w-full border-collapse text-xs">
+        <details className="group rounded-xl border border-slate-200 bg-white/60 shadow-sm">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 hover:bg-white/70 [&::-webkit-details-marker]:hidden">
+            <div className="min-w-0">
+              <div className="truncate text-sm font-semibold text-slate-800">
+                {getTitleEmoji("Monthly Personal Session Time (Hours)")} {tables.length + 1}. {lbl("Monthly Personal Session Time (Hours)")}
+              </div>
+              <div className="mt-0.5 truncate text-xs text-slate-500 italic">
+                Total personal session hours per trainer per month. Calculated from MemberReservation duration (status=done). Trainers are shown with branch code to distinguish those with the same name at different branches.
+              </div>
+            </div>
+            <svg
+              className="h-4 w-4 flex-none text-slate-500 transition-transform group-open:rotate-90"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth={2}
+              aria-hidden="true"
+            >
+              <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+            </svg>
+          </summary>
+
+          <div className="border-t border-slate-200 px-4 pb-4 pt-3">
+            <div className="overflow-x-auto">
+              <div className="rounded-lg overflow-hidden border border-slate-200">
+                <table className="w-full border-collapse text-xs">
               <thead>
                 <tr className={theme.tableHeader}>
                   <th className={`px-3 py-2 text-left font-semibold ${theme.tableHeaderText} sticky left-0 z-10 ${theme.tableHeader} min-w-[140px] border-b border-slate-200`}>
@@ -1002,69 +1108,107 @@ export default async function BusinessAssessmentPage({
                 </tr>
               </tbody>
             </table>
+              </div>
+            </div>
           </div>
-        </div>
+        </details>
 
         {/* Monthly Ticket Details per Branch */}
-        {ticketDetailsPerBranch.filter(b => b.packages.length > 0).map((branchData, bIdx) => (
-          <div key={branchData.branchLabel} className="overflow-x-auto pb-6">
-            <div className="mb-1 text-sm font-semibold text-slate-800">
-              {getTitleEmoji("Monthly Ticket Details")} {tables.length + 2 + bIdx}. Monthly Ticket Details (<BranchBadge branchLabel={branchData.branchLabel} color={branchData.branchColor} />)
-            </div>
-            <p className="mb-2 text-xs text-slate-500 italic">
-              Ticket sales details per package for branch {branchData.branchLabel}. Data from Sales with packageId.
-            </p>
-            <div className="rounded-lg overflow-hidden border border-slate-200">
-              <table className="w-full border-collapse text-xs">
-                <thead>
-                  <tr className={theme.tableHeader}>
-                    <th className={`px-3 py-2 text-left font-semibold ${theme.tableHeaderText} sticky left-0 z-10 ${theme.tableHeader} min-w-[160px] border-b border-slate-200`}>
-                      Package
-                    </th>
-                    {periods.map((p) => {
-                      const monthNum = parseInt(p.split("-")[1], 10);
-                      const monthName = new Date(year, monthNum - 1, 1).toLocaleDateString(
-                        locale,
-                        { month: "short" },
-                      );
-                      return (
-                        <th
-                          key={p}
-                          className={`px-2 py-2 text-center font-semibold ${theme.tableHeaderText} whitespace-nowrap min-w-[60px] border-b border-slate-200`}
-                        >
-                          {monthName.toUpperCase()}
-                        </th>
-                      );
-                    })}
-                    <th className={`px-3 py-2 text-center font-bold ${theme.tableHeaderText} min-w-[70px] border-b border-slate-200`}>
-                      Total
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {branchData.packages.map((pkg, idx) => (
-                    <tr
-                      key={pkg.packageName}
-                      className={idx % 2 === 0 ? theme.rowEven : theme.rowOdd}
-                    >
-                      <td className={`px-3 py-2 sticky left-0 z-10 font-medium text-slate-800 ${idx % 2 === 0 ? theme.rowEven : theme.rowOdd} border-b border-slate-100`}>
-                        {pkg.packageName}
-                      </td>
-                      {periods.map((p) => (
-                        <td key={p} className="px-2 py-2 text-center text-slate-600 border-b border-slate-100">
-                          {formatNumber(pkg.monthlyValues[p] || 0)}
-                        </td>
-                      ))}
-                      <td className="px-3 py-2 text-center font-semibold text-slate-700 border-b border-slate-100">
-                        {formatNumber(pkg.total)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        ))}
+        {ticketDetailsPerBranch
+          .filter((b) => b.packages.length > 0)
+          .map((branchData, bIdx) => (
+            <details
+              key={branchData.branchLabel}
+              className="group rounded-xl border border-slate-200 bg-white/60 shadow-sm"
+            >
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 hover:bg-white/70 [&::-webkit-details-marker]:hidden">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2 text-sm font-semibold text-slate-800">
+                    <span className="truncate">
+                      {getTitleEmoji("Monthly Ticket Details")} {tables.length + 2 + bIdx}. Monthly Ticket Details
+                    </span>
+                    <BranchBadge branchLabel={branchData.branchLabel} color={branchData.branchColor} />
+                  </div>
+                  <div className="mt-0.5 truncate text-xs text-slate-500 italic">
+                    Ticket sales details per package for branch {branchData.branchLabel}. Data from Sales with packageId.
+                  </div>
+                </div>
+                <svg
+                  className="h-4 w-4 flex-none text-slate-500 transition-transform group-open:rotate-90"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  strokeWidth={2}
+                  aria-hidden="true"
+                >
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+                </svg>
+              </summary>
+
+              <div className="border-t border-slate-200 px-4 pb-4 pt-3">
+                <div className="overflow-x-auto">
+                  <div className="rounded-lg overflow-hidden border border-slate-200">
+                    <table className="w-full border-collapse text-xs">
+                      <thead>
+                        <tr className={theme.tableHeader}>
+                          <th
+                            className={`px-3 py-2 text-left font-semibold ${theme.tableHeaderText} sticky left-0 z-10 ${theme.tableHeader} min-w-[160px] border-b border-slate-200`}
+                          >
+                            Package
+                          </th>
+                          {periods.map((p) => {
+                            const monthNum = parseInt(p.split("-")[1], 10);
+                            const monthName = new Date(year, monthNum - 1, 1).toLocaleDateString(
+                              locale,
+                              { month: "short" },
+                            );
+                            return (
+                              <th
+                                key={p}
+                                className={`px-2 py-2 text-center font-semibold ${theme.tableHeaderText} whitespace-nowrap min-w-[60px] tabular-nums border-b border-slate-200`}
+                              >
+                                {monthName.toUpperCase()}
+                              </th>
+                            );
+                          })}
+                          <th
+                            className={`px-3 py-2 text-center font-bold ${theme.tableHeaderText} min-w-[70px] tabular-nums border-b border-slate-200`}
+                          >
+                            Total
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {branchData.packages.map((pkg, idx) => (
+                          <tr
+                            key={pkg.packageName}
+                            className={idx % 2 === 0 ? theme.rowEven : theme.rowOdd}
+                          >
+                            <td
+                              className={`px-3 py-2 sticky left-0 z-10 font-medium text-slate-800 ${idx % 2 === 0 ? theme.rowEven : theme.rowOdd} border-b border-slate-100`}
+                            >
+                              {pkg.packageName}
+                            </td>
+                            {periods.map((p) => (
+                              <td
+                                key={p}
+                                className="px-2 py-2 text-center tabular-nums text-slate-600 border-b border-slate-100"
+                              >
+                                {formatNumber(pkg.monthlyValues[p] || 0)}
+                              </td>
+                            ))}
+                            <td className="px-3 py-2 text-center tabular-nums font-semibold text-slate-700 border-b border-slate-100">
+                              {formatNumber(pkg.total)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </details>
+          ))}
       </div>
     </div>
   );

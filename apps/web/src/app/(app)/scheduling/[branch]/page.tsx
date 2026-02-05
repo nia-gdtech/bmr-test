@@ -6,6 +6,7 @@ import { getBranchId, getRole } from "@/lib/auth";
 import { getLocale, t, type Locale } from "@/lib/i18n";
 import { createSessionWithOptionalBookingAction } from "../actions";
 import { GLOBAL_STATUS_LABELS } from "@/lib/customerLabels";
+import { can } from "@/lib/permissions";
 
 function toDateInput(d: Date): string {
   // Use UTC to avoid timezone shifting - database stores dates in UTC
@@ -116,7 +117,7 @@ export default async function BranchSchedulingPage({
 }) {
   const locale = await getLocale();
   const role = await getRole();
-  const canAdd = role !== "management";
+  const canAdd = can(role, "scheduling.manage");
   const scopedBranchId = role === "cs" ? await getBranchId() : null;
   const resolvedParams = (await params) ?? {};
   const branchCode =

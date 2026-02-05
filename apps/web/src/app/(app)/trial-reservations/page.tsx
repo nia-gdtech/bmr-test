@@ -10,6 +10,7 @@ import {
 } from "@/app/(app)/trial-reservations/actions";
 import { getLocale, t } from "@/lib/i18n";
 import { getRole } from "@/lib/auth";
+import { can } from "@/lib/permissions";
 
 function toDateInput(d: Date): string {
   // Use UTC to avoid timezone shifting - database stores dates in UTC
@@ -26,7 +27,9 @@ export default async function TrialReservationsPage({
 }) {
   const locale = await getLocale();
   const role = await getRole();
-  const canEdit = role !== "management";
+  const canEdit = can(role, "trialReservations.manage");
+  const canConvertToCustomer = can(role, "customers.create");
+
   const sp = await searchParams;
   const q = typeof sp.q === "string" ? sp.q.trim() : "";
   const error = typeof sp.error === "string" ? sp.error : null;
@@ -41,7 +44,6 @@ export default async function TrialReservationsPage({
     prisma.trialReservation.findMany({
       where: {
         AND: [
-          { branch: { is: { status: "active" } } },
           ...(q
             ? [
                 {
@@ -79,125 +81,109 @@ export default async function TrialReservationsPage({
       ) : null}
 
       <div className="soft-panel">
-        {canEdit && (
-        <form
-          action={createTrialReservationAction}
-          className="grid gap-3 md:grid-cols-6"
-        >
-          <label className="block md:col-span-2">
-            <span className="text-sm font-medium text-slate-800">Name *</span>
-            <input
-              name="fullName"
-              required
-              className="soft-input mt-2 w-full"
-              placeholder="Customer name"
-            />
-          </label>
+        {canEdit ? (
+          <form
+            action={createTrialReservationAction}
+            className="grid gap-3 md:grid-cols-6"
+          >
+            <label className="block md:col-span-2">
+              <span className="text-sm font-medium text-slate-800">Name *</span>
+              <input
+                name="fullName"
+                required
+                className="soft-input mt-2 w-full"
+                placeholder="Customer name"
+              />
+            </label>
 
-          <label className="block">
-            <span className="text-sm font-medium text-slate-800">WhatsApp</span>
-            <input
-              name="whatsapp"
-              className="soft-input mt-2 w-full"
-              placeholder="0812..."
-            />
-          </label>
+            <label className="block">
+              <span className="text-sm font-medium text-slate-800">WhatsApp</span>
+              <input
+                name="whatsapp"
+                className="soft-input mt-2 w-full"
+                placeholder="0812..."
+              />
+            </label>
 
-          <label className="block">
-            <span className="text-sm font-medium text-slate-800">Age</span>
-            <input
-              name="age"
-              inputMode="numeric"
-              className="soft-input mt-2 w-full"
-            />
-          </label>
+            <label className="block">
+              <span className="text-sm font-medium text-slate-800">Age</span>
+              <input
+                name="age"
+                inputMode="numeric"
+                className="soft-input mt-2 w-full"
+              />
+            </label>
 
-          <label className="block">
-            <span className="text-sm font-medium text-slate-800">Gender</span>
-            <select
-              name="gender"
-              className="soft-select mt-2 w-full"
-              defaultValue=""
-            >
-              <option value="">—</option>
-              <option value="male">Male</option>
-              <option value="female">Female</option>
-            </select>
-          </label>
+            <label className="block">
+              <span className="text-sm font-medium text-slate-800">Gender</span>
+              <select
+                name="gender"
+                className="soft-select mt-2 w-full"
+                defaultValue=""
+              >
+                <option value="">—</option>
+                <option value="male">Male</option>
+                <option value="female">Female</option>
+              </select>
+            </label>
 
-          <label className="block">
-            <span className="text-sm font-medium text-slate-800">Branch</span>
-            <select
-              name="branchId"
-              className="soft-select mt-2 w-full"
-              defaultValue=""
-            >
-              <option value="">—</option>
-              {branches.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.name}
-                  {b.code ? ` (${b.code})` : ""}
-                </option>
-              ))}
-            </select>
-          </label>
+            <label className="block">
+              <span className="text-sm font-medium text-slate-800">Branch</span>
+              <select
+                name="branchId"
+                className="soft-select mt-2 w-full"
+                defaultValue=""
+              >
+                <option value="">—</option>
+                {branches.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name}
+                    {b.code ? ` (${b.code})` : ""}
+                  </option>
+                ))}
+              </select>
+            </label>
 
-          <label className="block">
-            <span className="text-sm font-medium text-slate-800">
-              Booking Date
-            </span>
-            <input
-              name="bookingDate"
-              type="date"
-              defaultValue={today}
-              className="soft-input mt-2 w-full"
-            />
-          </label>
+            <label className="block">
+              <span className="text-sm font-medium text-slate-800">Booking Date</span>
+              <input
+                name="bookingDate"
+                type="date"
+                defaultValue={today}
+                className="soft-input mt-2 w-full"
+              />
+            </label>
 
-          <label className="block">
-            <span className="text-sm font-medium text-slate-800">
-              Trial Date
-            </span>
-            <input
-              name="trialDate"
-              type="date"
-              className="soft-input mt-2 w-full"
-            />
-          </label>
+            <label className="block">
+              <span className="text-sm font-medium text-slate-800">Trial Date</span>
+              <input name="trialDate" type="date" className="soft-input mt-2 w-full" />
+            </label>
 
-          <label className="block">
-            <span className="text-sm font-medium text-slate-800">
-              Trial Time
-            </span>
-            <input
-              name="trialTime"
-              type="time"
-              className="soft-input mt-2 w-full"
-            />
-          </label>
+            <label className="block">
+              <span className="text-sm font-medium text-slate-800">Trial Time</span>
+              <input name="trialTime" type="time" className="soft-input mt-2 w-full" />
+            </label>
 
-          <label className="block md:col-span-2">
-            <span className="text-sm font-medium text-slate-800">
-              Why booking trial
-            </span>
-            <input
-              name="whyBooking"
-              className="soft-input mt-2 w-full"
-              placeholder="Goal / reason"
-            />
-          </label>
+            <label className="block md:col-span-2">
+              <span className="text-sm font-medium text-slate-800">Why booking trial</span>
+              <input
+                name="whyBooking"
+                className="soft-input mt-2 w-full"
+                placeholder="Goal / reason"
+              />
+            </label>
 
-          <label className="block md:col-span-2">
-            <span className="text-sm font-medium text-slate-800">Notes</span>
-            <input name="notes" className="soft-input mt-2 w-full" />
-          </label>
+            <label className="block md:col-span-2">
+              <span className="text-sm font-medium text-slate-800">Notes</span>
+              <input name="notes" className="soft-input mt-2 w-full" />
+            </label>
 
-          <div className="md:col-span-5" />
-          <button type="submit" className="btn-add">
-            + Add Trial
-          </button>
-        </form>
-        )}
+            <div className="md:col-span-5" />
+            <button type="submit" className="btn-add">
+              + Add Trial
+            </button>
+          </form>
+        ) : null}
 
         <div className="mt-5 flex items-center justify-between gap-3">
           <AutoRefreshQueryForm
@@ -243,9 +229,7 @@ export default async function TrialReservationsPage({
                     <td className="soft-td">
                       {tr.trialAt ? new Date(tr.trialAt).toLocaleString() : "—"}
                     </td>
-                    <td className="soft-td font-medium text-slate-900">
-                      {tr.fullName}
-                    </td>
+                    <td className="soft-td font-medium text-slate-900">{tr.fullName}</td>
                     <td className="soft-td">{tr.whatsapp ?? "—"}</td>
                     <td className="soft-td">
                       {tr.branch ? (
@@ -261,25 +245,25 @@ export default async function TrialReservationsPage({
                     </td>
                     <td className="soft-td">
                       {canEdit ? (
-                      <form
-                        action={updateTrialStatusAction.bind(null, tr.id)}
-                        className="flex items-center gap-2"
-                      >
-                        <select
-                          name="status"
-                          defaultValue={tr.status}
-                          className="soft-select-compact"
+                        <form
+                          action={updateTrialStatusAction.bind(null, tr.id)}
+                          className="flex items-center gap-2"
                         >
-                          <option value="scheduled">Scheduled</option>
-                          <option value="done">Done</option>
-                          <option value="noShow">No Show</option>
-                          <option value="rescheduled">Rescheduled</option>
-                          <option value="canceled">Canceled</option>
-                        </select>
-                        <button type="submit" className="soft-button-compact">
-                          Save
-                        </button>
-                      </form>
+                          <select
+                            name="status"
+                            defaultValue={tr.status}
+                            className="soft-select-compact"
+                          >
+                            <option value="scheduled">Scheduled</option>
+                            <option value="done">Done</option>
+                            <option value="noShow">No Show</option>
+                            <option value="rescheduled">Rescheduled</option>
+                            <option value="canceled">Canceled</option>
+                          </select>
+                          <button type="submit" className="soft-button-compact">
+                            Save
+                          </button>
+                        </form>
                       ) : (
                         <span className="text-sm text-slate-500">{tr.status}</span>
                       )}
@@ -293,17 +277,9 @@ export default async function TrialReservationsPage({
                           >
                             View Member
                           </Link>
-                        ) : canEdit ? (
-                          <form
-                            action={convertTrialToCustomerAction.bind(
-                              null,
-                              tr.id,
-                            )}
-                          >
-                            <button
-                              type="submit"
-                              className="btn-primary-compact"
-                            >
+                        ) : canConvertToCustomer ? (
+                          <form action={convertTrialToCustomerAction.bind(null, tr.id)}>
+                            <button type="submit" className="btn-primary-compact">
                               Create Member
                             </button>
                           </form>

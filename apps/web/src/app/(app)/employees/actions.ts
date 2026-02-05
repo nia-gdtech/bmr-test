@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { can } from "@/lib/permissions";
 
 function parseOptionalDate(value: FormDataEntryValue | null): Date | null {
   if (!value) return null;
@@ -20,6 +21,10 @@ function parseOptionalString(value: FormDataEntryValue | null): string | null {
 }
 
 export async function createEmployeeAction(formData: FormData) {
+  const role = await requireRole();
+  if (!can(role, "employees.manage")) {
+    redirect("/employees?error=forbidden");
+  }
   const name = String(formData.get("name") ?? "").trim();
   const branchId = String(formData.get("branchId") ?? "").trim();
   const roleLabel = String(formData.get("roleLabel") ?? "").trim();
@@ -56,6 +61,10 @@ export async function updateEmployeeAction(
   employeeId: string,
   formData: FormData,
 ) {
+  const role = await requireRole();
+  if (!can(role, "employees.manage")) {
+    redirect(`/employees/${employeeId}?error=forbidden`);
+  }
   const name = String(formData.get("name") ?? "").trim();
   const branchId = String(formData.get("branchId") ?? "").trim();
   const roleLabel = String(formData.get("roleLabel") ?? "").trim();

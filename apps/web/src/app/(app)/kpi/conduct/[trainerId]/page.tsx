@@ -1,4 +1,3 @@
-import { PageTitle } from "@/components/PageTitle";
 import { AutoRefreshQueryForm } from "@/components/AutoRefreshQueryForm";
 import { BranchPill } from "@/components/BranchPill";
 import { getBranchId, getRole } from "@/lib/auth";
@@ -67,6 +66,31 @@ function conductUnitsFromSession(s: { startTime: Date; endTime: Date }): number 
   return mins / 60;
 }
 
+function durationMinsFromSession(s: { startTime: Date; endTime: Date }): number {
+  const startMins = s.startTime.getHours() * 60 + s.startTime.getMinutes();
+  const endMins = s.endTime.getHours() * 60 + s.endTime.getMinutes();
+  return Math.max(0, endMins - startMins);
+}
+
+function BackIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <path d="M15 18l-6-6 6-6" />
+    </svg>
+  );
+}
+
 function kindLabel(
   kind: "freeTrial" | "paidTrial" | "paidSession" | "groupSession",
 ): string {
@@ -88,9 +112,11 @@ type HistoryRow = {
     color: string | null;
     status: "active" | "inactive";
   };
+  kind: "freeTrial" | "paidTrial" | "paidSession" | "groupSession";
   kindLabel: string;
   units: number;
-  customers: string[];
+  durationMins: number | null;
+  customers: Array<{ id: string; name: string }>;
 };
 
 export default async function KpiConductTrainerHistoryPage({
@@ -108,14 +134,13 @@ export default async function KpiConductTrainerHistoryPage({
   const branchId = await getBranchId();
 
   if (!role) redirect("/forbidden");
-  const canSee = role === "trainer" || role === "management" || role === "admin" || role === "cs";
-  if (!canSee) redirect("/forbidden");
 
   const trainerMonthParam =
     typeof sp.trainerMonth === "string" ? sp.trainerMonth : undefined;
   const trainerModeParam =
     typeof sp.trainerMode === "string" ? sp.trainerMode : undefined;
   const branchParam = typeof sp.branchId === "string" ? sp.branchId : undefined;
+  const fyParam = typeof sp.fy === "string" ? sp.fy : undefined;
 
   const scopedBranchId = role === "cs" && branchId ? branchId : null;
   const selectedBranchId = scopedBranchId ?? (branchParam && branchParam !== "__all__" ? branchParam : null);
@@ -171,8 +196,8 @@ export default async function KpiConductTrainerHistoryPage({
   if (!trainer) {
     return (
       <div className="p-6">
-        <PageTitle title="Trainer not found" description="" />
-        <Link href="/kpi" className="soft-link">
+        <h1 className="text-xl font-semibold text-slate-900">Trainer not found</h1>
+        <Link href="/kpi/conduct" className="soft-link mt-2 inline-block">
           Back to KPI
         </Link>
       </div>
@@ -195,7 +220,8 @@ export default async function KpiConductTrainerHistoryPage({
         trialAt: true,
         trialType: true,
         fullName: true,
-        customer: { select: { fullName: true } },
+        customerId: true,
+        customer: { select: { id: true, fullName: true } },
         branch: {
           select: {
             id: true,
@@ -230,7 +256,7 @@ export default async function KpiConductTrainerHistoryPage({
             status: true,
           },
         },
-        customer: { select: { fullName: true } },
+        customer: { select: { id: true, fullName: true } },
       },
       take: 5000,
     }),
@@ -274,6 +300,7 @@ export default async function KpiConductTrainerHistoryPage({
 
   for (const r of trialRows) {
     if (!r.trialAt || !r.branch) continue;
+    const customerId = r.customer?.id ?? r.customerId;
     const customerName = r.customer?.fullName ?? r.fullName;
     rows.push({
       id: r.id,
@@ -287,9 +314,14 @@ export default async function KpiConductTrainerHistoryPage({
         color: r.branch.color,
         status: r.branch.status,
       },
+      kind: r.trialType === "paid" ? "paidTrial" : "freeTrial",
       kindLabel: r.trialType === "paid" ? "Paid Trial" : "Free Trial",
       units: 1,
-      customers: customerName ? [customerName] : [],
+      durationMins: null,
+      customers:
+        customerId && customerName
+          ? [{ id: customerId, name: customerName }]
+          : [],
     });
   }
 
@@ -298,6 +330,10 @@ export default async function KpiConductTrainerHistoryPage({
       r.startTime && r.endTime
         ? conductUnitsFromSession({ startTime: r.startTime, endTime: r.endTime })
         : 1;
+    const durationMins =
+      r.startTime && r.endTime
+        ? durationMinsFromSession({ startTime: r.startTime, endTime: r.endTime })
+        : null;
     rows.push({
       id: r.id,
       date: r.date,
@@ -310,17 +346,20 @@ export default async function KpiConductTrainerHistoryPage({
         color: r.branch.color,
         status: r.branch.status,
       },
+      kind: "paidSession",
       kindLabel: "Paid Session",
       units,
-      customers: r.customer?.fullName ? [r.customer.fullName] : [],
+      durationMins,
+      customers: r.customer?.id && r.customer.fullName ? [{ id: r.customer.id, name: r.customer.fullName }] : [],
     });
   }
 
   for (const s of classRows) {
     const units = conductUnitsFromSession({ startTime: s.startTime, endTime: s.endTime });
+    const durationMins = durationMinsFromSession({ startTime: s.startTime, endTime: s.endTime });
     const customers = s.bookings
-      .map((b) => b.customer.fullName)
-      .filter(Boolean);
+      .map((b) => ({ id: b.customer.id, name: b.customer.fullName }))
+      .filter((c) => Boolean(c.id) && Boolean(c.name));
     rows.push({
       id: s.id,
       date: s.date,
@@ -333,15 +372,24 @@ export default async function KpiConductTrainerHistoryPage({
         color: s.branch.color,
         status: s.branch.status,
       },
+      kind: s.kind,
       kindLabel:
         kindLabel(s.kind) +
         (s.kind === "groupSession" && s.groupName ? ` · ${s.groupName}` : ""),
       units,
+      durationMins,
       customers,
     });
   }
 
-  rows.sort((a, b) => {
+  const windowStartMs = windowInfo.start.getTime();
+  const windowEndMs = windowInfo.end.getTime();
+  const rowsInWindow = rows.filter((r) => {
+    const ms = r.date.getTime();
+    return ms >= windowStartMs && ms <= windowEndMs;
+  });
+
+  rowsInWindow.sort((a, b) => {
     const d = a.date.getTime() - b.date.getTime();
     if (d !== 0) return d;
     const at = a.startTime?.getTime() ?? 0;
@@ -349,12 +397,23 @@ export default async function KpiConductTrainerHistoryPage({
     return at - bt;
   });
 
-  const totalUnits = rows.reduce((sum, r) => sum + r.units, 0);
+  const totals = rowsInWindow.reduce(
+    (acc, r) => {
+      if (r.kind === "freeTrial") acc.freeTrial += r.units;
+      else if (r.kind === "paidTrial") acc.paidTrial += r.units;
+      else if (r.kind === "groupSession") acc.groupSession += r.units;
+      else acc.paidSession += r.units;
+      acc.total += r.units;
+      return acc;
+    },
+    { freeTrial: 0, paidTrial: 0, paidSession: 0, groupSession: 0, total: 0 },
+  );
 
   const backQs = new URLSearchParams();
   backQs.set("trainerMonth", trainerMonthValue);
   backQs.set("trainerMode", trainerMode);
-  if (selectedBranchId) backQs.set("branchId", selectedBranchId);
+  if (fyParam) backQs.set("fy", fyParam);
+  if (branchParam) backQs.set("branchId", branchParam);
   const backHref = `/kpi?${backQs.toString()}`;
 
   const timeFmt = new Intl.DateTimeFormat(locale, {
@@ -369,44 +428,44 @@ export default async function KpiConductTrainerHistoryPage({
 
   return (
     <div>
-      <PageTitle
-        title={`Conduct History · ${trainer.name}`}
-        description={`${windowInfo.label} · ${rows.length} items · ${nf1.format(totalUnits)} units`}
-        right={
-          <Link href={backHref} className="btn-secondary">
-            Back
-          </Link>
-        }
-      />
-
-      <div className="mt-3 rounded-xl bg-white/60 p-4 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="text-sm text-slate-700">
-            <div className="font-semibold text-slate-900">{trainer.name}</div>
-            <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-600">
-              {trainer.branch ? (
-                <BranchPill
-                  code={trainer.branch.code}
-                  name={trainer.branch.name}
-                  color={trainer.branch.color}
-                  status={trainer.branch.status}
-                  className="text-[10px]"
-                />
-              ) : null}
-              <span>{trainerMode === "salary" ? "Salary 16–15" : "Calendar month"}</span>
-              <span>·</span>
-              <span>
+      <div className="rounded-xl bg-white/60 p-4 shadow-sm">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <Link
+              href={backHref}
+              className="rounded-md p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+              title="Back to KPI"
+            >
+              <BackIcon className="h-6 w-6" />
+            </Link>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-xl font-semibold text-slate-900">
+                  {trainer.name}
+                </h1>
+                {trainer.branch ? (
+                  <BranchPill
+                    code={trainer.branch.code}
+                    name={trainer.branch.name}
+                    color={trainer.branch.color}
+                    status={trainer.branch.status}
+                    className="text-[10px]"
+                  />
+                ) : null}
+              </div>
+              <p className="text-sm text-slate-500">
+                {trainerMode === "salary" ? "Salary 16–15" : "Calendar month"} ·{" "}
                 {dateFmt.format(windowInfo.start)} – {dateFmt.format(windowInfo.end)}
-              </span>
+              </p>
             </div>
           </div>
 
           <AutoRefreshQueryForm
             action={`/kpi/conduct/${trainerId}`}
-            className="flex flex-wrap items-end gap-2"
+            className="flex flex-wrap items-end gap-3"
           >
             <label className="block">
-              <div className="text-[11px] text-slate-600">Month</div>
+              <div className="text-xs text-slate-600">Month</div>
               <input
                 name="trainerMonth"
                 type="month"
@@ -415,7 +474,7 @@ export default async function KpiConductTrainerHistoryPage({
               />
             </label>
             <label className="block">
-              <div className="text-[11px] text-slate-600">Period</div>
+              <div className="text-xs text-slate-600">Period</div>
               <select
                 name="trainerMode"
                 defaultValue={trainerMode}
@@ -431,8 +490,31 @@ export default async function KpiConductTrainerHistoryPage({
           </AutoRefreshQueryForm>
         </div>
 
+        <div className="mt-4 grid gap-3 sm:grid-cols-5">
+          <div className="rounded-lg bg-white/60 p-3 text-center">
+            <div className="text-xs font-medium tracking-wide text-slate-500 uppercase">Free Trial</div>
+            <div className="mt-1 text-xl font-bold text-slate-900">{nf1.format(totals.freeTrial)}</div>
+          </div>
+          <div className="rounded-lg bg-white/60 p-3 text-center">
+            <div className="text-xs font-medium tracking-wide text-slate-500 uppercase">Paid Trial</div>
+            <div className="mt-1 text-xl font-bold text-slate-900">{nf1.format(totals.paidTrial)}</div>
+          </div>
+          <div className="rounded-lg bg-white/60 p-3 text-center">
+            <div className="text-xs font-medium tracking-wide text-slate-500 uppercase">Paid Session</div>
+            <div className="mt-1 text-xl font-bold text-slate-900">{nf1.format(totals.paidSession)}</div>
+          </div>
+          <div className="rounded-lg bg-white/60 p-3 text-center">
+            <div className="text-xs font-medium tracking-wide text-slate-500 uppercase">Group Class</div>
+            <div className="mt-1 text-xl font-bold text-slate-900">{nf1.format(totals.groupSession)}</div>
+          </div>
+          <div className="rounded-lg bg-white/60 p-3 text-center">
+            <div className="text-xs font-medium tracking-wide text-slate-500 uppercase">Total Sessions</div>
+            <div className="mt-1 text-xl font-bold text-slate-900">{nf1.format(totals.total)}</div>
+          </div>
+        </div>
+
         <div className="mt-4 overflow-x-auto">
-          {rows.length === 0 ? (
+          {rowsInWindow.length === 0 ? (
             <div className="rounded-lg bg-white/70 p-4 text-sm text-slate-700">
               No sessions for this period.
             </div>
@@ -444,12 +526,12 @@ export default async function KpiConductTrainerHistoryPage({
                   <th className="soft-th">Time</th>
                   <th className="soft-th">Branch</th>
                   <th className="soft-th">Kind</th>
-                  <th className="soft-th text-right">Units</th>
+                  <th className="soft-th text-center">Duration (min)</th>
                   <th className="soft-th">Customers</th>
                 </tr>
               </thead>
               <tbody>
-                {rows.map((s) => {
+                {rowsInWindow.map((s) => {
                   const customers = s.customers;
                   return (
                     <tr key={s.id} className="bg-white/60">
@@ -472,11 +554,22 @@ export default async function KpiConductTrainerHistoryPage({
                       <td className="soft-td text-slate-700">
                         {s.kindLabel}
                       </td>
-                      <td className="soft-td text-right font-medium tabular-nums text-slate-900">
-                        {nf1.format(s.units)}
+                      <td className="soft-td text-center font-medium tabular-nums text-slate-900">
+                        {typeof s.durationMins === "number" ? s.durationMins : "—"}
                       </td>
                       <td className="soft-td text-slate-700">
-                        {customers.length ? customers.join(", ") : "—"}
+                        {customers.length ? (
+                          customers.map((c, idx) => (
+                            <span key={c.id}>
+                              {idx > 0 ? ", " : null}
+                              <Link href={`/customers/${c.id}`} className="soft-link">
+                                {c.name}
+                              </Link>
+                            </span>
+                          ))
+                        ) : (
+                          "—"
+                        )}
                       </td>
                     </tr>
                   );

@@ -129,6 +129,12 @@ async function auditCustomerBranchRule() {
     { manualCustomersWithoutBranch }
   );
 
+  check(
+    "Rule 2: All customers have a branch",
+    customersWithoutBranch === 0,
+    { customersWithoutBranch }
+  );
+
   // Check that customers don't have multiple branches (not possible with schema, but verify)
   check(
     "Rule 2b: Customers have exactly 1 branch (schema constraint)",
@@ -250,14 +256,6 @@ async function auditDataCounts() {
 
 async function auditMembershipFlow() {
   // Verify the customer journey flow
-  const flows = {
-    trialFreeOnly: { hasTrialFree: true, hasTrialPaid: false, hasMembership: false },
-    trialPaidOnly: { hasTrialFree: false, hasTrialPaid: true, hasMembership: false },
-    trialFreeThenMember: { hasTrialFree: true, hasTrialPaid: false, hasMembership: true },
-    trialPaidThenMember: { hasTrialFree: false, hasTrialPaid: true, hasMembership: true },
-    directMember: { hasTrialFree: false, hasTrialPaid: false, hasMembership: true },
-  };
-
   // Check trialFree customers don't have membership
   const trialFreeWithMembership = await prisma.customer.count({
     where: {

@@ -10,6 +10,7 @@ import {
 import { getLocale, t } from "@/lib/i18n";
 import { getBranchId, getRole } from "@/lib/auth";
 import { GLOBAL_STATUS_LABELS } from "@/lib/customerLabels";
+import { can } from "@/lib/permissions";
 
 function toDateInput(d: Date): string {
   const y = d.getFullYear();
@@ -75,7 +76,7 @@ export default async function MemberReservationsPage({
   const today = toDateInput(new Date());
 
   const canPickBranch = !(role === "cs" || role === "trainer");
-  const canEdit = role !== "management";
+  const canEdit = can(role, "memberReservations.manage");
 
   return (
     <div>

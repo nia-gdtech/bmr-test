@@ -33,7 +33,7 @@ const accessRules: Array<{ prefix: string; roles: Role[] }> = [
   },
 
   // Customers
-  { prefix: "/customers/new", roles: ["admin", "cs", "marketing"] },
+  { prefix: "/customers/new", roles: ["admin", "cs"] },
   {
     prefix: "/customers",
     roles: ["admin", "cs", "trainer", "marketing", "management"],
@@ -53,8 +53,12 @@ const accessRules: Array<{ prefix: string; roles: Role[] }> = [
 
   // Management focus pages
   {
-    prefix: "/kpi",
+    prefix: "/kpi/conduct",
     roles: ["admin", "cs", "trainer", "marketing", "management"],
+  },
+  {
+    prefix: "/kpi",
+    roles: ["marketing", "management"],
   },
   {
     prefix: "/scheduling",
@@ -77,7 +81,7 @@ export function isAllowed(pathname: string, role: Role): boolean {
   // Special-case dynamic routes that can't be expressed via prefix-only rules.
   // Example: /customers/:id/edit should be restricted to Admin/CS.
   if (pathname.startsWith("/customers/") && pathname.endsWith("/edit")) {
-    return role === "admin" || role === "cs" || role === "marketing";
+    return role === "admin" || role === "cs";
   }
 
   // Example: /employees/:id/edit should be restricted to Admin.

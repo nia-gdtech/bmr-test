@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { redirect } from "next/navigation";
 import { recomputeCustomerGlobalStatus } from "@/lib/customerStatus";
 import { requireBranchId, requireRole } from "@/lib/auth";
+import { can } from "@/lib/permissions";
 
 type PassInfo = {
   totalSessions: number;
@@ -96,6 +97,9 @@ async function allocateInvoiceNumber(
 
 export async function createSaleAction(formData: FormData) {
   const role = await requireRole();
+  if (!can(role, "sales.create")) {
+    redirect("/sales?error=forbidden");
+  }
   const scopedBranchId = role === "cs" ? await requireBranchId() : null;
 
   const branchId = String(formData.get("branchId") ?? "").trim();

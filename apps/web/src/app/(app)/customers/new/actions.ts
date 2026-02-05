@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { requireBranchId, requireRole } from "@/lib/auth";
+import { can } from "@/lib/permissions";
 
 function parseOptionalDate(value: FormDataEntryValue | null): Date | null {
   if (!value) return null;
@@ -26,6 +27,9 @@ function parseCheckboxArray(formData: FormData, name: string): string[] {
 
 export async function createCustomerCounselingAction(formData: FormData) {
   const role = await requireRole();
+  if (!can(role, "customers.create")) {
+    redirect("/forbidden");
+  }
   const scopedBranchId = role === "cs" ? await requireBranchId() : null;
 
   const fullName = String(formData.get("fullName") ?? "").trim();
@@ -132,6 +136,9 @@ export async function updateCustomerCounselingAction(
   formData: FormData,
 ) {
   const role = await requireRole();
+  if (!can(role, "customers.update")) {
+    redirect("/forbidden");
+  }
   const scopedBranchId = role === "cs" ? await requireBranchId() : null;
 
   const fullName = String(formData.get("fullName") ?? "").trim();

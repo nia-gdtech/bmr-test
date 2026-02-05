@@ -144,7 +144,7 @@ export default async function EmployeeDetailPage({
           status: "done",
           trialAt: { gte: conductStartDate, lte: conductEndDate },
         },
-        select: { trialAt: true },
+        select: { trialAt: true, trialType: true },
       })
     : [];
 
@@ -184,34 +184,6 @@ export default async function EmployeeDetailPage({
         take: 500,
       })
     : [];
-
-  // Calculate conduct hours from ClassSession + MemberReservation
-  let conductMinutes = 0;
-  for (const session of classSessions) {
-    if (session.startTime && session.endTime) {
-      const startMinutes =
-        session.startTime.getHours() * 60 + session.startTime.getMinutes();
-      const endMinutes =
-        session.endTime.getHours() * 60 + session.endTime.getMinutes();
-      conductMinutes += Math.max(0, endMinutes - startMinutes);
-    } else {
-      conductMinutes += 60; // Default 60 min
-    }
-  }
-  for (const session of memberReservations) {
-    if (session.startTime && session.endTime) {
-      const startMinutes =
-        session.startTime.getHours() * 60 + session.startTime.getMinutes();
-      const endMinutes =
-        session.endTime.getHours() * 60 + session.endTime.getMinutes();
-      conductMinutes += Math.max(0, endMinutes - startMinutes);
-    } else {
-      conductMinutes += 60; // Default 60 min
-    }
-  }
-  const totalSessionsCount = classSessions.length + memberReservations.length;
-  const conductHours = conductMinutes / 60;
-  const trialsDone = trialReservations.length;
 
   const role = await getRole();
   const canEdit = role === "admin";
@@ -474,34 +446,60 @@ export default async function EmployeeDetailPage({
             </div>
 
             {/* Summary stats */}
-            <div className="mt-4 grid gap-3 sm:grid-cols-3">
-              <div className="rounded-lg bg-white/60 p-3 text-center">
-                <div className="text-xs font-medium tracking-wide text-slate-500 uppercase">
-                  Sessions
-                </div>
-                <div className="mt-1 text-xl font-bold text-slate-900">
-                  {totalSessionsCount}
-                </div>
-              </div>
+            {/* Enhanced summary stats */}
+            {(() => {
+              const unitsFromSession = (startTime: Date | null, endTime: Date | null): number => {
+                if (!startTime || !endTime) return 1;
+                const startMinutes = startTime.getHours() * 60 + startTime.getMinutes();
+                const endMinutes = endTime.getHours() * 60 + endTime.getMinutes();
+                const mins = Math.max(0, endMinutes - startMinutes);
+                if (mins <= 0) return 1;
+                return mins / 60;
+              };
 
-              <div className="rounded-lg bg-white/60 p-3 text-center">
-                <div className="text-xs font-medium tracking-wide text-slate-500 uppercase">
-                  Hours
-                </div>
-                <div className="mt-1 text-xl font-bold text-slate-900">
-                  {conductHours.toFixed(1)}
-                </div>
-              </div>
+              const nf1 = new Intl.NumberFormat(locale, {
+                maximumFractionDigits: 1,
+                minimumFractionDigits: 0,
+              });
 
-              <div className="rounded-lg bg-white/60 p-3 text-center">
-                <div className="text-xs font-medium tracking-wide text-slate-500 uppercase">
-                  Trials
+              // 1 hour = 1 session; 30 mins = 0.5
+              const freeTrialUnits = trialReservations.filter((tr) => tr.trialType === "free").length;
+              const paidTrialUnits = trialReservations.filter((tr) => tr.trialType === "paid").length;
+              const paidSessionUnits = memberReservations.reduce(
+                (sum, r) => sum + unitsFromSession(r.startTime ?? null, r.endTime ?? null),
+                0,
+              );
+              const groupClassUnits = classSessions.reduce(
+                (sum, s) => sum + unitsFromSession(s.startTime ?? null, s.endTime ?? null),
+                0,
+              );
+              const totalUnits =
+                freeTrialUnits + paidTrialUnits + paidSessionUnits + groupClassUnits;
+              return (
+                <div className="mt-4 grid gap-3 sm:grid-cols-5">
+                  <div className="rounded-lg bg-white/60 p-3 text-center">
+                    <div className="text-xs font-medium tracking-wide text-slate-500 uppercase">Free Trial</div>
+                    <div className="mt-1 text-xl font-bold text-slate-900">{nf1.format(freeTrialUnits)}</div>
+                  </div>
+                  <div className="rounded-lg bg-white/60 p-3 text-center">
+                    <div className="text-xs font-medium tracking-wide text-slate-500 uppercase">Paid Trial</div>
+                    <div className="mt-1 text-xl font-bold text-slate-900">{nf1.format(paidTrialUnits)}</div>
+                  </div>
+                  <div className="rounded-lg bg-white/60 p-3 text-center">
+                    <div className="text-xs font-medium tracking-wide text-slate-500 uppercase">Paid Session</div>
+                    <div className="mt-1 text-xl font-bold text-slate-900">{nf1.format(paidSessionUnits)}</div>
+                  </div>
+                  <div className="rounded-lg bg-white/60 p-3 text-center">
+                    <div className="text-xs font-medium tracking-wide text-slate-500 uppercase">Group Class</div>
+                    <div className="mt-1 text-xl font-bold text-slate-900">{nf1.format(groupClassUnits)}</div>
+                  </div>
+                  <div className="rounded-lg bg-white/60 p-3 text-center">
+                    <div className="text-xs font-medium tracking-wide text-slate-500 uppercase">Total</div>
+                    <div className="mt-1 text-xl font-bold text-slate-900">{nf1.format(totalUnits)}</div>
+                  </div>
                 </div>
-                <div className="mt-1 text-xl font-bold text-slate-900">
-                  {trialsDone}
-                </div>
-              </div>
-            </div>
+              );
+            })()}
 
             {/* History table */}
             {conductRows.length === 0 ? (

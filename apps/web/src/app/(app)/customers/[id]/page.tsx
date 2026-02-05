@@ -1,6 +1,7 @@
 import { BranchPill } from "@/components/BranchPill";
 import { prisma } from "@/lib/db";
 import { getRole } from "@/lib/auth";
+import { can } from "@/lib/permissions";
 import { recomputeCustomerGlobalStatus } from "@/lib/customerStatus";
 import Link from "next/link";
 import { deleteCustomerAction, uploadAssessmentImageAction } from "./actions";
@@ -62,7 +63,6 @@ export default async function CustomerDetailPage({
       counseling: true,
       assessments: {
         orderBy: [{ createdAt: "desc" }],
-        take: 20,
         include: { items: true },
       },
       assessmentImages: {
@@ -136,7 +136,8 @@ export default async function CustomerDetailPage({
   });
 
   const role = await getRole();
-  const canEdit = role === "admin" || role === "cs";
+  const canEdit = can(role, "customers.update");
+  const canDelete = can(role, "customers.delete");
   const canUploadAssessment =
     role === "admin" || role === "cs" || role === "trainer";
 
@@ -204,7 +205,7 @@ export default async function CustomerDetailPage({
           </div>
         </div>
 
-        {canEdit ? (
+        {canDelete ? (
           <DeleteCustomerButton action={deleteCustomerAction.bind(null, id)} />
         ) : null}
       </div>
