@@ -67,7 +67,8 @@ type MonthlyKpi = {
   ticketBuyersNew: number;
   ticketBuyersRenewal: number;
   ticketBuyers: number;
-  ticketBuyRatePct: number | null;
+  ticketBuyRateNewPct: number | null; // Ticket new ÷ Trial Done
+  ticketBuyRateRenewalPct: number | null; // Renewal ÷ Member inactive
   activeMembers: number;
   conductHours: number;
   withdrawalsNotRenewed: number;
@@ -77,20 +78,6 @@ type MonthlyKpi = {
   oneSessionUnitPrice: number | null;
   totalSalesAmount: number;
 };
-
-function averageNonNull(
-  values: Array<number | null | undefined>,
-): number | null {
-  let sum = 0;
-  let count = 0;
-  for (const v of values) {
-    if (v == null) continue;
-    sum += v;
-    count += 1;
-  }
-  if (!count) return null;
-  return sum / count;
-}
 
 export const dynamic = "force-dynamic";
 
@@ -720,16 +707,26 @@ export default async function KpiPage({
     },
   });
 
-  // 7. Inactive members (withdrawals) - customers who became inactive
-  const inactiveCustomers = await prisma.customer.findMany({
+  // 7. Inactive passes - passes that became inactive (expired or sessions exhausted) within FY
+  // This is used to calculate "Not Renewed" / "Inactive Members" for renewal rate calculation
+  const inactivePasses = await prisma.customerPass.findMany({
     where: {
-      globalStatus: "memberInactive",
-      ...(isAllBranches
-        ? { branchId: { in: branchIds } }
-        : { branchId: selectedBranchId }),
+      status: "expired",
+      sale: branchFilter,
+      OR: [
+        // Expired by date within FY
+        { expiresAt: { gte: fyStartDate, lte: fyEndDate } },
+        // Or sessions exhausted (remainingSessions = 0) and updated within FY
+        { 
+          remainingSessions: 0, 
+          updatedAt: { gte: fyStartDate, lte: fyEndDate } 
+        },
+      ],
     },
     select: {
-      id: true,
+      customerId: true,
+      expiresAt: true,
+      remainingSessions: true,
       updatedAt: true,
     },
   });
@@ -778,9 +775,6 @@ export default async function KpiPage({
     }
     convertedCustomersByPeriod.get(period)!.add(sale.customerId);
   }
-
-  const yearCvrTrialCustomers = firstDoneTrialAtByCustomer.size;
-  const yearCvrConvertedCustomers = convertedCustomersInYear.size;
 
   const monthlyData = new Map<
     string,
@@ -888,9 +882,17 @@ export default async function KpiPage({
     data.activeMembers = uniqueActiveCustomers.size;
   }
 
-  // Distribute inactive customers (withdrawals) - approximate by updatedAt month
-  for (const customer of inactiveCustomers) {
-    const period = getPeriod(customer.updatedAt);
+  // Distribute inactive passes by month - count unique customers who became inactive
+  // Inactive = pass expired by date OR sessions exhausted (remainingSessions = 0)
+  for (const pass of inactivePasses) {
+    // Determine the inactive date:
+    // - If sessions exhausted (remainingSessions = 0), use updatedAt
+    // - Otherwise use expiresAt (expired by date)
+    const inactiveDate = pass.remainingSessions === 0 
+      ? pass.updatedAt 
+      : pass.expiresAt;
+    
+    const period = getPeriod(inactiveDate);
     if (!period) continue;
     const data = monthlyData.get(period);
     if (data) data.withdrawals += 1;
@@ -930,21 +932,29 @@ export default async function KpiPage({
     const ticketBuyersNew = data?.ticketBuyersNew ?? 0;
     const ticketBuyersRenewal = data?.ticketBuyersRenewal ?? 0;
     const ticketBuyers = ticketBuyersNew + ticketBuyersRenewal;
-    const trialCustomers = trialCustomersByPeriod.get(p.period) ?? 0;
-    const convertedCustomers = convertedCustomersByPeriod.get(p.period)?.size ?? 0;
-    const ticketBuyRatePct =
-      trialCustomers > 0 ? (convertedCustomers / trialCustomers) * 100 : null;
     const expired = data?.expired ?? 0;
     const conductHours = (data?.conductMinutes ?? 0) / 60;
     const activeMembers = data?.activeMembers ?? 0;
     const withdrawalsNotRenewed = data?.withdrawals ?? 0;
     const totalSalesAmount = data?.totalSalesAmount ?? 0;
-    const attendedVisits = data?.attendedVisits ?? 0;
 
+    // Ticket Buy Rate – New (CVR): Ticket new ÷ Trial Done
+    const ticketBuyRateNewPct =
+      trialDone > 0 ? (ticketBuyersNew / trialDone) * 100 : null;
+
+    // Ticket Buy Rate – Renewal: Renewal ÷ Member inactive bulan itu
+    const ticketBuyRateRenewalPct =
+      withdrawalsNotRenewed > 0 ? (ticketBuyersRenewal / withdrawalsNotRenewed) * 100 : null;
+
+    // Average Visits: Conduct ÷ Active Member
     const avgVisitsPerMonth =
-      activeMembers > 0 ? attendedVisits / activeMembers : null;
+      activeMembers > 0 ? conductHours / activeMembers : null;
+
+    // Customer Unit Price: Total sales ÷ Total ticket buyers
     const customerUnitPrice =
-      activeMembers > 0 ? totalSalesAmount / activeMembers : null;
+      ticketBuyers > 0 ? totalSalesAmount / ticketBuyers : null;
+
+    // One-session Unit Price: Total sales ÷ Total Conduct
     const oneSessionUnitPrice =
       conductHours > 0 ? totalSalesAmount / conductHours : null;
 
@@ -958,7 +968,8 @@ export default async function KpiPage({
       ticketBuyersNew,
       ticketBuyersRenewal,
       ticketBuyers,
-      ticketBuyRatePct,
+      ticketBuyRateNewPct,
+      ticketBuyRateRenewalPct,
       activeMembers,
       conductHours,
       withdrawalsNotRenewed,
@@ -988,12 +999,13 @@ export default async function KpiPage({
     ),
     ticketBuyers: monthsWithData.reduce((a, v) => a + v.ticketBuyers, 0),
     ticketBuyRateNewPct: (() => {
-      // CVR is based on unique trial customers and unique converted customers.
-      return yearCvrTrialCustomers > 0
-        ? (yearCvrConvertedCustomers / yearCvrTrialCustomers) * 100
-        : null;
+      // Ticket Buy Rate – New (CVR): Ticket new ÷ Trial Done
+      const totalTrialDone = monthsWithData.reduce((a, v) => a + v.trialDone, 0);
+      const totalTicketNew = monthsWithData.reduce((a, v) => a + v.ticketBuyersNew, 0);
+      return totalTrialDone > 0 ? (totalTicketNew / totalTrialDone) * 100 : null;
     })(),
     ticketBuyRateRenewalPct: (() => {
+      // Ticket Buy Rate – Renewal: Renewal ÷ Member inactive bulan itu
       const totalRenewal = monthsWithData.reduce(
         (a, v) => a + v.ticketBuyersRenewal,
         0,
@@ -1002,8 +1014,7 @@ export default async function KpiPage({
         (a, v) => a + v.withdrawalsNotRenewed,
         0,
       );
-      const denom = totalRenewal + totalWithdrawals;
-      return denom > 0 ? (totalRenewal / denom) * 100 : null;
+      return totalWithdrawals > 0 ? (totalRenewal / totalWithdrawals) * 100 : null;
     })(),
     activeMembers: (() => {
       // Latest month's active members
@@ -1020,18 +1031,23 @@ export default async function KpiPage({
       (a, v) => a + v.totalSalesAmount,
       0,
     ),
-    avgVisitsPerMonth: averageNonNull(
-      monthsWithData.map((m) => m.avgVisitsPerMonth),
-    ),
+    avgVisitsPerMonth: (() => {
+      // Average Visits: Conduct ÷ Active Member
+      const totalConduct = monthsWithData.reduce((a, v) => a + v.conductHours, 0);
+      const latestActive = [...monthsWithData].reverse()[0]?.activeMembers ?? 0;
+      return latestActive > 0 ? totalConduct / latestActive : null;
+    })(),
     customerUnitPrice: (() => {
+      // Customer Unit Price: Total sales ÷ Total ticket buyers
       const totalSales = monthsWithData.reduce(
         (a, v) => a + v.totalSalesAmount,
         0,
       );
-      const latestActive = [...monthsWithData].reverse()[0]?.activeMembers ?? 0;
-      return latestActive > 0 ? totalSales / latestActive : null;
+      const totalTicketBuyers = monthsWithData.reduce((a, v) => a + v.ticketBuyers, 0);
+      return totalTicketBuyers > 0 ? totalSales / totalTicketBuyers : null;
     })(),
     oneSessionUnitPrice: (() => {
+      // One-session Unit Price: Total sales ÷ Total Conduct
       const totalSales = monthsWithData.reduce(
         (a, v) => a + v.totalSalesAmount,
         0,
@@ -1111,10 +1127,10 @@ export default async function KpiPage({
   };
 
   const monthlyRenewalRate = (m: MonthlyKpi): number | null => {
+    // Ticket Buy Rate – Renewal: Renewal ÷ Member inactive
     if (!m.hasData) return null;
-    const denom = m.ticketBuyersRenewal + m.withdrawalsNotRenewed;
-    if (denom <= 0) return null;
-    return (m.ticketBuyersRenewal / denom) * 100;
+    if (m.withdrawalsNotRenewed <= 0) return null;
+    return (m.ticketBuyersRenewal / m.withdrawalsNotRenewed) * 100;
   };
 
   const kpiMatrixRows = [
@@ -1132,17 +1148,32 @@ export default async function KpiPage({
       getTarget: () => yearTarget?.trialDone ?? null,
     },
     {
-      key: "ticketBuyers",
-      label: t(locale, "kpi.ticketBuyersNewRenew"),
-      title: "Pembelian tiket (New + Renewal)",
-      colClassName: "w-[9%]",
+      key: "ticketBuyersNew",
+      label: t(locale, "kpi.ticketBuyersNew"),
+      title: "Pembelian tiket baru (New)",
+      colClassName: "w-[7%]",
       invertGap: false,
       kind: "int",
-      targetField: "target.ticketBuyers",
+      targetField: null, // No target field for ticketBuyersNew
       inputMode: "numeric",
-      getMonth: (m: MonthlyKpi) => (m.hasData ? m.ticketBuyers : null),
-      getScore: () => (hasAnyDataInYear ? yearScore.ticketBuyers : null),
-      getTarget: () => yearTarget?.ticketBuyers ?? null,
+      getMonth: (m: MonthlyKpi) => (m.hasData ? m.ticketBuyersNew : null),
+      getScore: () => (hasAnyDataInYear ? yearScore.ticketBuyersNew : null),
+      getTarget: () => null, // No target for ticketBuyersNew
+    },
+    {
+      key: "buyRateNew",
+      label: t(locale, "kpi.ticketBuyRate"),
+      title: "New Ticket Buy Rate (CVR): Ticket New ÷ Trial Done",
+      colClassName: "w-[7%]",
+      invertGap: false,
+      kind: "pct",
+      targetField: "target.ticketBuyRateNewPct",
+      inputMode: "decimal",
+      getMonth: (m: MonthlyKpi) =>
+        m.hasData ? m.ticketBuyRateNewPct : null,
+      getScore: () =>
+        hasAnyDataInYear ? yearScore.ticketBuyRateNewPct : null,
+      getTarget: () => yearTarget?.ticketBuyRateNewPct ?? null,
     },
     {
       key: "renewal",
@@ -1160,24 +1191,9 @@ export default async function KpiPage({
       getTarget: () => yearTarget?.ticketBuyersRenewal ?? null,
     },
     {
-      key: "buyRate",
-      label: t(locale, "kpi.ticketBuyRate"),
-      title: "CVR: unique customers who buy (new) after a done trial ÷ unique trial customers",
-      colClassName: "w-[6%]",
-      invertGap: false,
-      kind: "pct",
-      targetField: "target.ticketBuyRateNewPct",
-      inputMode: "decimal",
-      getMonth: (m: MonthlyKpi) =>
-        m.hasData && m.ticketBuyRatePct != null ? m.ticketBuyRatePct : null,
-      getScore: () =>
-        hasAnyDataInYear ? yearScore.ticketBuyRateNewPct : null,
-      getTarget: () => yearTarget?.ticketBuyRateNewPct ?? null,
-    },
-    {
       key: "renewalRate",
       label: t(locale, "kpi.ticketBuyRateRenewal"),
-      title: "Renewal ÷ (Renewal + Withdrawals)",
+      title: "Renewal Rate: Renewal ÷ Member Inactive",
       colClassName: "w-[9%]",
       invertGap: false,
       kind: "pct",
@@ -1232,7 +1248,7 @@ export default async function KpiPage({
     {
       key: "avgVisits",
       label: t(locale, "kpi.avgVisitsPerMonth"),
-      title: "Visits ÷ Active Members",
+      title: "Average Visits: Conduct ÷ Active Members",
       colClassName: "w-[7%]",
       invertGap: false,
       kind: "float1",
@@ -1245,8 +1261,8 @@ export default async function KpiPage({
     },
     {
       key: "custUnit",
-      label: `${t(locale, "kpi.customerUnitPrice")} (Rp)`,
-      title: "Total Sales ÷ Active Members",
+      label: t(locale, "kpi.customerUnitPrice"),
+      title: "Customer Unit Price: Total Sales ÷ Total Ticket Buyers",
       colClassName: "w-[9%]",
       invertGap: false,
       kind: "currency",
@@ -1258,8 +1274,8 @@ export default async function KpiPage({
     },
     {
       key: "sessionUnit",
-      label: `${t(locale, "kpi.oneSessionUnitPrice")} (Rp)`,
-      title: "Total Sales ÷ Conduct Hours",
+      label: t(locale, "kpi.oneSessionUnitPrice"),
+      title: "One-session Unit Price: Total Sales ÷ Conduct Hours",
       colClassName: "w-[10%]",
       invertGap: false,
       kind: "currency",
@@ -1271,8 +1287,8 @@ export default async function KpiPage({
     },
     {
       key: "sales",
-      label: `${t(locale, "kpi.monthlySales")} (Rp)`,
-      title: "Total sales amount",
+      label: t(locale, "kpi.monthlySales"),
+      title: "Monthly Sales per Branch",
       colClassName: "w-[7%]",
       invertGap: false,
       kind: "currency",
@@ -1964,12 +1980,16 @@ export default async function KpiPage({
                           key={kpi.key}
                           className="soft-td px-2 py-2 text-center tabular-nums"
                         >
-                          <input
-                            className="soft-input h-7 w-full px-1 py-1 text-center text-[11px]"
-                            inputMode={kpi.inputMode}
-                            name={kpi.targetField}
-                            defaultValue={kpi.getTarget() ?? ""}
-                          />
+                          {kpi.targetField ? (
+                            <input
+                              className="soft-input h-7 w-full px-1 py-1 text-center text-[11px]"
+                              inputMode={kpi.inputMode}
+                              name={kpi.targetField}
+                              defaultValue={kpi.getTarget() ?? ""}
+                            />
+                          ) : (
+                            <span className="text-gray-400">—</span>
+                          )}
                         </td>
                       ))}
                     </tr>

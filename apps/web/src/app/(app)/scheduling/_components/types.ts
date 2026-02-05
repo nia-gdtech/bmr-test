@@ -35,6 +35,7 @@ export type BookingSlot = {
   trainerName?: string | null;
   notes?: string | null;
   participants: ScheduleParticipant[];
+  capacity?: number | null; // For group sessions
 };
 
 export type ScheduleManagerDay = {

@@ -261,6 +261,7 @@ model CustomerPass {
   @@index([customerId])
   @@index([expiresAt])
   @@index([status])
+  @@index([customerId, status])
 }
 
 model TrialReservation {
@@ -299,6 +300,7 @@ model TrialReservation {
   @@index([branchId])
   @@index([customerId])
   @@index([trainerId])
+  @@index([status])
 }
 
 model Membership {
@@ -430,6 +432,7 @@ model Sale {
   @@index([date])
   @@index([branchId])
   @@index([customerId])
+  @@index([saleType])
 }
 
 model Invoice {

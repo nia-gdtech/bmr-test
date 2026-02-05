@@ -8,6 +8,7 @@ import {
 } from "@/app/(app)/customers/_shared/counseling";
 import { getLocale, t } from "@/lib/i18n";
 import { getBranchId, getRole } from "@/lib/auth";
+import { CounselingSheetForm } from "@/app/(app)/customers/_shared/CounselingSheetForm";
 
 export default async function EditCustomerCounselingPage({
   params,
@@ -23,6 +24,19 @@ export default async function EditCustomerCounselingPage({
   const sp = await searchParams;
   const error = typeof sp.error === "string" ? sp.error : null;
 
+  const prefillCounselingDate =
+    typeof sp.counselingDate === "string" && sp.counselingDate.trim()
+      ? sp.counselingDate
+      : null;
+  const prefillBranchId =
+    typeof sp.branchId === "string" && sp.branchId.trim() ? sp.branchId : null;
+  const prefillTrainerId =
+    typeof sp.trainerId === "string" && sp.trainerId.trim() ? sp.trainerId : null;
+  const prefillCustomerType =
+    sp.customerType === "trial" || sp.customerType === "member"
+      ? sp.customerType
+      : null;
+
   const customer = await prisma.customer.findUnique({
     where: { id },
     include: { counseling: true },
@@ -32,6 +46,13 @@ export default async function EditCustomerCounselingPage({
     where: { status: "active" },
     orderBy: { name: "asc" },
     select: { id: true, name: true, code: true },
+    take: 200,
+  });
+
+  const employees = await prisma.employee.findMany({
+    where: { status: "active", roleLabel: { equals: "Trainer", mode: "insensitive" } },
+    orderBy: { name: "asc" },
+    select: { id: true, name: true },
     take: 200,
   });
 
@@ -48,20 +69,70 @@ export default async function EditCustomerCounselingPage({
 
   const payload = coerceCounselingPayload(customer.counseling?.payload);
 
-  const counselingDate = payload.personalInfo?.date ?? "";
+  const counselingDate = prefillCounselingDate ?? payload.personalInfo?.date ?? "";
   const emergencyName = payload.emergencyContact?.name ?? "";
   const emergencyPhone = payload.emergencyContact?.phone ?? "";
   const emergencyRelationship = payload.emergencyContact?.relationship ?? "";
 
-  const dailyHabitDescription = payload.lifestyle?.dailyHabitDescription ?? "";
-  const heightCm = payload.lifestyle?.heightCm ?? "";
-  const weightKg = payload.lifestyle?.weightKg ?? "";
+  const heightCm =
+    typeof payload.lifestyle?.heightCm === "number"
+      ? String(payload.lifestyle.heightCm)
+      : "";
+  const weightKg =
+    typeof payload.lifestyle?.weightKg === "number"
+      ? String(payload.lifestyle.weightKg)
+      : "";
   const smokingHabit = payload.lifestyle?.smokingHabit ?? "";
   const alcoholConsumption = payload.lifestyle?.alcoholConsumption ?? "";
   const job = payload.lifestyle?.job ?? "";
+
   const sportsExperience = payload.lifestyle?.sportsExperience ?? "";
-  const personalTrainingExperience =
-    payload.lifestyle?.personalTrainingExperience ?? "";
+  const sportsExperienceYears =
+    typeof payload.lifestyle?.sportsExperienceYears === "number"
+      ? String(payload.lifestyle.sportsExperienceYears)
+      : "";
+  const hadPersonalTraining = payload.lifestyle?.hadPersonalTraining ?? "";
+  const personalTrainingYears =
+    typeof payload.lifestyle?.personalTrainingYears === "number"
+      ? String(payload.lifestyle.personalTrainingYears)
+      : "";
+
+  const trainerId = prefillTrainerId ?? payload.session?.trainerId ?? "";
+  const customerType =
+    prefillCustomerType ??
+    ((payload.session?.customerType === "member" || payload.session?.customerType === "trial"
+      ? payload.session.customerType
+      : "") ?? "");
+
+  const medicalHistory = Array.isArray(payload.medicalHistory?.conditions)
+    ? payload.medicalHistory?.conditions ?? []
+    : [];
+  const medicalHistoryOther = payload.medicalHistory?.other ?? "";
+
+  const injuryHistory = Array.isArray(payload.injuryHistory?.conditions)
+    ? payload.injuryHistory?.conditions ?? []
+    : [];
+  const injuryHistoryOther = payload.injuryHistory?.other ?? "";
+
+  const programGoals = Array.isArray(payload.programGoals?.goals)
+    ? payload.programGoals?.goals ?? []
+    : [];
+  const programGoalsOther = payload.programGoals?.other ?? "";
+
+  const infoSource = Array.isArray(payload.infoSource?.sources)
+    ? payload.infoSource?.sources ?? []
+    : [];
+  const infoSourceOther = payload.infoSource?.other ?? "";
+
+  const attractions = Array.isArray(payload.attractions?.items)
+    ? payload.attractions?.items ?? []
+    : [];
+  const attractionsOther = payload.attractions?.other ?? "";
+
+  const documentationConsent =
+    payload.documentationConsent === "yes" || payload.documentationConsent === "no"
+      ? payload.documentationConsent
+      : "";
 
   return (
     <div>
@@ -76,257 +147,49 @@ export default async function EditCustomerCounselingPage({
         </div>
       ) : null}
 
-      <form
+      <CounselingSheetForm
         action={updateCustomerCounselingAction.bind(null, id)}
-        className="soft-panel"
-      >
-        <div className="grid gap-4 md:grid-cols-2">
-          <label className="block">
-            <span className="text-sm font-medium">Counseling Date</span>
-            <input
-              name="counselingDate"
-              type="date"
-              defaultValue={counselingDate}
-              className="soft-input mt-2 w-full"
-            />
-          </label>
-
-          <div />
-
-          <label className="block">
-            <span className="text-sm font-medium">Branch</span>
-            <select
-              name="branchId"
-              className="soft-select mt-2 w-full"
-              defaultValue={scopedBranchId ?? customer.branchId ?? ""}
-              disabled={!!scopedBranchId}
-            >
-              <option value="">—</option>
-              {branches.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.name}
-                  {b.code ? ` (${b.code})` : ""}
-                </option>
-              ))}
-            </select>
-            {scopedBranchId ? (
-              <div className="mt-1 text-xs text-slate-600">
-                CS/Trainer can only edit their own branch.
-              </div>
-            ) : null}
-          </label>
-
-          <label className="block">
-            <span className="text-sm font-medium">Full Name *</span>
-            <input
-              name="fullName"
-              required
-              defaultValue={customer.fullName}
-              className="soft-input mt-2 w-full"
-              placeholder="Member name"
-            />
-          </label>
-
-          <label className="block">
-            <span className="text-sm font-medium">Date of Birth</span>
-            <input
-              name="dateOfBirth"
-              type="date"
-              defaultValue={
-                customer.dateOfBirth ? isoDateToInput(customer.dateOfBirth) : ""
-              }
-              className="soft-input mt-2 w-full"
-            />
-          </label>
-
-          <label className="block">
-            <span className="text-sm font-medium">Gender</span>
-            <select
-              name="gender"
-              className="soft-select mt-2 w-full"
-              defaultValue={customer.gender ?? ""}
-            >
-              <option value="">—</option>
-              <option value="male">Male</option>
-              <option value="female">Female</option>
-            </select>
-          </label>
-
-          <label className="block">
-            <span className="text-sm font-medium">Phone Number</span>
-            <input
-              name="phone"
-              defaultValue={customer.phone ?? ""}
-              className="soft-input mt-2 w-full"
-              placeholder="0812..."
-            />
-          </label>
-
-          <label className="block">
-            <span className="text-sm font-medium">E-mail</span>
-            <input
-              name="email"
-              type="email"
-              defaultValue={customer.email ?? ""}
-              className="soft-input mt-2 w-full"
-              placeholder="name@example.com"
-            />
-          </label>
-
-          <label className="block md:col-span-2">
-            <span className="text-sm font-medium">Current Address</span>
-            <textarea
-              name="address"
-              defaultValue={customer.address ?? ""}
-              className="soft-input mt-2 w-full"
-              rows={3}
-            />
-          </label>
-        </div>
-
-        <hr className="my-6 border-slate-200/60" />
-
-        <div className="grid gap-4 md:grid-cols-3">
-          <label className="block">
-            <span className="text-sm font-medium">Emergency Contact Name</span>
-            <input
-              name="emergencyName"
-              defaultValue={emergencyName}
-              className="soft-input mt-2 w-full"
-            />
-          </label>
-
-          <label className="block">
-            <span className="text-sm font-medium">Emergency Contact Phone</span>
-            <input
-              name="emergencyPhone"
-              defaultValue={emergencyPhone}
-              className="soft-input mt-2 w-full"
-            />
-          </label>
-
-          <label className="block">
-            <span className="text-sm font-medium">Relationship</span>
-            <select
-              name="emergencyRelationship"
-              className="soft-select mt-2 w-full"
-              defaultValue={emergencyRelationship}
-            >
-              <option value="">—</option>
-              <option value="parents">Parents</option>
-              <option value="spouse">Husband/Wife</option>
-              <option value="siblings">Brother/Sister</option>
-              <option value="acquaintance">Acquaintance</option>
-              <option value="other">Other</option>
-            </select>
-          </label>
-        </div>
-
-        <hr className="my-6 border-slate-200/60" />
-
-        <div className="grid gap-4 md:grid-cols-3">
-          <label className="block">
-            <span className="text-sm font-medium">Height (cm)</span>
-            <input
-              name="heightCm"
-              inputMode="numeric"
-              defaultValue={String(heightCm)}
-              className="soft-input mt-2 w-full"
-            />
-          </label>
-
-          <label className="block">
-            <span className="text-sm font-medium">Weight (kg)</span>
-            <input
-              name="weightKg"
-              inputMode="numeric"
-              defaultValue={String(weightKg)}
-              className="soft-input mt-2 w-full"
-            />
-          </label>
-
-          <label className="block">
-            <span className="text-sm font-medium">Job</span>
-            <input
-              name="job"
-              defaultValue={job}
-              className="soft-input mt-2 w-full"
-            />
-          </label>
-
-          <label className="block">
-            <span className="text-sm font-medium">Smoking Habit</span>
-            <select
-              name="smokingHabit"
-              className="soft-select mt-2 w-full"
-              defaultValue={smokingHabit}
-            >
-              <option value="">—</option>
-              <option value="everyday">Everyday</option>
-              <option value="sometimes">Sometimes</option>
-              <option value="never">Never</option>
-            </select>
-          </label>
-
-          <label className="block">
-            <span className="text-sm font-medium">Alcohol Consumption</span>
-            <select
-              name="alcoholConsumption"
-              className="soft-select mt-2 w-full"
-              defaultValue={alcoholConsumption}
-            >
-              <option value="">—</option>
-              <option value="everyday">Everyday</option>
-              <option value="3_6">3–6 times/week</option>
-              <option value="1_2">1–2 times/week</option>
-              <option value="never">Never</option>
-            </select>
-          </label>
-
-          <div />
-
-          <label className="block md:col-span-3">
-            <span className="text-sm font-medium">Daily Habit Description</span>
-            <textarea
-              name="dailyHabitDescription"
-              defaultValue={dailyHabitDescription}
-              className="soft-input mt-2 w-full"
-              rows={3}
-            />
-          </label>
-
-          <label className="block md:col-span-3">
-            <span className="text-sm font-medium">Sports Experience</span>
-            <textarea
-              name="sportsExperience"
-              defaultValue={sportsExperience}
-              className="soft-input mt-2 w-full"
-              rows={3}
-            />
-          </label>
-
-          <label className="block md:col-span-3">
-            <span className="text-sm font-medium">
-              Personal Training Experience
-            </span>
-            <textarea
-              name="personalTrainingExperience"
-              defaultValue={personalTrainingExperience}
-              className="soft-input mt-2 w-full"
-              rows={3}
-            />
-          </label>
-        </div>
-
-        <div className="mt-6 flex flex-wrap gap-3">
-          <button type="submit" className="btn-primary">
-            Save Changes
-          </button>
-          <Link href={`/customers/${id}`} className="soft-button">
-            Cancel
-          </Link>
-        </div>
-      </form>
+        branches={branches}
+        employees={employees}
+        scopedBranchId={scopedBranchId}
+        submitLabel="Simpan Counseling Sheet"
+        cancelHref={`/customers/${id}`}
+        values={{
+          counselingDate,
+          branchId: scopedBranchId ?? prefillBranchId ?? customer.branchId ?? "",
+          trainerId,
+          customerType: customerType as never,
+          fullName: customer.fullName,
+          dateOfBirth: customer.dateOfBirth ? isoDateToInput(customer.dateOfBirth) : "",
+          gender: (customer.gender === "male" || customer.gender === "female" ? customer.gender : "") as never,
+          phone: customer.phone ?? "",
+          email: customer.email ?? "",
+          address: customer.address ?? "",
+          emergencyName,
+          emergencyRelationship,
+          emergencyPhone,
+          heightCm,
+          weightKg,
+          job,
+          smokingHabit,
+          alcoholConsumption,
+          sportsExperience,
+          sportsExperienceYears,
+          hadPersonalTraining,
+          personalTrainingYears,
+          medicalHistory,
+          medicalHistoryOther,
+          injuryHistory,
+          injuryHistoryOther,
+          programGoals,
+          programGoalsOther,
+          infoSource,
+          infoSourceOther,
+          attractions,
+          attractionsOther,
+          documentationConsent: documentationConsent as never,
+        }}
+      />
     </div>
   );
 }

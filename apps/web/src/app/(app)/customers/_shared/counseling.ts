@@ -15,14 +15,51 @@ export type CounselingPayload = {
     relationship?: string | null;
   };
   lifestyle?: {
-    dailyHabitDescription?: string | null;
     heightCm?: number | null;
     weightKg?: number | null;
     smokingHabit?: string | null;
     alcoholConsumption?: string | null;
     job?: string | null;
     sportsExperience?: string | null;
+    sportsExperienceYears?: number | null;
+    hadPersonalTraining?: string | null;
+    personalTrainingYears?: number | null;
+
+    // Legacy fields (kept for backward compatibility)
+    dailyHabitDescription?: string | null;
     personalTrainingExperience?: string | null;
+  };
+
+  medicalHistory?: {
+    conditions?: string[] | null;
+    other?: string | null;
+  };
+
+  injuryHistory?: {
+    conditions?: string[] | null;
+    other?: string | null;
+  };
+
+  programGoals?: {
+    goals?: string[] | null;
+    other?: string | null;
+  };
+
+  infoSource?: {
+    sources?: string[] | null;
+    other?: string | null;
+  };
+
+  attractions?: {
+    items?: string[] | null;
+    other?: string | null;
+  };
+
+  documentationConsent?: string | null;
+
+  session?: {
+    trainerId?: string | null;
+    customerType?: string | null;
   };
 };
 

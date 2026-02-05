@@ -52,6 +52,12 @@ function addDays(d: Date, days: number): Date {
   return new Date(ms);
 }
 
+function startOfUtcDay(d: Date): Date {
+  return new Date(
+    Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 0, 0, 0, 0),
+  );
+}
+
 function formatTimeHHMM(d: Date): string {
   return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 }
@@ -84,6 +90,7 @@ export default async function SchedulingPage({
   const branchId = await getBranchId();
   const scopedBranchId = (role === "cs" || role === "trainer") && branchId ? branchId : null;
   const canEditStatus = can(role, "scheduling.manage");
+  const canEditTrialMember = role === "cs"; // Only CS can edit trial/member, not admin
   const canManageSessions = role === "admin" || role === "cs";
   const canCreateGroupSession = role === "admin";
   const canAdd = canEditStatus;
@@ -104,9 +111,10 @@ export default async function SchedulingPage({
   const rangeStartIso = toIsoDate(rangeStart);
   const rangeDisplayShort = `${formatDayLabel(rangeStart)} - ${formatDayLabel(rangeEnd)}`;
 
-  // Use the rangeStart directly (already UTC noon)
-  const dateStart = rangeStart;
-  const dateEndExclusive = addDays(rangeEnd, 1);
+  // Use full-day UTC boundaries for datetime fields (e.g. TrialReservation.trialAt).
+  // Using UTC noon here would exclude morning slots on the first day of the week.
+  const dateStart = startOfUtcDay(rangeStart);
+  const dateEndExclusive = startOfUtcDay(addDays(rangeEnd, 1));
 
   const branchIdParam =
     typeof sp.branchId === "string" ? sp.branchId.trim() : "";
@@ -262,6 +270,7 @@ export default async function SchedulingPage({
           },
         },
       },
+      // NOTE: We use include here but also need capacity; Prisma will include all scalar fields by default
       take: 5000,
     }),
     prisma.customerPass.findMany({
@@ -450,6 +459,7 @@ export default async function SchedulingPage({
       trainerName: cs.trainer?.name ?? null,
       notes: cs.notes ?? null,
       participants,
+      capacity: cs.capacity ?? null,
     };
 
     targetDay.slots.push(slot);
@@ -581,7 +591,7 @@ export default async function SchedulingPage({
 
           {canAdd && (
             <a href={addHref} className="btn-add">
-              + Add
+              {role === "admin" ? "+ Add Group Session" : "+ Add"}
             </a>
           )}
         </div>
@@ -597,8 +607,10 @@ export default async function SchedulingPage({
           activeTrainerId={effectiveTrainerId}
           lockedBranchId={scopedBranchId}
           canEditStatus={canEditStatus}
+          canEditTrialMember={canEditTrialMember}
           canManageSessions={canManageSessions}
           canCreateGroupSession={canCreateGroupSession}
+          groupSessionOnly={role === "admin"}
           groupClassOptions={groupClassOptions}
           groupClassDefaultCapacityByName={groupClassDefaultCapacityByName}
           groupEligibilityByCustomer={groupEligibilityByCustomer}

@@ -201,12 +201,19 @@ function formatPercent(value: number | null | undefined): string {
 
 // Branch badge component with color from DB
 function BranchBadge({ branchLabel, color }: { branchLabel: string; color?: string }) {
-  const bgColor = color && /^#[0-9A-Fa-f]{6}$/.test(color) ? color : "#E2E8F0";
+  const accent = color && /^#[0-9A-Fa-f]{6}$/.test(color) ? color : "#9E9E9E";
 
   return (
     <span
       className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold border"
-      style={{ backgroundColor: bgColor, borderColor: "rgba(15, 23, 42, 0.12)", color: "#0F172A" }}
+      style={{
+        backgroundColor: "#E0E0E0",
+        borderColor: "#D6D6D6",
+        borderLeftWidth: 3,
+        borderLeftStyle: "solid",
+        borderLeftColor: accent,
+        color: "#1F1F1F",
+      }}
     >
       {branchLabel}
     </span>

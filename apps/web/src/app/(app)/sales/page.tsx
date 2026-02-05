@@ -111,7 +111,7 @@ export default async function SalesPage({
     },
   });
 
-  const [branches, packages, customers, promos, trialCustomers] = add
+  const [branches, packages, customers, promos, trialCustomers, preselectedCustomer] = add
     ? await Promise.all([
         Promise.resolve(branchesForFilter),
         Promise.resolve(packagesForFilter),
@@ -139,11 +139,32 @@ export default async function SalesPage({
             counseling: { isNot: null },
           },
           orderBy: { updatedAt: "desc" },
-          select: { id: true, fullName: true, globalStatus: true },
+          select: { id: true, fullName: true, globalStatus: true, branchId: true },
           take: 300,
         }),
+        // Fetch preselected customer if provided (for auto-filling branch, phone, email)
+        preselectCustomerId
+          ? prisma.customer.findUnique({
+              where: { id: preselectCustomerId },
+              select: { id: true, fullName: true, globalStatus: true, branchId: true, phone: true, email: true },
+            })
+          : Promise.resolve(null),
       ])
-    : [[], [], [], [], []];
+    : [[], [], [], [], [], null];
+
+  // Ensure preselected customer is in the dropdown list
+  const effectiveTrialCustomers = (() => {
+    if (!preselectedCustomer) return trialCustomers;
+    const exists = trialCustomers.some((c) => c.id === preselectedCustomer.id);
+    if (exists) return trialCustomers;
+    // Add preselected customer at the top if not in list
+    return [preselectedCustomer, ...trialCustomers];
+  })();
+
+  // Auto-select branch from preselected customer
+  const prefillBranchId = preselectedCustomer?.branchId ?? null;
+  const prefillPhone = preselectedCustomer?.phone ?? "";
+  const prefillEmail = preselectedCustomer?.email ?? "";
 
   const today = isoDateToInput(new Date());
   // (computed earlier)
@@ -404,7 +425,7 @@ export default async function SalesPage({
                         disabled={!canCreate}
                       >
                         <option value="">—</option>
-                        {trialCustomers.map((c) => (
+                        {effectiveTrialCustomers.map((c) => (
                           <option key={c.id} value={c.id}>
                             {c.fullName}
                             {c.globalStatus === "trialFree" ||
@@ -440,7 +461,7 @@ export default async function SalesPage({
                     name="branchId"
                     required
                     className="soft-select mt-2 w-full"
-                    defaultValue={branches[0]?.id}
+                    defaultValue={prefillBranchId ?? branches[0]?.id}
                     disabled={!canCreate}
                   >
                     {branches.map((b) => (
@@ -459,6 +480,7 @@ export default async function SalesPage({
                         name="customerPhone"
                         type="text"
                         placeholder="Optional"
+                        defaultValue={prefillPhone}
                         className="soft-input mt-2 w-full"
                         disabled={!canCreate}
                       />
@@ -470,6 +492,7 @@ export default async function SalesPage({
                         name="customerEmail"
                         type="email"
                         placeholder="Optional"
+                        defaultValue={prefillEmail}
                         className="soft-input mt-2 w-full"
                         disabled={!canCreate}
                       />

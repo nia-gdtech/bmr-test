@@ -169,6 +169,103 @@ function assertSchedulingWriteRole(role: string) {
   }
 }
 
+function overlapWhere(startTime: Date, endTime: Date) {
+  return {
+    startTime: { lt: endTime },
+    endTime: { gt: startTime },
+  };
+}
+
+async function hasTrainerTimeConflict(args: {
+  branchId: string;
+  trainerId: string | null;
+  date: Date;
+  startTime: Date;
+  endTime: Date;
+  exclude?: { memberReservationId?: string; sessionId?: string };
+}): Promise<boolean> {
+  const { branchId, trainerId, date, startTime, endTime, exclude } = args;
+
+  const trainerFilter = trainerId ? { trainerId } : { trainerId: null };
+  const common = {
+    branchId,
+    date,
+    ...trainerFilter,
+    ...overlapWhere(startTime, endTime),
+  };
+
+  const [memberHit, sessionHit] = await Promise.all([
+    prisma.memberReservation.findFirst({
+      where: {
+        ...common,
+        ...(exclude?.memberReservationId
+          ? { id: { not: exclude.memberReservationId } }
+          : {}),
+      },
+      select: { id: true },
+    }),
+    prisma.classSession.findFirst({
+      where: {
+        ...common,
+        ...(exclude?.sessionId ? { id: { not: exclude.sessionId } } : {}),
+      },
+      select: { id: true },
+    }),
+  ]);
+
+  return Boolean(memberHit || sessionHit);
+}
+
+async function hasRoomTimeConflict(args: {
+  branchId: string;
+  roomId: string;
+  date: Date;
+  startTime: Date;
+  endTime: Date;
+  exclude?: { sessionId?: string };
+}): Promise<boolean> {
+  const { branchId, roomId, date, startTime, endTime, exclude } = args;
+
+  const hit = await prisma.classSession.findFirst({
+    where: {
+      branchId,
+      roomId,
+      date,
+      ...overlapWhere(startTime, endTime),
+      ...(exclude?.sessionId ? { id: { not: exclude.sessionId } } : {}),
+    },
+    select: { id: true },
+  });
+
+  return Boolean(hit);
+}
+
+async function hasTrialDateTimeConflict(args: {
+  branchId: string;
+  trainerId: string | null;
+  startAt: Date;
+  endAt: Date;
+  exclude?: { trialReservationId?: string };
+}): Promise<boolean> {
+  const { branchId, trainerId, startAt, endAt, exclude } = args;
+  const trainerFilter = trainerId ? { trainerId } : { trainerId: null };
+  const windowStart = new Date(startAt.getTime() - 60 * 60 * 1000);
+
+  const hit = await prisma.trialReservation.findFirst({
+    where: {
+      branchId,
+      ...trainerFilter,
+      trialAt: { gte: windowStart, lt: endAt },
+      ...(exclude?.trialReservationId
+        ? { id: { not: exclude.trialReservationId } }
+        : {}),
+    },
+    select: { id: true },
+  });
+
+  return Boolean(hit);
+}
+
 export async function updateTrialFromGridAction(
   trialId: string,
   formData: FormData,
@@ -225,6 +322,41 @@ export async function updateTrialFromGridAction(
     formData.get("trialTime"),
   );
   if (!trialAt) throw new Error("missing_trial_time");
+
+  const dateStr = String(formData.get("trialDate") ?? "").trim();
+  const startTimeStr = String(formData.get("trialTime") ?? "").trim();
+  const endTimeStr = String(formData.get("endTime") ?? "").trim();
+  const startTimeOnly = startTimeStr ? parseTimeOnly(startTimeStr) : null;
+  const endTimeOnly = endTimeStr ? parseTimeOnly(endTimeStr) : null;
+  const endAt = (() => {
+    if (!dateStr || !endTimeStr) return new Date(trialAt.getTime() + 60 * 60 * 1000);
+    const d = new Date(`${dateStr}T${endTimeStr}`);
+    return Number.isNaN(d.getTime())
+      ? new Date(trialAt.getTime() + 60 * 60 * 1000)
+      : d;
+  })();
+
+  if (dateStr && startTimeOnly && endTimeOnly) {
+    const dateOnly = parseDateOnly(dateStr);
+    const hasTimeOverlap = await hasTrainerTimeConflict({
+      branchId,
+      trainerId,
+      date: dateOnly,
+      startTime: startTimeOnly,
+      endTime: endTimeOnly,
+      exclude: {},
+    });
+    const hasTrialOverlap = await hasTrialDateTimeConflict({
+      branchId,
+      trainerId,
+      startAt: trialAt,
+      endAt,
+      exclude: { trialReservationId: trialId },
+    });
+    if (hasTimeOverlap || hasTrialOverlap) {
+      throw new Error("trainer_unavailable");
+    }
+  }
 
   if (status === "done" && isUtcDateInFuture(trialAt)) {
     throw new Error("cannot_mark_done_in_future");
@@ -344,6 +476,18 @@ export async function updateMemberFromGridAction(
   const trainerId = String(formData.get("trainerId") ?? "").trim() || null;
   const notes = String(formData.get("notes") ?? "").trim() || null;
 
+  const hasOverlap = await hasTrainerTimeConflict({
+    branchId: nextBranchId,
+    trainerId,
+    date,
+    startTime,
+    endTime,
+    exclude: { memberReservationId: reservationId },
+  });
+  if (hasOverlap) {
+    throw new Error("trainer_unavailable");
+  }
+
   const customerId = String(formData.get("customerId") ?? "").trim();
   const nextCustomerId = customerId || existing.customerId;
   if (!nextCustomerId) throw new Error("missing_customer");
@@ -411,6 +555,48 @@ export async function createTrialFromGridAction(formData: FormData): Promise<{ e
       formData.get("trialDate"),
       formData.get("trialTime"),
     ) ?? parseOptionalDateTime(formData.get("date"), formData.get("startTime"));
+
+  if (!trialAt) {
+    return { error: "Trial time is required" };
+  }
+
+  const dateStr = String(formData.get("trialDate") ?? formData.get("date") ?? "").trim();
+  const startTimeStr = String(formData.get("trialTime") ?? formData.get("startTime") ?? "").trim();
+  const endTimeStr = String(formData.get("endTime") ?? "").trim();
+
+  const startTimeOnly = startTimeStr ? parseTimeOnly(startTimeStr) : null;
+  const endTimeOnly = endTimeStr ? parseTimeOnly(endTimeStr) : null;
+  const endAt = (() => {
+    if (dateStr && endTimeStr) {
+      const d = new Date(`${dateStr}T${endTimeStr}`);
+      if (!Number.isNaN(d.getTime())) return d;
+    }
+    return new Date(trialAt.getTime() + 60 * 60 * 1000);
+  })();
+
+  if (dateStr && startTimeOnly && endTimeOnly) {
+    const dateOnly = parseDateOnly(dateStr);
+    const hasTimeOverlap = await hasTrainerTimeConflict({
+      branchId,
+      trainerId,
+      date: dateOnly,
+      startTime: startTimeOnly,
+      endTime: endTimeOnly,
+    });
+    const hasTrialOverlap = await hasTrialDateTimeConflict({
+      branchId,
+      trainerId,
+      startAt: trialAt,
+      endAt,
+    });
+
+    if (hasTimeOverlap || hasTrialOverlap) {
+      return {
+        error:
+          "Trainer/jadwal pada waktu tersebut tidak tersedia. Silakan pilih time range lain.",
+      };
+    }
+  }
 
   if (trialAt && status === "done" && isUtcDateInFuture(trialAt)) {
     return { error: "Cannot mark future trial as done" };
@@ -543,6 +729,39 @@ export async function createMemberFromGridAction(formData: FormData): Promise<{ 
 
   const trainerId = String(formData.get("trainerId") ?? "").trim() || null;
   const notes = String(formData.get("notes") ?? "").trim() || null;
+
+  const startAt = new Date(`${dateStr}T${startTimeStr}`);
+  const endTimeHHMM = endTimeStr
+    ? endTimeStr
+    : `${String(endTime.getHours()).padStart(2, "0")}:${String(endTime.getMinutes()).padStart(2, "0")}`;
+  const endAt = new Date(`${dateStr}T${endTimeHHMM}`);
+
+  const hasTimeOverlap = await hasTrainerTimeConflict({
+    branchId,
+    trainerId,
+    date,
+    startTime,
+    endTime,
+  });
+
+  const hasTrialOverlap = await hasTrialDateTimeConflict({
+    branchId,
+    trainerId,
+    startAt: Number.isNaN(startAt.getTime()) ? new Date(date.getTime()) : startAt,
+    endAt: Number.isNaN(endAt.getTime())
+      ? new Date(
+          (Number.isNaN(startAt.getTime()) ? Date.now() : startAt.getTime()) +
+            60 * 60 * 1000,
+        )
+      : endAt,
+  });
+
+  if (hasTimeOverlap || hasTrialOverlap) {
+    return {
+      error:
+        "Trainer/jadwal pada waktu tersebut tidak tersedia. Silakan pilih time range lain.",
+    };
+  }
 
   await prisma.memberReservation.create({
     data: {
@@ -736,6 +955,34 @@ export async function createSessionWithOptionalBookingAction(
 
   const capacity = Math.max(1, Number.parseInt(capacityRaw || "20", 10) || 20);
 
+  const trainerId = trainerIdRaw || null;
+  const roomId = roomIdRaw || null;
+
+  // Prevent accidental overrides: do not allow overlapping schedules for the same trainer/room.
+  const hasTrainerOverlap = await hasTrainerTimeConflict({
+    branchId,
+    trainerId,
+    date,
+    startTime,
+    endTime,
+  });
+  if (hasTrainerOverlap) {
+    throw new Error("trainer_unavailable");
+  }
+
+  if (roomId) {
+    const hasRoomOverlap = await hasRoomTimeConflict({
+      branchId,
+      roomId,
+      date,
+      startTime,
+      endTime,
+    });
+    if (hasRoomOverlap) {
+      throw new Error("room_unavailable");
+    }
+  }
+
   const session = await prisma.classSession.create({
     data: {
       title,
@@ -745,8 +992,8 @@ export async function createSessionWithOptionalBookingAction(
       date,
       startTime,
       endTime,
-      trainerId: trainerIdRaw || null,
-      roomId: roomIdRaw || null,
+      trainerId,
+      roomId,
       capacity,
       status: "scheduled",
     },

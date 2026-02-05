@@ -25,6 +25,11 @@ function parseCheckboxArray(formData: FormData, name: string): string[] {
   return formData.getAll(name).map((v) => String(v).trim()).filter(Boolean);
 }
 
+function asRecord(value: unknown): Record<string, unknown> | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  return value as Record<string, unknown>;
+}
+
 export async function createCustomerCounselingAction(formData: FormData) {
   const role = await requireRole();
   if (!can(role, "customers.create")) {
@@ -214,6 +219,60 @@ export async function updateCustomerCounselingAction(
     },
   };
 
+  // Preserve unknown/legacy keys from existing payloads (backward compatibility).
+  // We still overwrite the known shape from the current form.
+  const existingCounseling = await prisma.counselingResponse.findUnique({
+    where: { customerId },
+    select: { payload: true },
+  });
+  const existingPayload =
+    existingCounseling?.payload && typeof existingCounseling.payload === "object"
+      ? (existingCounseling.payload as Record<string, unknown>)
+      : null;
+
+  const mergedPayload = existingPayload
+    ? {
+        ...existingPayload,
+        ...counselingPayload,
+        personalInfo: {
+          ...(asRecord(existingPayload["personalInfo"]) ?? {}),
+          ...counselingPayload.personalInfo,
+        },
+        emergencyContact: {
+          ...(asRecord(existingPayload["emergencyContact"]) ?? {}),
+          ...counselingPayload.emergencyContact,
+        },
+        lifestyle: {
+          ...(asRecord(existingPayload["lifestyle"]) ?? {}),
+          ...counselingPayload.lifestyle,
+        },
+        medicalHistory: {
+          ...(asRecord(existingPayload["medicalHistory"]) ?? {}),
+          ...counselingPayload.medicalHistory,
+        },
+        injuryHistory: {
+          ...(asRecord(existingPayload["injuryHistory"]) ?? {}),
+          ...counselingPayload.injuryHistory,
+        },
+        programGoals: {
+          ...(asRecord(existingPayload["programGoals"]) ?? {}),
+          ...counselingPayload.programGoals,
+        },
+        infoSource: {
+          ...(asRecord(existingPayload["infoSource"]) ?? {}),
+          ...counselingPayload.infoSource,
+        },
+        attractions: {
+          ...(asRecord(existingPayload["attractions"]) ?? {}),
+          ...counselingPayload.attractions,
+        },
+        session: {
+          ...(asRecord(existingPayload["session"]) ?? {}),
+          ...counselingPayload.session,
+        },
+      }
+    : counselingPayload;
+
   if (scopedBranchId) {
     const existing = await prisma.customer.findUnique({
       where: { id: customerId },
@@ -239,8 +298,8 @@ export async function updateCustomerCounselingAction(
       branchId: scopedBranchId ?? rawBranchId,
       counseling: {
         upsert: {
-          create: { payload: counselingPayload },
-          update: { payload: counselingPayload },
+          create: { payload: mergedPayload },
+          update: { payload: mergedPayload },
         },
       },
     },

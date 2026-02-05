@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Fragment, useCallback, useMemo, useState, useTransition } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useState, useTransition } from "react";
 import type { BookingSlot, ScheduleManagerDay } from "./types";
 import {
   createMemberFromGridAction,
@@ -46,6 +46,41 @@ function displayBranchCode(value: string | null | undefined): string {
   return raw.toUpperCase();
 }
 
+type ToastState = {
+  id: number;
+  kind: "success" | "error";
+  message: string;
+};
+
+function humanizeScheduleError(error: unknown): string {
+  const raw =
+    typeof error === "string"
+      ? error
+      : error instanceof Error
+        ? error.message
+        : "An unexpected error occurred";
+
+  const key = raw.trim();
+
+  if (key === "trainer_unavailable") {
+    return "Trainer/jadwal pada waktu tersebut tidak tersedia. Silakan pilih time range lain.";
+  }
+  if (key === "room_unavailable") {
+    return "Room pada waktu tersebut tidak tersedia. Silakan pilih time range lain.";
+  }
+  if (key === "capacity_full") {
+    return "Kapasitas kelas sudah penuh.";
+  }
+  if (key === "invalid_group_package") {
+    return "Member tidak punya paket yang sesuai untuk group class ini.";
+  }
+  if (key === "forbidden" || key === "branch_forbidden") {
+    return "Kamu tidak punya akses untuk melakukan aksi ini.";
+  }
+
+  return raw;
+}
+
 type ProcessedSlot = {
   slot: BookingSlot;
   startIndex: number;
@@ -73,8 +108,10 @@ type ScheduleGridViewProps = {
   members: Array<{ id: string; fullName: string; branchId: string | null }>;
   lockedBranchId?: string | null;
   canEditStatus?: boolean;
+  canEditTrialMember?: boolean; // CS can edit trial/member, admin cannot
   canManageSessions?: boolean;
   canCreateGroupSession?: boolean;
+  groupSessionOnly?: boolean; // Admin mode: only allow group session creation
   groupClassOptions?: string[];
   groupClassDefaultCapacityByName?: Record<string, number>;
   groupEligibilityByCustomer?: Record<string, string[]>;
@@ -200,11 +237,13 @@ type CreateReservationModalProps = {
   open: boolean;
   draft: DraftReservation;
   onClose: () => void;
+  onToast?: (kind: "success" | "error", message: string) => void;
   branches: Array<{ id: string; name: string; code: string | null; color: string }>;
   trainers: Array<{ id: string; name: string; branchId: string }>;
   members: Array<{ id: string; fullName: string; branchId: string | null }>;
   lockedBranchId?: string | null;
   canCreateGroupSession?: boolean;
+  groupSessionOnly?: boolean; // Admin mode: only allow group session creation
   groupClassOptions: string[];
   groupClassDefaultCapacityByName?: Record<string, number>;
 };
@@ -213,15 +252,18 @@ function CreateReservationModal({
   open,
   draft,
   onClose,
+  onToast,
   branches,
   trainers,
   members,
   lockedBranchId,
   canCreateGroupSession,
+  groupSessionOnly,
   groupClassOptions,
   groupClassDefaultCapacityByName,
 }: CreateReservationModalProps) {
-  const [mode, setMode] = useState<"trial" | "member" | "group">("trial");
+  // If groupSessionOnly, always use "group" mode
+  const [mode, setMode] = useState<"trial" | "member" | "group">(groupSessionOnly ? "group" : "trial");
   const [branchId, setBranchId] = useState(() => draft.branchId);
   const [trainerId, setTrainerId] = useState(() => draft.trainerId);
   const [startTime, setStartTime] = useState(() => draft.startTime);
@@ -305,7 +347,9 @@ function CreateReservationModal({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-center justify-between">
-          <h3 className="text-lg font-semibold text-slate-800">Add Schedule</h3>
+          <h3 className="text-lg font-semibold text-slate-800">
+            {groupSessionOnly ? "Add Group Session" : "Add Schedule"}
+          </h3>
           <button
             type="button"
             onClick={onClose}
@@ -378,12 +422,22 @@ function CreateReservationModal({
                       : createSessionWithOptionalBookingAction;
                 const result = await action(formData);
                 if (result && "error" in result && result.error) {
-                  setError(result.error);
+                  const msg = humanizeScheduleError(result.error);
+                  setError(msg);
+                  onToast?.("error", msg);
                 } else {
+                  onToast?.(
+                    "success",
+                    mode === "group"
+                      ? "Berhasil menambah group class."
+                      : "Berhasil menambah schedule.",
+                  );
                   onClose();
                 }
               } catch (err) {
-                setError(err instanceof Error ? err.message : "An unexpected error occurred");
+                const msg = humanizeScheduleError(err);
+                setError(msg);
+                onToast?.("error", msg);
               }
             });
           }}
@@ -455,46 +509,49 @@ function CreateReservationModal({
             </label>
           </div>
 
-          <div className="flex items-center gap-2 rounded border border-slate-200 bg-slate-50 px-3 py-2">
-            <span className="text-xs font-semibold text-slate-500 uppercase">
-              Type
-            </span>
-            <button
-              type="button"
-              onClick={() => setMode("trial")}
-              className={
-                mode === "trial"
-                  ? "bg-primary rounded px-3 py-1.5 text-xs font-semibold text-white"
-                  : "rounded bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
-              }
-            >
-              Trial
-            </button>
-            <button
-              type="button"
-              onClick={() => setMode("member")}
-              className={
-                mode === "member"
-                  ? "bg-primary rounded px-3 py-1.5 text-xs font-semibold text-white"
-                  : "rounded bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
-              }
-            >
-              Member
-            </button>
-            {canCreateGroupSession ? (
+          {/* Type selector: hidden for admin (groupSessionOnly mode) */}
+          {!groupSessionOnly ? (
+            <div className="flex items-center gap-2 rounded border border-slate-200 bg-slate-50 px-3 py-2">
+              <span className="text-xs font-semibold text-slate-500 uppercase">
+                Type
+              </span>
               <button
                 type="button"
-                onClick={() => setMode("group")}
+                onClick={() => setMode("trial")}
                 className={
-                  mode === "group"
+                  mode === "trial"
                     ? "bg-primary rounded px-3 py-1.5 text-xs font-semibold text-white"
                     : "rounded bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
                 }
               >
-                Group Class
+                Trial
               </button>
-            ) : null}
-          </div>
+              <button
+                type="button"
+                onClick={() => setMode("member")}
+                className={
+                  mode === "member"
+                    ? "bg-primary rounded px-3 py-1.5 text-xs font-semibold text-white"
+                    : "rounded bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                }
+              >
+                Member
+              </button>
+              {canCreateGroupSession ? (
+                <button
+                  type="button"
+                  onClick={() => setMode("group")}
+                  className={
+                    mode === "group"
+                      ? "bg-primary rounded px-3 py-1.5 text-xs font-semibold text-white"
+                      : "rounded bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                  }
+                >
+                  Group Class
+                </button>
+              ) : null}
+            </div>
+          ) : null}
 
           <div className="grid grid-cols-2 gap-3">
             <label className="block">
@@ -785,7 +842,9 @@ type SlotDetailModalProps = {
   onClose: () => void;
   onEdit?: (slot: BookingSlot) => void;
   canEditStatus?: boolean;
+  canEditTrialMember?: boolean; // CS can edit trial/member, admin cannot
   canManageSessions?: boolean;
+  onToast?: (kind: "success" | "error", message: string) => void;
   members: Array<{ id: string; fullName: string; branchId: string | null }>;
   groupEligibilityByCustomer?: Record<string, string[]>;
   branchColorById: Map<string, string>;
@@ -796,13 +855,16 @@ function SlotDetailModal({
   onClose,
   onEdit,
   canEditStatus,
+  canEditTrialMember,
   canManageSessions,
+  onToast,
   members: allMembers,
   groupEligibilityByCustomer,
   branchColorById,
 }: SlotDetailModalProps) {
   const [selectedMemberId, setSelectedMemberId] = useState("");
   const [sessionError, setSessionError] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
 
   const eligibleMembers = useMemo(() => {
     if (!slot) return [];
@@ -839,19 +901,27 @@ function SlotDetailModal({
           <div className="flex items-center gap-2">
             {canManageSessions && slot.recordType === "session" ? (
               <form
-                action={deleteSessionAction.bind(null, slot.id)}
                 onSubmit={(e) => {
+                  e.preventDefault();
                   if (!window.confirm("Delete this schedule?")) {
-                    e.preventDefault();
                     return;
                   }
-                  onClose();
+                  startTransition(async () => {
+                    try {
+                      await deleteSessionAction(slot.id);
+                      onToast?.("success", "Berhasil menghapus schedule.");
+                      onClose();
+                    } catch (err) {
+                      onToast?.("error", humanizeScheduleError(err));
+                    }
+                  });
                 }}
               >
                 <button
                   type="submit"
                   aria-label="Delete schedule"
                   title="Delete"
+                  disabled={isPending}
                   className="inline-flex items-center justify-center rounded border border-red-200 bg-red-50 p-2 text-red-700 hover:bg-red-100"
                 >
                   <svg
@@ -872,26 +942,34 @@ function SlotDetailModal({
                 </button>
               </form>
             ) : null}
-            {canEditStatus &&
+            {canEditTrialMember &&
             (slot.recordType === "trial" || slot.recordType === "member") ? (
               <form
-                action={
-                  slot.recordType === "trial"
-                    ? deleteTrialFromGridAction.bind(null, slot.id)
-                    : deleteMemberFromGridAction.bind(null, slot.id)
-                }
                 onSubmit={(e) => {
+                  e.preventDefault();
                   if (!window.confirm("Delete this reservation?")) {
-                    e.preventDefault();
                     return;
                   }
-                  onClose();
+                  startTransition(async () => {
+                    try {
+                      if (slot.recordType === "trial") {
+                        await deleteTrialFromGridAction(slot.id);
+                      } else {
+                        await deleteMemberFromGridAction(slot.id);
+                      }
+                      onToast?.("success", "Berhasil menghapus schedule.");
+                      onClose();
+                    } catch (err) {
+                      onToast?.("error", humanizeScheduleError(err));
+                    }
+                  });
                 }}
               >
                 <button
                   type="submit"
                   aria-label="Delete reservation"
                   title="Delete"
+                  disabled={isPending}
                   className="inline-flex items-center justify-center rounded border border-red-200 bg-red-50 p-2 text-red-700 hover:bg-red-100"
                 >
                   <svg
@@ -1009,6 +1087,34 @@ function SlotDetailModal({
             </div>
           ) : null}
 
+          {/* Quota info for group sessions */}
+          {isGroupSession(slot) && slot.capacity != null ? (
+            <div className="rounded border border-slate-200 bg-slate-50 px-3 py-2">
+              <div className="text-xs font-semibold text-slate-500 uppercase">
+                Kuota Kelas
+              </div>
+              <div className="mt-1 flex items-center gap-2">
+                <span className="text-lg font-bold text-slate-800">
+                  {members.length}
+                </span>
+                <span className="text-slate-500">/</span>
+                <span className="text-lg font-medium text-slate-600">
+                  {slot.capacity}
+                </span>
+                <span className="text-sm text-slate-500">peserta</span>
+                {members.length >= slot.capacity ? (
+                  <span className="ml-auto rounded bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-700">
+                    Penuh
+                  </span>
+                ) : (
+                  <span className="ml-auto text-xs text-slate-500">
+                    ({slot.capacity - members.length} slot tersisa)
+                  </span>
+                )}
+              </div>
+            </div>
+          ) : null}
+
           {slot.slotStatus ? (
             <div>
               <div className="text-xs font-semibold text-slate-500 uppercase">
@@ -1020,8 +1126,19 @@ function SlotDetailModal({
 
           {slot.recordType === "session" && canManageSessions ? (
             <form
-              action={updateSessionStatusAction.bind(null, slot.id)}
-              onSubmit={() => onClose()}
+              onSubmit={(e) => {
+                e.preventDefault();
+                const formData = new FormData(e.currentTarget);
+                startTransition(async () => {
+                  try {
+                    await updateSessionStatusAction(slot.id, formData);
+                    onToast?.("success", "Status berhasil disimpan.");
+                    onClose();
+                  } catch (err) {
+                    onToast?.("error", humanizeScheduleError(err));
+                  }
+                });
+              }}
               className="rounded border border-slate-200 bg-slate-50 px-3 py-2"
             >
               <div className="text-xs font-semibold text-slate-500 uppercase">
@@ -1039,6 +1156,7 @@ function SlotDetailModal({
                 </select>
                 <button
                   type="submit"
+                  disabled={isPending}
                   className="rounded bg-slate-800 px-3 py-2 text-sm font-medium text-white hover:bg-slate-700"
                 >
                   Save
@@ -1080,17 +1198,25 @@ function SlotDetailModal({
                         )}
                         {canManageSessions ? (
                           <form
-                            action={deleteSessionBookingAction.bind(null, m.id)}
                             onSubmit={(e) => {
+                              e.preventDefault();
                               if (!window.confirm("Remove this member?")) {
-                                e.preventDefault();
                                 return;
                               }
-                              onClose();
+                              startTransition(async () => {
+                                try {
+                                  await deleteSessionBookingAction(m.id);
+                                  onToast?.("success", "Member berhasil dihapus.");
+                                  onClose();
+                                } catch (err) {
+                                  onToast?.("error", humanizeScheduleError(err));
+                                }
+                              });
                             }}
                           >
                             <button
                               type="submit"
+                              disabled={isPending}
                               className="text-xs text-red-600 hover:text-red-700"
                             >
                               Remove
@@ -1100,8 +1226,19 @@ function SlotDetailModal({
                       </div>
                       {canManageSessions ? (
                         <form
-                          action={updateSessionBookingStatusAction.bind(null, m.id)}
-                          onSubmit={() => onClose()}
+                          onSubmit={(e) => {
+                            e.preventDefault();
+                            const formData = new FormData(e.currentTarget);
+                            startTransition(async () => {
+                              try {
+                                await updateSessionBookingStatusAction(m.id, formData);
+                                onToast?.("success", "Status member berhasil disimpan.");
+                                onClose();
+                              } catch (err) {
+                                onToast?.("error", humanizeScheduleError(err));
+                              }
+                            });
+                          }}
                           className="mt-2"
                         >
                           <div className="flex items-center gap-2">
@@ -1119,6 +1256,7 @@ function SlotDetailModal({
                             </select>
                             <button
                               type="submit"
+                              disabled={isPending}
                               className="rounded bg-slate-800 px-2 py-1 text-xs font-medium text-white hover:bg-slate-700"
                             >
                               Save
@@ -1140,12 +1278,24 @@ function SlotDetailModal({
                 <div className="text-sm text-slate-500">No members yet.</div>
               )}
 
-              {canManageSessions ? (
+              {/* Add Member form - only for CS, not admin */}
+              {canEditTrialMember ? (
                 <form
-                  action={addBookingToSessionAction.bind(null, slot.id)}
-                  onSubmit={() => {
+                  onSubmit={(e) => {
+                    e.preventDefault();
                     setSessionError(null);
-                    setSelectedMemberId("");
+                    const formData = new FormData(e.currentTarget);
+                    startTransition(async () => {
+                      try {
+                        await addBookingToSessionAction(slot.id, formData);
+                        onToast?.("success", "Member berhasil ditambahkan.");
+                        setSelectedMemberId("");
+                      } catch (err) {
+                        const msg = humanizeScheduleError(err);
+                        setSessionError(msg);
+                        onToast?.("error", msg);
+                      }
+                    });
                   }}
                   className="rounded border border-slate-200 bg-slate-50 px-3 py-2"
                 >
@@ -1187,15 +1337,26 @@ function SlotDetailModal({
           <div className="text-xs text-slate-400">Date: {slot.slotDate}</div>
 
           {/* Update Status - at the end */}
-          {canEditStatus &&
+          {canEditTrialMember &&
           (slot.recordType === "trial" || slot.recordType === "member") ? (
             <form
-              action={
-                slot.recordType === "trial"
-                  ? updateTrialStatusFromGridAction.bind(null, slot.id)
-                  : updateMemberStatusFromGridAction.bind(null, slot.id)
-              }
-              onSubmit={() => onClose()}
+              onSubmit={(e) => {
+                e.preventDefault();
+                const formData = new FormData(e.currentTarget);
+                startTransition(async () => {
+                  try {
+                    if (slot.recordType === "trial") {
+                      await updateTrialStatusFromGridAction(slot.id, formData);
+                    } else {
+                      await updateMemberStatusFromGridAction(slot.id, formData);
+                    }
+                    onToast?.("success", "Status berhasil disimpan.");
+                    onClose();
+                  } catch (err) {
+                    onToast?.("error", humanizeScheduleError(err));
+                  }
+                });
+              }}
               className="rounded border border-slate-200 bg-slate-50 px-3 py-2"
             >
               <div className="text-xs font-semibold text-slate-500 uppercase">
@@ -1225,6 +1386,7 @@ function SlotDetailModal({
                 </select>
                 <button
                   type="submit"
+                  disabled={isPending}
                   className="bg-primary hover:bg-primary-hover rounded px-3 py-2 text-sm font-medium text-white"
                 >
                   Save
@@ -1239,14 +1401,23 @@ function SlotDetailModal({
             {/* Add counseling button for trial reservations */}
             {slot.recordType === "trial" && slot.customerId ? (
               <Link
-                href={`/customers/${slot.customerId}/edit`}
+                href={{
+                  pathname: `/customers/${slot.customerId}/edit`,
+                  query: {
+                    counselingDate: slot.slotDate,
+                    ...(slot.branchId ? { branchId: slot.branchId } : {}),
+                    ...(slot.trainerId ? { trainerId: slot.trainerId } : {}),
+                    customerType: "trial",
+                    from: "schedule",
+                  },
+                }}
                 className="w-full rounded bg-emerald-600 px-4 py-2 text-center text-sm font-medium text-white hover:bg-emerald-700"
               >
                 Fill Counseling Sheet
               </Link>
             ) : null}
             <div className="flex gap-2">
-              {canEditStatus &&
+              {canEditTrialMember &&
               (slot.recordType === "trial" || slot.recordType === "member") &&
               onEdit ? (
                 <button
@@ -1276,6 +1447,7 @@ type EditReservationModalProps = {
   open: boolean;
   slot: BookingSlot;
   onClose: () => void;
+  onToast?: (kind: "success" | "error", message: string) => void;
   branches: Array<{ id: string; name: string; code: string | null; color: string }>;
   trainers: Array<{ id: string; name: string; branchId: string }>;
   members: Array<{ id: string; fullName: string; branchId: string | null }>;
@@ -1286,6 +1458,7 @@ function EditReservationModal({
   open,
   slot,
   onClose,
+  onToast,
   branches,
   trainers,
   members,
@@ -1325,6 +1498,9 @@ function EditReservationModal({
   const [bookingDate, setBookingDate] = useState(slot.slotDate);
 
   const [customerId, setCustomerId] = useState(slot.customerId ?? "");
+
+  const [error, setError] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
 
   // Use selected branch ID directly for filtering (no normalization)
   const matchingBranchIds = useMemo(() => {
@@ -1409,19 +1585,44 @@ function EditReservationModal({
         </div>
 
         <form
-          action={
-            slot.recordType === "trial"
-              ? updateTrialFromGridAction.bind(null, slot.id)
-              : updateMemberFromGridAction.bind(null, slot.id)
-          }
-          onSubmit={() => onClose()}
+          onSubmit={(e) => {
+            e.preventDefault();
+            setError(null);
+            const formData = new FormData(e.currentTarget);
+            startTransition(async () => {
+              try {
+                if (slot.recordType === "trial") {
+                  await updateTrialFromGridAction(slot.id, formData);
+                } else {
+                  await updateMemberFromGridAction(slot.id, formData);
+                }
+                onToast?.("success", "Berhasil menyimpan schedule.");
+                onClose();
+              } catch (err) {
+                const msg = humanizeScheduleError(err);
+                setError(msg);
+                onToast?.("error", msg);
+              }
+            });
+          }}
           className="space-y-4"
         >
+          {error ? (
+            <div className="rounded border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+              {error}
+            </div>
+          ) : null}
           <input type="hidden" name="branchId" value={branchId} />
           <input type="hidden" name="trainerId" value={trainerId} />
-          {slot.recordType === "member" ? (
-            <input type="hidden" name="endTime" value={effectiveEndTime} />
-          ) : null}
+          <input
+            type="hidden"
+            name="endTime"
+            value={
+              slot.recordType === "member"
+                ? effectiveEndTime
+                : addMinutesToHHMM(startTime, 60)
+            }
+          />
 
           <div className="grid grid-cols-3 gap-3">
             <label className="block">
@@ -1714,12 +1915,14 @@ function EditReservationModal({
             <button
               type="button"
               onClick={onClose}
+              disabled={isPending}
               className="rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
             >
               Cancel
             </button>
             <button
               type="submit"
+              disabled={isPending}
               className="bg-primary hover:bg-primary-hover rounded px-3 py-2 text-sm font-medium text-white"
             >
               Save
@@ -1741,8 +1944,10 @@ export function ScheduleGridView({
   members,
   lockedBranchId,
   canEditStatus,
+  canEditTrialMember,
   canManageSessions,
   canCreateGroupSession,
+  groupSessionOnly,
   groupClassOptions,
   groupClassDefaultCapacityByName,
   groupEligibilityByCustomer,
@@ -1756,6 +1961,18 @@ export function ScheduleGridView({
   const [selectedSlot, setSelectedSlot] = useState<BookingSlot | null>(null);
   const [editingSlot, setEditingSlot] = useState<BookingSlot | null>(null);
   const [collapsedDays, setCollapsedDays] = useState<Set<string>>(new Set());
+
+  const [toast, setToast] = useState<ToastState | null>(null);
+  const showToast = useCallback((kind: "success" | "error", message: string) => {
+    setToast({ id: Date.now(), kind, message });
+  }, []);
+
+  useEffect(() => {
+    if (!toast) return;
+    const ttl = toast.kind === "success" ? 2500 : 4500;
+    const id = window.setTimeout(() => setToast(null), ttl);
+    return () => window.clearTimeout(id);
+  }, [toast]);
 
   const toggleDayCollapse = useCallback((dateKey: string) => {
     setCollapsedDays((prev) => {
@@ -2080,6 +2297,31 @@ export function ScheduleGridView({
 
   return (
     <>
+      {toast ? (
+        <div className="fixed right-4 top-4 z-[60] w-full max-w-sm">
+          <div
+            className={
+              toast.kind === "success"
+                ? "rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-emerald-900 shadow"
+                : "rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-red-900 shadow"
+            }
+          >
+            <div className="flex items-start gap-3">
+              <div className="text-sm font-medium leading-snug">{toast.message}</div>
+              <button
+                type="button"
+                className="ml-auto text-slate-400 hover:text-slate-600"
+                onClick={() => setToast(null)}
+                aria-label="Close"
+              >
+                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
       <div className="rounded border border-slate-200 bg-white">
         <table className="w-full table-fixed border-collapse text-[0.625rem] sm:text-[0.6875rem]">
           <thead>
@@ -2298,7 +2540,9 @@ export function ScheduleGridView({
         onClose={handleCloseModal}
         onEdit={handleEditSlot}
         canEditStatus={canEditStatus}
+        canEditTrialMember={canEditTrialMember}
         canManageSessions={canManageSessions}
+        onToast={showToast}
         members={members}
         groupEligibilityByCustomer={groupEligibilityByCustomer}
         branchColorById={branchColorById}
@@ -2309,6 +2553,7 @@ export function ScheduleGridView({
           open={Boolean(editingSlot)}
           slot={editingSlot}
           onClose={handleCloseEdit}
+          onToast={showToast}
           branches={branches}
           trainers={trainers}
           members={members}
@@ -2322,11 +2567,13 @@ export function ScheduleGridView({
           open={Boolean(activeDraft)}
           draft={activeDraft}
           onClose={handleCloseCreate}
+          onToast={showToast}
           branches={branches}
           trainers={trainers}
           members={members}
           lockedBranchId={lockedBranchId}
           canCreateGroupSession={canCreateGroupSession}
+          groupSessionOnly={groupSessionOnly}
           groupClassOptions={groupClassOptions ?? []}
           groupClassDefaultCapacityByName={groupClassDefaultCapacityByName}
         />
