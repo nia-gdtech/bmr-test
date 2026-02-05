@@ -126,7 +126,7 @@ export function DemographicsCharts({
         <div className="text-sm font-semibold text-[#3a2828]">
           {labels.demographicsTitle}
         </div>
-        <div className="mt-2 text-sm text-[#6b4f4f]">{labels.demoNoDemographics}</div>
+        <div className="mt-2 text-sm text-[#666]">{labels.demoNoDemographics}</div>
       </div>
     );
   }
@@ -271,7 +271,7 @@ export function DemographicsCharts({
 
   return (
     <div className="space-y-6">
-      <h2 className="text-lg font-semibold text-[#390002]">
+      <h2 className="text-lg font-semibold text-[#222]">
         {labels.demographicsTitle}
       </h2>
 

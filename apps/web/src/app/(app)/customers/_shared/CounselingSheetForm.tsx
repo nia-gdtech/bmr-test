@@ -124,7 +124,7 @@ export function CounselingSheetForm(props: {
     <form action={action} className="soft-panel space-y-8">
       {/* ═══════════════════════ HEADER / SESSION INFO ═══════════════════════ */}
       <section>
-        <h2 className="mb-4 border-b border-[#dfd6d6] pb-2 text-base font-semibold text-[#3a2828]">
+        <h2 className="mb-4 border-b border-[#eaeaea] pb-2 text-base font-semibold text-[#3a2828]">
           Identitas Sesi
         </h2>
         <input type="hidden" name="customerType" value={values.customerType} />
@@ -156,7 +156,7 @@ export function CounselingSheetForm(props: {
               ))}
             </select>
             {scopedBranchId ? (
-              <div className="mt-1 text-xs text-[#6b4f4f]">
+              <div className="mt-1 text-xs text-[#666]">
                 CS/Trainer can only edit their own branch.
               </div>
             ) : null}
@@ -423,7 +423,7 @@ export function CounselingSheetForm(props: {
                 type="checkbox"
                 name="medicalHistory"
                 value={opt.value}
-                className="h-4 w-4 rounded border-[#c9bebe]"
+                className="h-4 w-4 rounded border-[#d4d4d4]"
                 defaultChecked={hasValue(values.medicalHistory, opt.value)}
               />
               {opt.label}

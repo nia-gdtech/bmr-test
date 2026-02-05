@@ -158,14 +158,14 @@ export function GroupClassesManagerClient(props: {
           <tbody>
             {props.rows.length === 0 ? (
               <tr>
-                <td colSpan={5} className="py-6 text-sm text-[#6b4f4f]">
+                <td colSpan={5} className="py-6 text-sm text-[#666]">
                   {props.labels.empty}
                 </td>
               </tr>
             ) : (
               props.rows.map((row) => (
                 <tr key={row.id}>
-                  <td className="soft-td font-medium text-[#390002]">
+                  <td className="soft-td font-medium text-[#222]">
                     {row.name}
                   </td>
                   <td className="soft-td">{row.defaultCapacity}</td>
@@ -205,7 +205,7 @@ export function GroupClassesManagerClient(props: {
 
       <dialog
         ref={dialogRef}
-        className="fixed left-1/2 top-1/2 w-full max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-xl border border-[#dfd6d6] p-0 shadow-xl"
+        className="fixed left-1/2 top-1/2 w-full max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-xl border border-[#eaeaea] p-0 shadow-xl"
         onClick={(e) => {
           if (e.target === dialogRef.current) close();
         }}

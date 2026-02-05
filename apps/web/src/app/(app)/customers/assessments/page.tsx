@@ -11,7 +11,7 @@ export default async function AssessmentHistoryPage() {
         description={t(locale, "page.assessments.desc")}
       />
 
-      <div className="soft-panel text-sm text-[#6b4f4f]">
+      <div className="soft-panel text-sm text-[#666]">
         Placeholder: assessment list + filters.
       </div>
     </div>

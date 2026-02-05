@@ -86,19 +86,19 @@ export function AssessmentModalButton({
                 className="relative max-h-[90vh] w-full max-w-3xl overflow-hidden rounded-xl bg-white shadow-2xl"
                 onClick={(e) => e.stopPropagation()}
               >
-                <div className="flex items-center justify-between border-b border-[#dfd6d6] px-5 py-4">
+                <div className="flex items-center justify-between border-b border-[#eaeaea] px-5 py-4">
                   <div>
-                    <div className="text-base font-semibold text-[#390002]">
+                    <div className="text-base font-semibold text-[#222]">
                       Assessment Images
                     </div>
-                    <div className="mt-0.5 text-sm text-[#6b4f4f]">
+                    <div className="mt-0.5 text-sm text-[#666]">
                       {customerName}
                     </div>
                   </div>
                   <button
                     type="button"
                     onClick={handleClose}
-                    className="rounded-md p-1.5 text-[#8b6b6b] hover:bg-[#ebe4e4] hover:text-[#4a3535]"
+                    className="rounded-md p-1.5 text-[#999] hover:bg-[#ebe4e4] hover:text-[#333]"
                   >
                     <svg
                       className="h-5 w-5"
@@ -126,7 +126,7 @@ export function AssessmentModalButton({
                       {error}
                     </div>
                   ) : images.length === 0 ? (
-                    <div className="rounded-lg bg-[#f5f0f0] p-8 text-center text-sm text-[#]600">
+                    <div className="rounded-lg bg-[#f5f5f5] p-8 text-center text-sm text-[#]600">
                       No assessment images for this customer yet.
                     </div>
                   ) : (

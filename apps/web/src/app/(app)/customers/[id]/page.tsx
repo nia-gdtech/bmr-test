@@ -153,7 +153,7 @@ export default async function CustomerDetailPage({
         <div className="mb-4 flex items-center gap-2">
           <Link
             href="/customers"
-            className="text-[#8b6b6b] hover:text-[#4a3535]"
+            className="text-[#999] hover:text-[#333]"
           >
             <svg
               className="h-5 w-5"
@@ -169,7 +169,7 @@ export default async function CustomerDetailPage({
               />
             </svg>
           </Link>
-          <h1 className="text-xl font-semibold text-[#390002]">
+          <h1 className="text-xl font-semibold text-[#222]">
             Customer Not Found
           </h1>
         </div>
@@ -242,7 +242,7 @@ export default async function CustomerDetailPage({
           </div>
 
           <dl className="mt-3 grid grid-cols-3 gap-x-3 gap-y-2 text-sm">
-            <dt className="col-span-1 text-[#6b4f4f]">Global status</dt>
+            <dt className="col-span-1 text-[#666]">Global status</dt>
             <dd className="col-span-2 text-[#390002]">
               <span className="soft-badge">
                 {GLOBAL_STATUS_LABELS[customer.globalStatus as keyof typeof GLOBAL_STATUS_LABELS] ??
@@ -291,7 +291,7 @@ export default async function CustomerDetailPage({
             </div>
           ) : null}
 
-          <details className="mt-4 rounded-md border border-[#dfd6d6] bg-white/50 p-3">
+          <details className="mt-4 rounded-md border border-[#eaeaea] bg-white/50 p-3">
             <summary className="cursor-pointer text-sm font-medium text-[#3a2828]">
               View counseling details
             </summary>

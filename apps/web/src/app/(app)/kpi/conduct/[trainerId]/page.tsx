@@ -238,7 +238,7 @@ export default async function KpiConductTrainerHistoryPage({
   if (!trainer) {
     return (
       <div className="p-6">
-        <h1 className="text-xl font-semibold text-[#390002]">Trainer not found</h1>
+        <h1 className="text-xl font-semibold text-[#222]">Trainer not found</h1>
         <Link href="/kpi/conduct" className="soft-link mt-2 inline-block">
           Back to KPI
         </Link>
@@ -533,7 +533,7 @@ export default async function KpiConductTrainerHistoryPage({
           <div className="flex items-start gap-3">
             <Link
               href={backHref}
-              className="rounded-md p-1 text-[#8b6b6b] hover:bg-[#ebe4e4] hover:text-[#4a3535]"
+              className="rounded-md p-1 text-[#999] hover:bg-[#ebe4e4] hover:text-[#333]"
               title={backTitle}
             >
               <BackIcon className="h-6 w-6" />
@@ -565,7 +565,7 @@ export default async function KpiConductTrainerHistoryPage({
             className="flex flex-wrap items-end gap-3"
           >
             <label className="block">
-              <div className="text-xs text-[#6b4f4f]">Month</div>
+              <div className="text-xs text-[#666]">Month</div>
               <input
                 name="trainerMonth"
                 type="month"
@@ -681,7 +681,7 @@ export default async function KpiConductTrainerHistoryPage({
                         {s.customer ? (
                           <Link
                             href={`/customers/${s.customer.id}`}
-                            className="soft-link text-slate-900 hover:text-[#390002]"
+                            className="soft-link"
                           >
                             {s.customer.name}
                           </Link>
@@ -715,7 +715,7 @@ export default async function KpiConductTrainerHistoryPage({
                             />
                           </div>
                         ) : (
-                          <span className="text-xs text-[#a89090]">—</span>
+                          <span className="text-xs text-[#999]">—</span>
                         )}
                       </td>
                     </tr>

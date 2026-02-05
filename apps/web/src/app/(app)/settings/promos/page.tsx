@@ -129,14 +129,14 @@ export default async function PromoSettingsPage({
             <tbody>
               {promos.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="py-6 text-sm text-[#6b4f4f]">
+                  <td colSpan={5} className="py-6 text-sm text-[#666]">
                     No promos yet.
                   </td>
                 </tr>
               ) : (
                 promos.map((p) => (
                   <tr key={p.id}>
-                    <td className="soft-td font-medium text-[#390002]">
+                    <td className="soft-td font-medium text-[#222]">
                       {p.name}
                     </td>
                     <td className="soft-td">{p.type}</td>

@@ -113,10 +113,10 @@ export default async function MemberReservationsPage({
 
         {canEdit && (
         <div className="soft-panel-muted mt-4 p-4">
-          <div className="text-sm font-medium text-[#390002]">
+          <div className="text-sm font-medium text-[#222]">
             Add member reservation
           </div>
-          <div className="mt-1 text-xs text-[#6b4f4f]">
+          <div className="mt-1 text-xs text-[#666]">
             Creates a reservation record; then you can schedule it on the daily
             grid.
           </div>
@@ -170,7 +170,7 @@ export default async function MemberReservationsPage({
                 ))}
               </select>
               {!canPickBranch ? (
-                <div className="mt-1 text-[11px] text-[#8b6b6b]">
+                <div className="mt-1 text-[11px] text-[#999]">
                   Scoped to your branch.
                 </div>
               ) : null}

@@ -20,9 +20,9 @@ function FileDownIcon({ className }: { className?: string }) {
 // Clean soft color theme - BeMore Red
 const theme = {
   tableHeader: "bg-gradient-to-r from-[#fce8ea] to-[#fef5f6]",
-  tableHeaderText: "text-[#4a3535]",
+  tableHeaderText: "text-[#333]",
   rowEven: "bg-white",
-  rowOdd: "bg-[#f5f0f0]/30",
+  rowOdd: "bg-[#f5f5f5]/30",
   totalRow: "bg-gradient-to-r from-[#fce8ea] to-[#fef5f6]",
   totalRowText: "text-[#740000]",
   avgRow: "bg-gradient-to-r from-[#fef5f6] to-[#fce8ea]",
@@ -782,14 +782,14 @@ export default async function BusinessAssessmentPage({
     return (
       <details
         key={table.title}
-        className="group rounded-xl border border-[#dfd6d6] bg-white/60 shadow-sm"
+        className="group rounded-xl border border-[#eaeaea] bg-white/60 shadow-sm"
       >
         <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 hover:bg-white/70 [&::-webkit-details-marker]:hidden">
           <div className="min-w-0">
             <div className="truncate text-sm font-semibold text-[#3a2828]">
               {getTitleEmoji(table.title)} {index + 1}. {lbl(table.title)}
             </div>
-            <div className="mt-0.5 truncate text-xs text-[#8b6b6b] italic">
+            <div className="mt-0.5 truncate text-xs text-[#999] italic">
               {getTableDescription(table.title)}
             </div>
           </div>
@@ -847,7 +847,7 @@ export default async function BusinessAssessmentPage({
                     <BranchBadge branchLabel={bd.branchLabel} color={bd.branchColor} />
                   </td>
                   {periods.map((p) => (
-                    <td key={p} className="px-2 py-2 text-center text-[#6b4f4f] border-b border-[#e8dede]">
+                    <td key={p} className="px-2 py-2 text-center text-[#666] border-b border-[#e8dede]">
                       {table.isCurrency
                         ? formatCurrencyNoPrefix(bd.monthlyValues[p] || 0)
                         : table.isPercent
@@ -950,7 +950,7 @@ export default async function BusinessAssessmentPage({
                 id="year"
                 name="year"
                 defaultValue={year}
-                className="rounded-md border border-[#c9bebe] bg-white px-3 py-1.5 text-sm shadow-sm focus:border-[#B11226] focus:ring-1 focus:ring-[#B11226]"
+                className="rounded-md border border-[#d4d4d4] bg-white px-3 py-1.5 text-sm shadow-sm focus:border-[#B11226] focus:ring-1 focus:ring-[#B11226]"
               >
                 {yearOptions.map((y) => (
                   <option key={y} value={y}>
@@ -972,7 +972,7 @@ export default async function BusinessAssessmentPage({
 
       {/* Summary Stats */}
       <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
-        <div className="rounded-xl border border-[#e8c5c9] bg-gradient-to-br from-[#fef5f6] to-[#fce8ea] p-4 shadow-sm">
+        <div className="rounded-xl border border-[#d4d4d4] bg-gradient-to-br from-[#fef5f6] to-[#fce8ea] p-4 shadow-sm">
           <div className="text-xs font-medium text-[#B11226]">💰 {lbl("Total Revenue")}</div>
           <div className="mt-1 text-lg font-bold text-blue-900">
             {formatCurrency(totalRevenue)}

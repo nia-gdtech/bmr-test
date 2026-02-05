@@ -148,7 +148,7 @@ export default async function BranchSchedulingPage({
         <div className="mb-4">
           <Link
             href="/scheduling"
-            className="text-xs text-[#8b6b6b] hover:text-[#4a3535]"
+            className="text-xs text-[#999] hover:text-[#333]"
           >
             Back to Scheduling
           </Link>
@@ -391,7 +391,7 @@ export default async function BranchSchedulingPage({
               className="flex items-end gap-2"
             >
               <label className="block">
-                <div className="text-xs text-[#6b4f4f]">
+                <div className="text-xs text-[#666]">
                   {t(locale, "table.date")}
                 </div>
                 <input
@@ -425,7 +425,7 @@ export default async function BranchSchedulingPage({
             </div>
           </div>
 
-          <div className="mt-4 overflow-x-auto rounded-lg border border-[#dfd6d6]">
+          <div className="mt-4 overflow-x-auto rounded-lg border border-[#eaeaea]">
             {(() => {
               const MINUTE_PX = 1.1;
               const timelineHeight = (DAY_END_MIN - DAY_START_MIN) * MINUTE_PX;
@@ -529,22 +529,26 @@ export default async function BranchSchedulingPage({
               }
 
               return (
-                <div className="rounded-lg bg-white">
+                <div className="rounded-lg" style={{ background: "var(--background)" }}>
                   <div
                     className="grid"
                     style={{ gridTemplateColumns: "64px 1fr" }}
                   >
                     <div
-                      className="border-r border-[#dfd6d6] bg-[#f5f0f0]"
-                      style={{ height: timelineHeight }}
+                      className="border-r"
+                      style={{ 
+                        height: timelineHeight,
+                        borderColor: "var(--color-border-strong)",
+                        background: "var(--background-muted)"
+                      }}
                     >
                       {Array.from({ length: 13 }).map((_, i) => {
                         const hour = 8 + i;
                         return (
                           <div
                             key={hour}
-                            className="relative text-[0.625rem] text-[#8b6b6b]"
-                            style={{ height: 60 * MINUTE_PX }}
+                            className="relative text-[0.625rem]"
+                            style={{ height: 60 * MINUTE_PX, color: "var(--foreground-muted)" }}
                           >
                             <div className="absolute -top-2 right-2">
                               {String(hour).padStart(2, "0")}:00
@@ -564,7 +568,11 @@ export default async function BranchSchedulingPage({
                         {columns.map((c) => (
                           <div
                             key={c.id}
-                            className="border-r border-[#dfd6d6] bg-[#f5f0f0] px-3 py-2 text-xs font-medium text-[#4a3535]"
+                            className="border-r px-3 py-2 text-xs font-medium text-white"
+                            style={{ 
+                              borderColor: "var(--color-table-header-border)",
+                              background: "var(--color-table-header)"
+                            }}
                           >
                             {c.name}
                           </div>
@@ -583,16 +591,13 @@ export default async function BranchSchedulingPage({
                           return (
                             <div
                               key={i}
-                              className={
-                                i % 2 === 0
-                                  ? "border-t border-[#dfd6d6]"
-                                  : "border-t border-[#e8dede]"
-                              }
+                              className="border-t"
                               style={{
                                 position: "absolute",
                                 left: 0,
                                 right: 0,
                                 top,
+                                borderColor: i % 2 === 0 ? "var(--color-border-strong)" : "var(--color-border)",
                               }}
                             />
                           );
@@ -611,8 +616,8 @@ export default async function BranchSchedulingPage({
                           return (
                             <div
                               key={c.id}
-                              className="relative border-r border-[#e8dede]"
-                              style={{ gridColumn: idx + 1 }}
+                              className="relative border-r"
+                              style={{ gridColumn: idx + 1, borderColor: "var(--color-border)" }}
                             >
                               {unavailable.map((u, i) => {
                                 const top =
@@ -622,8 +627,8 @@ export default async function BranchSchedulingPage({
                                 return (
                                   <div
                                     key={i}
-                                    className="absolute right-0 left-0 bg-[#ebe4e4]"
-                                    style={{ top, height, opacity: 0.7 }}
+                                    className="absolute right-0 left-0"
+                                    style={{ top, height, opacity: 0.5, background: "var(--background-muted)" }}
                                   />
                                 );
                               })}
@@ -676,7 +681,7 @@ export default async function BranchSchedulingPage({
                               })}
 
                               {positioned.length === 0 ? (
-                                <div className="absolute top-3 left-3 text-xs text-[#a89090]">
+                                <div className="absolute top-3 left-3 text-xs text-[#999]">
                                   —
                                 </div>
                               ) : null}
@@ -693,7 +698,7 @@ export default async function BranchSchedulingPage({
 
           {canAdd && (
           <div id="add-schedule-form" className="soft-panel-muted mt-4">
-            <div className="text-sm font-medium text-[#390002]">
+            <div className="text-sm font-medium text-[#222]">
               Add schedule item
             </div>
             <div className="mt-1 text-xs text-[#8b6b6b]">

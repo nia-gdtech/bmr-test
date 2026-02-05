@@ -343,17 +343,19 @@ function CreateReservationModal({
       onClick={onClose}
     >
       <div
-        className="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-lg bg-white p-6 shadow-xl"
+        className="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-lg p-6 shadow-xl"
+        style={{ background: "var(--background-panel)" }}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-center justify-between">
-          <h3 className="text-lg font-semibold text-[#3a2828]">
+          <h3 className="text-lg font-semibold" style={{ color: "var(--foreground)" }}>
             {groupSessionOnly ? "Add Group Session" : "Add Schedule"}
           </h3>
           <button
             type="button"
             onClick={onClose}
-            className="rounded p-1 text-[#a89090] hover:bg-[#ebe4e4] hover:text-[#6b4f4f]"
+            className="rounded p-1 transition-colors"
+            style={{ color: "var(--foreground-muted)" }}
             aria-label="Close"
           >
             <svg
@@ -460,10 +462,10 @@ function CreateReservationModal({
 
           <div className="grid grid-cols-3 gap-3">
             <div>
-              <div className="text-xs font-semibold text-[#8b6b6b] uppercase">
+              <div className="text-xs font-semibold text-[#999] uppercase">
                 Date
               </div>
-              <div className="mt-1 rounded border border-[#dfd6d6] bg-[#f5f0f0] px-3 py-2 text-sm text-[#4a3535]">
+              <div className="mt-1 rounded border border-[#eaeaea] bg-[#f5f5f5] px-3 py-2 text-sm text-[#333]">
                 {draft.date}
               </div>
             </div>
@@ -893,11 +895,12 @@ function SlotDetailModal({
       onClick={onClose}
     >
       <div
-        className="max-h-[80vh] w-full max-w-md overflow-y-auto rounded-lg bg-white p-6 shadow-xl"
+        className="max-h-[80vh] w-full max-w-md overflow-y-auto rounded-lg p-6 shadow-xl"
+        style={{ background: "var(--background-panel)" }}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-center justify-between">
-          <h3 className="text-lg font-semibold text-[#3a2828]">Detail</h3>
+          <h3 className="text-lg font-semibold" style={{ color: "var(--foreground)" }}>Detail</h3>
           <div className="flex items-center gap-2">
             {canManageSessions && slot.recordType === "session" ? (
               <form
@@ -1038,7 +1041,7 @@ function SlotDetailModal({
               {formatSlotTime(slot.startTime, slot.endTime)}
             </span>
             <span
-              className="rounded px-2 py-0.5 text-[0.6875rem] font-semibold text-[#390002]"
+              className="rounded px-2 py-0.5 text-[0.6875rem] font-semibold text-[#222]"
               style={{
                 backgroundColor: slot.branchId
                   ? (branchColorById.get(slot.branchId) ?? "#E2E8F0")
@@ -2322,17 +2325,18 @@ export function ScheduleGridView({
           </div>
         </div>
       ) : null}
-      <div className="rounded border border-slate-200 bg-white">
-        <table className="w-full table-fixed border-collapse text-[0.625rem] sm:text-[0.6875rem]">
+      <div className="overflow-hidden rounded-xl border shadow-sm" style={{ background: "var(--background)", borderColor: "var(--color-border)" }}>
+        <table className="w-full table-fixed border-collapse text-[0.625rem] sm:text-[0.6875rem]" style={{ color: "var(--foreground)" }}>
           <thead>
-            <tr className="bg-slate-100">
-              <th className="sticky left-0 top-0 z-30 w-[96px] min-w-[96px] border-r border-b border-slate-200 bg-slate-100 px-2 py-1.5 text-left font-semibold text-[#6b4f4f]">
+            <tr style={{ background: "var(--color-table-header)" }}>
+              <th className="sticky left-0 top-0 z-30 w-[96px] min-w-[96px] border-r border-b px-2 py-1.5 text-left font-semibold" style={{ background: "var(--color-table-header)", borderColor: "var(--color-border)", color: "var(--color-table-header-foreground)" }}>
                 Trainer
               </th>
               {DISPLAY_TIME_SLOTS.map((time) => (
                 <th
                   key={time}
-                  className="sticky top-0 z-20 w-[36px] min-w-[36px] border-r border-b border-slate-200 bg-slate-100 px-0.5 py-1.5 text-center font-medium text-[#8b6b6b]"
+                  className="sticky top-0 z-20 w-[36px] min-w-[36px] border-r border-b px-0.5 py-1.5 text-center font-medium"
+                  style={{ background: "var(--color-table-header)", borderColor: "var(--color-border)", color: "var(--color-table-header-foreground)" }}
                 >
                   {time}
                 </th>
@@ -2359,16 +2363,19 @@ export function ScheduleGridView({
                 <Fragment key={dateKey}>
                   {/* Date header row - clickable to collapse/expand */}
                   <tr
-                    className="bg-slate-100 cursor-pointer hover:bg-[#dfd6d6]/80 transition-colors"
+                    className="cursor-pointer transition-colors"
+                    style={{ background: "var(--color-table-header)" }}
                     onClick={() => toggleDayCollapse(dateKey)}
                   >
                     <td
                       colSpan={DISPLAY_TIME_SLOTS.length + 1}
-                      className="border-b border-slate-200 px-3 py-2 text-xs font-bold text-[#4a3535]"
+                      className="border-b px-3 py-2 text-xs font-bold"
+                      style={{ borderColor: "var(--color-border)", color: "var(--color-table-header-foreground)" }}
                     >
                       <div className="flex flex-wrap items-center gap-2">
                         <svg
-                          className={`h-3.5 w-3.5 text-[#8b6b6b] transition-transform ${isCollapsed ? "" : "rotate-90"}`}
+                          className={`h-3.5 w-3.5 transition-transform ${isCollapsed ? "" : "rotate-90"}`}
+                          style={{ color: "var(--color-table-header-foreground)", opacity: 0.7 }}
                           fill="none"
                           viewBox="0 0 24 24"
                           stroke="currentColor"
@@ -2377,7 +2384,7 @@ export function ScheduleGridView({
                           <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
                         </svg>
                         <span>{dateDisplay}</span>
-                        <span className="text-[0.5625rem] font-normal text-[#8b6b6b]">
+                        <span className="text-[0.5625rem] font-normal" style={{ color: "var(--color-table-header-foreground)", opacity: 0.7 }}>
                           ({rows.length} trainer{rows.length === 1 ? "" : "s"})
                         </span>
                         {branchEntries.length ? (
@@ -2408,15 +2415,17 @@ export function ScheduleGridView({
                     return (
                       <tr
                         key={`${row.branch}-${row.date}-${row.trainerName}-${row.trainerId}`}
-                        className={
-                          rowIndex % 2 === 0 ? "bg-white" : "bg-slate-50/50"
-                        }
+                        style={{ background: rowIndex % 2 === 0 ? "var(--background)" : "var(--background-muted)" }}
                       >
-                        <td className="sticky left-0 z-10 w-[96px] min-w-[96px] border-r border-b border-slate-200 bg-inherit px-2 py-1">
+                        <td
+                          className="sticky left-0 z-10 w-[96px] min-w-[96px] border-r border-b px-2 py-1"
+                          style={{ background: "inherit", borderColor: "var(--color-border)" }}
+                        >
                           <div className="flex items-center justify-between gap-2">
                             <span
-                              className="truncate font-medium text-[#4a3535]"
+                              className="truncate font-medium"
                               title={row.trainerName}
+                              style={{ color: "var(--foreground)" }}
                             >
                               {row.trainerName}
                             </span>
@@ -2441,7 +2450,8 @@ export function ScheduleGridView({
                             return (
                               <td
                                 key={cellIndex}
-                                className="border-r border-b border-slate-200 bg-white p-0"
+                                className="border-r border-b p-0"
+                                style={{ background: "var(--background)", borderColor: "var(--color-border)" }}
                               >
                                 {canManageSessions ? (
                                   <button
@@ -2452,7 +2462,16 @@ export function ScheduleGridView({
                                         DISPLAY_TIME_SLOTS[cellIndex],
                                       )
                                     }
-                                    className="h-full w-full px-1 py-2 text-[0.625rem] text-transparent hover:bg-slate-100/60 hover:text-[#8b6b6b] focus:ring-1 focus:ring-blue-400 focus:outline-none focus:ring-inset"
+                                    className="h-full w-full px-1 py-2 text-[0.625rem] text-transparent focus:ring-1 focus:ring-blue-400 focus:outline-none focus:ring-inset"
+                                    style={{ color: "transparent" }}
+                                    onMouseEnter={(e) => {
+                                      e.currentTarget.style.background = "var(--background-muted)";
+                                      e.currentTarget.style.color = "var(--foreground-muted)";
+                                    }}
+                                    onMouseLeave={(e) => {
+                                      e.currentTarget.style.background = "transparent";
+                                      e.currentTarget.style.color = "transparent";
+                                    }}
                                     title="Create"
                                   >
                                     +
@@ -2495,8 +2514,8 @@ export function ScheduleGridView({
                             <td
                               key={cellIndex}
                               colSpan={cell.span}
-                              className="border-r border-b border-slate-200 p-0"
-                              style={{ backgroundColor: bgColor }}
+                              className="border-r border-b p-0"
+                              style={{ backgroundColor: bgColor, borderColor: "var(--color-border)" }}
                             >
                               <button
                                 type="button"

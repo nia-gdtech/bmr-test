@@ -13,7 +13,7 @@ export default async function DataSyncPage() {
       />
 
       <div className="grid gap-4">
-        <div className="text-sm text-[#4a3535]">
+        <div className="text-sm text-[#333]">
           <div className="font-medium">Important</div>
           <ul className="mt-1 list-disc pl-5">
             <li>This is admin-only.</li>
@@ -27,7 +27,7 @@ export default async function DataSyncPage() {
 
         <DataSyncImportPanel />
 
-        <div className="text-xs text-[#6b4f4f]">Locale: {locale}</div>
+        <div className="text-xs text-[#666]">Locale: {locale}</div>
       </div>
     </div>
   );

@@ -347,10 +347,10 @@ export function AnalysisCard({
     <div className="soft-panel">
       {/* Header with title and controls */}
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div className="text-sm font-medium text-[#390002]">{title}</div>
+        <div className="text-sm font-medium text-[#222]">{title}</div>
         <div className="flex flex-wrap items-center gap-2">
           {/* Chart Type Selector */}
-          <div className="flex rounded border border-[#c9bebe] bg-white">
+          <div className="flex rounded border border-[#d4d4d4] bg-white">
             {(["line", "bar", "pie"] as ChartType[]).map((type) => {
               const Icon = CHART_ICONS[type];
               const chartTitle =
@@ -366,7 +366,7 @@ export function AnalysisCard({
                   className={`p-1.5 transition-colors ${
                     chartType === type
                       ? "bg-[#B11226] text-white"
-                      : "text-[#6b4f4f] hover:bg-[#ebe4e4]"
+                      : "text-[#666] hover:bg-[#ebe4e4]"
                   } ${type === "line" ? "rounded-l" : ""} ${type === "pie" ? "rounded-r" : ""}`}
                   title={chartTitle}
                 >
@@ -395,7 +395,7 @@ export function AnalysisCard({
           {/* Export CSV */}
           <button
             onClick={handleExportCSV}
-            className="flex items-center gap-1 rounded border border-slate-300 bg-white px-2 py-1 text-xs text-[#6b4f4f] transition-colors hover:bg-[#f5f0f0]"
+            className="flex items-center gap-1 rounded border border-slate-300 bg-white px-2 py-1 text-xs text-[#6b4f4f] transition-colors hover:bg-[#f5f5f5]"
             title={labels.exportCsv}
           >
             <DownloadIcon className="h-3.5 w-3.5" />
@@ -415,8 +415,8 @@ export function AnalysisCard({
                 onClick={() => handleItemToggle(dk.key)}
                 className={`flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-all hover:shadow-sm ${
                   isEnabled
-                    ? "border-slate-300 bg-white text-[#4a3535]"
-                    : "border-[#dfd6d6] bg-[#f5f0f0] text-[#a89090]"
+                    ? "border-slate-300 bg-white text-[#333]"
+                    : "border-[#eaeaea] bg-[#f5f0f0] text-[#999]"
                 }`}
                 title={isEnabled ? `${labels.hide} ${dk.label}` : `${labels.show} ${dk.label}`}
               >

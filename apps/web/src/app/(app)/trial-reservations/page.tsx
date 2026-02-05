@@ -216,7 +216,7 @@ export default async function TrialReservationsPage({
             <tbody>
               {trials.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-6 text-sm text-[#6b4f4f]">
+                  <td colSpan={7} className="py-6 text-sm text-[#666]">
                     No trials.
                   </td>
                 </tr>
@@ -229,7 +229,7 @@ export default async function TrialReservationsPage({
                     <td className="soft-td">
                       {tr.trialAt ? new Date(tr.trialAt).toLocaleString() : "—"}
                     </td>
-                    <td className="soft-td font-medium text-[#390002]">{tr.fullName}</td>
+                    <td className="soft-td font-medium text-[#222]">{tr.fullName}</td>
                     <td className="soft-td">{tr.whatsapp ?? "—"}</td>
                     <td className="soft-td">
                       {tr.branch ? (
@@ -265,7 +265,7 @@ export default async function TrialReservationsPage({
                           </button>
                         </form>
                       ) : (
-                        <span className="text-sm text-[#8b6b6b]">{tr.status}</span>
+                        <span className="text-sm text-[#999]">{tr.status}</span>
                       )}
                     </td>
                     <td className="soft-td">

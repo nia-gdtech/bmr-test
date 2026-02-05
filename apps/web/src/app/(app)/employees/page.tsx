@@ -112,10 +112,10 @@ export default async function EmployeesPage({
             ) : null}
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#8b6b6b]">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#999]">
             <span className="whitespace-nowrap">
               Total staff: {" "}
-              <span className="font-semibold text-[#4a3535]">
+              <span className="font-semibold text-[#333]">
                 {nf.format(staffSummary.total)}
               </span>
             </span>
@@ -149,7 +149,7 @@ export default async function EmployeesPage({
           debounceMs={600}
         >
           <label className="block">
-            <div className="text-xs text-[#6b4f4f]">{t(locale, "common.search")}</div>
+            <div className="text-xs text-[#666]">{t(locale, "common.search")}</div>
             <input
               name="q"
               defaultValue={q}

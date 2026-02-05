@@ -363,8 +363,8 @@ export default async function MyConductPage({
       <div className="soft-panel">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <div className="text-sm font-semibold text-[#390002]">Trainer Conduct KPI</div>
-            <div className="mt-1 text-xs text-[#6b4f4f]">
+            <div className="text-sm font-semibold text-[#222]">Trainer Conduct KPI</div>
+            <div className="mt-1 text-xs text-[#666]">
               {windowInfo.label}
             </div>
           </div>
@@ -408,7 +408,7 @@ export default async function MyConductPage({
         </div>
 
         {rows.length === 0 ? (
-          <div className="mt-4 rounded-lg bg-white/70 p-4 text-sm text-[#4a3535]">
+          <div className="mt-4 rounded-lg bg-white/70 p-4 text-sm text-[#333]">
             No trainer conduct data for this period.
           </div>
         ) : (
@@ -431,7 +431,7 @@ export default async function MyConductPage({
                   return (
                     <tr
                       key={r.id}
-                      className="bg-white/60 hover:bg-[#f5f0f0]/80 transition-colors"
+                      className="bg-white/60 hover:bg-[#f5f5f5]/80 transition-colors"
                     >
                       <td className="soft-td font-medium text-[#390002]">
                         {r.name}
@@ -454,7 +454,7 @@ export default async function MyConductPage({
                       <td className="soft-td text-center">
                         <Link
                           href={historyHref}
-                          className="inline-flex items-center gap-2 whitespace-nowrap rounded-md px-2.5 py-1 text-[#8b6b6b] hover:bg-[#ebe4e4] hover:text-[#4a3535]"
+                          className="inline-flex items-center gap-2 whitespace-nowrap rounded-md px-2.5 py-1 text-[#999] hover:bg-[#ebe4e4] hover:text-[#4a3535]"
                           title="View detail"
                           aria-label={`View detail for ${r.name}`}
                         >

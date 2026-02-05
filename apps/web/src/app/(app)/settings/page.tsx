@@ -32,7 +32,7 @@ export default async function SettingsPage() {
             Data Sync
           </a>
         </div>
-        <div className="mt-4 text-sm text-[#6b4f4f]">
+        <div className="mt-4 text-sm text-[#666]">
           Manage your gym settings and configurations.
         </div>
       </div>

@@ -551,7 +551,7 @@ export default async function ReportsPage({
             >
               <label
                 htmlFor="year"
-                className="text-sm font-medium text-[#4a3535]"
+                className="text-sm font-medium text-[#333]"
               >
                 {t(locale, "reports.year")}
               </label>
@@ -559,7 +559,7 @@ export default async function ReportsPage({
                 id="year"
                 name="year"
                 defaultValue={year}
-                className="rounded-md border border-[#c9bebe] bg-white px-3 py-1.5 text-sm shadow-sm focus:border-[#B11226] focus:ring-1 focus:ring-[#B11226]"
+                className="rounded-md border border-[#d4d4d4] bg-white px-3 py-1.5 text-sm shadow-sm focus:border-[#B11226] focus:ring-1 focus:ring-[#B11226]"
               >
                 {yearOptions.map((y) => (
                   <option key={y} value={y}>
@@ -579,7 +579,7 @@ export default async function ReportsPage({
       {/* Content to export as PDF */}
       <div id="analysis-dashboard-content">
         {!hasRealData ? (
-          <div className="mb-4 rounded-md border border-[#dfd6d6] bg-[#f5f0f0] p-3 text-sm text-[#4a3535]">
+          <div className="mb-4 rounded-md border border-[#eaeaea] bg-[#f5f5f5] p-3 text-sm text-[#4a3535]">
             No data found for the selected year.
           </div>
         ) : null}
@@ -591,7 +591,7 @@ export default async function ReportsPage({
 
         <div className="mb-6 grid grid-cols-1 gap-3 md:grid-cols-3">
           <div className="soft-panel">
-            <div className="text-xs text-[#6b4f4f]">
+            <div className="text-xs text-[#666]">
               {t(locale, "reports.newClientsTotal")}
             </div>
             <div className="mt-1 text-2xl font-semibold">

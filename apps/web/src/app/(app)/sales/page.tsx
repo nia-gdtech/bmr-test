@@ -215,10 +215,10 @@ export default async function SalesPage({
             ) : null}
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#8b6b6b]">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#999]">
             <span className="whitespace-nowrap">
               {t(locale, "nav.sales")}: {" "}
-              <span className="font-semibold text-[#4a3535]">
+              <span className="font-semibold text-[#333]">
                 {nf.format(salesSummary.count)}
               </span>
             </span>
@@ -238,7 +238,7 @@ export default async function SalesPage({
           ) : null}
 
           <label className="block">
-            <div className="text-xs text-[#6b4f4f]">{t(locale, "common.search")}</div>
+            <div className="text-xs text-[#666]">{t(locale, "common.search")}</div>
             <input
               name="q"
               defaultValue={q}
@@ -319,7 +319,7 @@ export default async function SalesPage({
       {add ? (
         <div className="soft-panel-muted mb-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="text-sm font-medium text-[#390002]">
+            <div className="text-sm font-medium text-[#222]">
               {t(locale, "sales.new")}
             </div>
 
@@ -573,7 +573,7 @@ export default async function SalesPage({
                   className={`soft-button px-4 py-2 text-sm font-medium ${
                     canCreate
                       ? "border-blue-950 bg-blue-950 text-white hover:bg-blue-900"
-                      : "border-[#dfd6d6] bg-[#dfd6d6] text-[#8b6b6b]"
+                      : "border-[#eaeaea] bg-[#dfd6d6] text-[#8b6b6b]"
                   }`}
                 >
                   Create Sale

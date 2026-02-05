@@ -204,14 +204,14 @@ export function BranchesManagerClient(props: {
           <tbody>
             {props.branches.length === 0 ? (
               <tr>
-                <td colSpan={6} className="py-6 text-sm text-[#6b4f4f]">
+                <td colSpan={6} className="py-6 text-sm text-[#666]">
                   {props.labels.empty}
                 </td>
               </tr>
             ) : (
               props.branches.map((b) => (
                 <tr key={b.id}>
-                  <td className="soft-td font-medium text-[#390002]">{b.name}</td>
+                  <td className="soft-td font-medium text-[#222]">{b.name}</td>
                   <td className="soft-td">{b.code ?? "-"}</td>
                   <td className="soft-td">
                     <span className="inline-flex items-center gap-2" title={b.color}>
@@ -257,7 +257,7 @@ export function BranchesManagerClient(props: {
 
       <dialog
         ref={dialogRef}
-        className="fixed left-1/2 top-1/2 w-full max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-xl border border-[#dfd6d6] p-0 shadow-xl"
+        className="fixed left-1/2 top-1/2 w-full max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-xl border border-[#eaeaea] p-0 shadow-xl"
         onClick={(e) => {
           // Close when clicking backdrop.
           if (e.target === dialogRef.current) close();

@@ -229,10 +229,10 @@ export default async function CustomersPage({
             ) : null}
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#8b6b6b]">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#999]">
             <span className="whitespace-nowrap">
               {t(locale, "customers.sessionsPurchased")}: {" "}
-              <span className="font-semibold text-[#4a3535]">
+              <span className="font-semibold text-[#333]">
                 {nf.format(sessionSummary.purchased)}
               </span>
             </span>
@@ -252,7 +252,7 @@ export default async function CustomersPage({
           debounceMs={600}
         >
           <label className="block">
-            <div className="text-xs text-[#6b4f4f]">
+            <div className="text-xs text-[#666]">
               {t(locale, "common.search")}
             </div>
             <input

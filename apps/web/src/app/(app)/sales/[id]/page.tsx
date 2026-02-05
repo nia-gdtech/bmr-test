@@ -46,8 +46,8 @@ export default async function SaleDetailPage({
         <div className="soft-panel">
           <div className="text-sm font-medium">Sale</div>
           <dl className="mt-3 grid grid-cols-3 gap-x-3 gap-y-2 text-sm">
-            <dt className="col-span-1 text-[#6b4f4f]">Date</dt>
-            <dd className="col-span-2 text-[#390002]">
+            <dt className="col-span-1 text-[#666]">Date</dt>
+            <dd className="col-span-2 text-[#222]">
               {new Date(sale.date).toLocaleDateString()}
             </dd>
 

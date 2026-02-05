@@ -7,6 +7,8 @@ import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { ResponsiveNav } from "@/components/ResponsiveNav";
 import { FontSizeSwitcher } from "@/components/FontSizeSwitcher";
 import { RefreshButton } from "@/components/RefreshButton";
+import { ThemeProvider } from "@/components/ThemeProvider";
+import { ThemeSwitcher } from "@/components/ThemeSwitcher";
 import { prisma } from "@/lib/db";
 import Image from "next/image";
 import Link from "next/link";
@@ -72,56 +74,59 @@ export default async function AppLayout({
   const primaryNavItems = visibleNavItems;
 
   return (
-    <div className="min-h-screen bg-transparent">
-      <header className="border-b border-[#390002]/20 bg-gradient-to-r from-[#180000] via-[#390002] to-[#180000] shadow-lg shadow-[#180000]/20">
-        <div className="mx-auto flex max-w-screen-2xl items-center justify-between gap-3 px-4 py-2 sm:px-6 sm:py-3">
-          <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-4">
-            <Link
-              href="/scheduling"
-              className="flex shrink-0 items-center gap-2 text-xs font-semibold tracking-wide text-white sm:text-sm"
-            >
-              <Image
-                src="/bemore_logo.jpg"
-                alt="BeMore"
-                width={32}
-                height={32}
-                priority
-                unoptimized
-                className="h-8 w-8 rounded-full object-cover ring-2 ring-white/20"
-              />
-              <span className="hidden whitespace-nowrap leading-none sm:inline">Be more</span>
-            </Link>
-            <div className="hidden h-6 w-px bg-white/20 sm:block" />
-            <ResponsiveNav items={primaryNavItems} />
-          </div>
-
-          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-            <RefreshButton />
-            <FontSizeSwitcher />
-            <LanguageSwitcher locale={locale} />
-            <span className="hidden whitespace-nowrap text-xs text-white/80 xl:inline">
-              {t(locale, "ui.role")}: {role ? roleLabels[role] : "(none)"}
-            </span>
-            {role === "cs" || role === "trainer" ? (
-              <span className="hidden whitespace-nowrap text-xs text-white/80 xl:inline">
-                Branch: {branchCode || "(not set)"}
-              </span>
-            ) : null}
-            <form action={logoutAction}>
-              <button
-                type="submit"
-                className="whitespace-nowrap rounded-md border border-white/20 bg-white/10 px-2 py-1.5 text-xs text-white transition-all hover:bg-white/20 hover:border-white/30 sm:px-3 sm:py-2 sm:text-sm"
+    <ThemeProvider>
+      <div className="min-h-screen" style={{ background: "var(--background)" }}>
+        <header className="bg-navbar" style={{ borderBottom: "1px solid var(--color-navbar-border)" }}>
+          <div className="mx-auto flex max-w-screen-2xl items-center justify-between gap-3 px-4 py-2 sm:px-6 sm:py-2.5">
+            <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-4">
+              <Link
+                href="/scheduling"
+                className="flex shrink-0 items-center gap-2 text-xs font-semibold tracking-wide text-white sm:text-sm"
               >
-                {t(locale, "ui.signOut")}
-              </button>
-            </form>
+                <Image
+                  src="/bemore_logo.jpg"
+                  alt="BeMore"
+                  width={32}
+                  height={32}
+                  priority
+                  unoptimized
+                  className="h-8 w-8 rounded-full object-cover ring-2 ring-white/20"
+                />
+                <span className="hidden whitespace-nowrap leading-none sm:inline">Be more</span>
+              </Link>
+              <div className="hidden h-5 w-px bg-white/20 sm:block" />
+              <ResponsiveNav items={primaryNavItems} />
+            </div>
+
+            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+              <RefreshButton />
+              <FontSizeSwitcher />
+              <LanguageSwitcher locale={locale} />
+              <ThemeSwitcher />
+              <span className="hidden whitespace-nowrap text-xs text-white/70 xl:inline">
+                {t(locale, "ui.role")}: {role ? roleLabels[role] : "(none)"}
+              </span>
+              {role === "cs" || role === "trainer" ? (
+                <span className="hidden whitespace-nowrap text-xs text-white/70 xl:inline">
+                  Branch: {branchCode || "(not set)"}
+                </span>
+              ) : null}
+              <form action={logoutAction}>
+                <button
+                  type="submit"
+                  className="whitespace-nowrap rounded border border-white/20 bg-white/5 px-2.5 py-1.5 text-xs text-white/90 transition-all hover:bg-white/15 hover:text-white sm:px-3 sm:text-sm"
+                >
+                  {t(locale, "ui.signOut")}
+                </button>
+              </form>
+            </div>
           </div>
-        </div>
-      </header>
+        </header>
 
-      <main className="mx-auto max-w-screen-2xl px-6 py-8">{children}</main>
+        <main className="mx-auto max-w-screen-2xl px-6 py-8">{children}</main>
 
-      <footer className="mx-auto max-w-screen-2xl px-6 pb-10 text-xs text-[#6b4f4f]" />
-    </div>
+        <footer className="mx-auto max-w-screen-2xl px-6 pb-10 text-xs" style={{ color: "var(--foreground-muted)" }} />
+      </div>
+    </ThemeProvider>
   );
 }

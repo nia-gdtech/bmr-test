@@ -34,9 +34,9 @@ export default async function NewEmployeePage({
       ) : null}
 
       {branches.length === 0 ? (
-        <div className="soft-panel text-sm text-[#4a3535]">
-          <div className="font-medium text-[#390002]">No branches found</div>
-          <p className="mt-2 text-sm text-[#6b4f4f]">
+        <div className="soft-panel text-sm text-[#333]">
+          <div className="font-medium text-[#222]">No branches found</div>
+          <p className="mt-2 text-sm text-[#666]">
             Employees require a Branch. Please create a Branch first.
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
@@ -125,7 +125,7 @@ export default async function NewEmployeePage({
             </label>
           </div>
 
-          <hr className="my-6 border-[#dfd6d6]/60" />
+          <hr className="my-6 border-[#eaeaea]/60" />
 
           <div className="grid gap-4 md:grid-cols-2">
             <label className="block">

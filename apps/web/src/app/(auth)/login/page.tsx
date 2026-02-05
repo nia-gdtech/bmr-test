@@ -33,12 +33,12 @@ export default async function LoginPage({
             unoptimized
             className="h-20 w-20 rounded-full object-cover shadow-lg"
           />
-          <h1 className="mt-4 text-2xl font-bold text-[#390002]">Be more</h1>
-          <p className="mt-1 text-sm text-[#8b6b6b]">Management System</p>
+          <h1 className="mt-4 text-2xl font-bold text-[#222]">Be more</h1>
+          <p className="mt-1 text-sm text-[#999]">Management System</p>
         </div>
 
         {/* Login Card */}
-        <div className="rounded-2xl border border-[#dfd6d6] bg-white p-6 shadow-xl shadow-[#dfd6d6]/50">
+        <div className="rounded-2xl border border-[#eaeaea] bg-white p-6 shadow-xl shadow-[#dfd6d6]/50">
           <h2 className="text-lg font-semibold text-[#3a2828]">Sign In</h2>
           <p className="mt-1 text-sm text-[#8b6b6b]">
             Select your role to continue
@@ -62,7 +62,7 @@ export default async function LoginPage({
         </div>
 
         {/* Footer */}
-        <p className="mt-8 text-center text-xs text-[#a89090]">
+        <p className="mt-8 text-center text-xs text-[#999]">
           &copy; {new Date().getFullYear()} Be more. All rights reserved.
         </p>
       </div>

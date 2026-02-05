@@ -111,16 +111,16 @@ export function ResponsiveNav({ items }: { items: NavItem[] }) {
   };
 
   return (
-    <div ref={containerRef} className="flex min-w-0 flex-1 items-center gap-1">
+    <div ref={containerRef} className="flex min-w-0 flex-1 items-stretch gap-0">
       <span
         ref={triggerMeasureRef}
-        className="pointer-events-none absolute left-[-9999px] top-[-9999px] inline-flex items-center gap-1 rounded-md border border-white/20 bg-white/10 px-3 py-2 text-xs text-white"
+        className="pointer-events-none absolute left-[-9999px] top-[-9999px] inline-flex items-center gap-1 border border-white/20 bg-white/10 px-3 py-2 text-xs text-white"
         aria-hidden="true"
       >
         <span>More</span>
         <span aria-hidden="true">▾</span>
       </span>
-      <nav ref={navRef} className="flex min-w-0 items-center gap-1">
+      <nav ref={navRef} className="flex min-w-0 items-center gap-0">
         {items.map((item) => {
           const isVisible = measured ? visibleItems.some((v) => v.href === item.href) : true;
           return (

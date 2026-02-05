@@ -436,7 +436,7 @@ export default async function KpiConductPage({
           className="flex flex-wrap items-end gap-3"
         >
           <label className="block">
-            <div className="text-xs text-[#6b4f4f]">Month</div>
+            <div className="text-xs text-[#666]">Month</div>
             <input
               name="trainerMonth"
               type="month"
@@ -466,11 +466,11 @@ export default async function KpiConductPage({
         />
       </div>
 
-      <div className="mt-4 rounded-xl bg-white/60 p-4 text-sm text-[#4a3535] shadow-sm">
+      <div className="mt-4 rounded-xl bg-white/60 p-4 text-sm text-[#333] shadow-sm">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <div>
-            <span className="text-[#8b6b6b]">Done items:</span>{" "}
-            <span className="font-semibold text-[#390002]">
+            <span className="text-[#999]">Done items:</span>{" "}
+            <span className="font-semibold text-[#222]">
               {trainerConductItemsCount}
             </span>
           </div>
@@ -549,7 +549,7 @@ export default async function KpiConductPage({
                           return (
                             <tr
                               key={trainer.id}
-                              className="bg-white/60 hover:bg-[#f5f0f0]/80 transition-colors"
+                              className="bg-white/60 hover:bg-[#f5f5f5]/80 transition-colors"
                             >
                               <td className="soft-td font-medium text-[#390002]">
                                 <a href={`/employees/${trainer.id}`} className="soft-link">

@@ -121,7 +121,7 @@ export default async function MembershipsPage({
             </button>
           </form>
         ) : (
-          <div className="soft-panel-muted mb-4 text-sm text-[#4a3535]">
+          <div className="soft-panel-muted mb-4 text-sm text-[#333]">
             View-only for role: {role ?? "(none)"}
           </div>
         )}
@@ -143,7 +143,7 @@ export default async function MembershipsPage({
                 <tr>
                   <td
                     colSpan={6}
-                    className="soft-td py-6 text-sm text-[#6b4f4f]"
+                    className="soft-td py-6 text-sm text-[#666]"
                   >
                     No memberships.
                   </td>

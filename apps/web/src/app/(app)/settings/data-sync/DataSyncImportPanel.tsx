@@ -134,7 +134,7 @@ export function DataSyncImportPanel() {
         <form className="grid gap-4" onSubmit={onSubmit}>
           <div>
             <div className="text-sm font-medium">Upload DataBaseBemore.zip</div>
-            <div className="mt-1 text-xs text-[#6b4f4f]">
+            <div className="mt-1 text-xs text-[#666]">
               ZIP import (auto-detect Excel or TSV). Creates Customers, Trial
               Reservations, Memberships, Scheduling Sessions, and KPI snapshots.
             </div>
@@ -175,13 +175,13 @@ export function DataSyncImportPanel() {
           </div>
 
           {wipeResult ? (
-            <pre className="overflow-auto rounded bg-[#f5f0f0] p-2 text-xs">
+            <pre className="overflow-auto rounded bg-[#f5f5f5] p-2 text-xs">
               {wipeResult}
             </pre>
           ) : null}
 
           {result ? (
-            <div className="rounded-md border border-[#dfd6d6] bg-white p-3">
+            <div className="rounded-md border border-[#eaeaea] bg-white p-3">
               {result.ok ? (
                 <div className="grid gap-2 text-sm">
                   <div className="font-medium text-emerald-700">
@@ -194,7 +194,7 @@ export function DataSyncImportPanel() {
               ) : (
                 <div className="grid gap-2 text-sm">
                   <div className="font-medium text-red-700">Import failed</div>
-                  <div className="text-xs text-[#4a3535]">{result.error}</div>
+                  <div className="text-xs text-[#333]">{result.error}</div>
                 </div>
               )}
             </div>

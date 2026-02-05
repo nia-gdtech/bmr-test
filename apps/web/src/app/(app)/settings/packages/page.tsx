@@ -176,7 +176,7 @@ export default async function PackageSettingsPage({
             <tbody>
               {packages.length === 0 ? (
                 <tr>
-                  <td colSpan={10} className="py-6 text-sm text-[#6b4f4f]">
+                  <td colSpan={10} className="py-6 text-sm text-[#666]">
                     No packages yet.
                   </td>
                 </tr>

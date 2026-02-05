@@ -16,11 +16,11 @@ export function PageTitle({
       className={`mb-6 flex flex-wrap items-start justify-between gap-3${className ? ` ${className}` : ""}`}
     >
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-[#390002]">
+        <h1 className="text-2xl font-bold tracking-tight" style={{ color: "var(--foreground)" }}>
           {title}
         </h1>
         {description ? (
-          <p className="mt-2 max-w-3xl text-sm leading-6 text-[#6b4f4f]">
+          <p className="mt-2 max-w-3xl text-sm leading-6" style={{ color: "var(--foreground-muted)" }}>
             {description}
           </p>
         ) : null}

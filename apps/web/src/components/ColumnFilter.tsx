@@ -54,7 +54,7 @@ export function ColumnFilter({
         className={`ml-1 inline-flex h-5 w-5 items-center justify-center rounded text-xs hover:bg-[#dfd6d6]/50 ${
           hasFilter
             ? "bg-[#fce8ea] text-[#920012]"
-            : "text-[#a89090] hover:text-[#6b4f4f]"
+            : "text-[#999] hover:text-[#666]"
         }`}
         title="Filter"
       >
@@ -75,7 +75,7 @@ export function ColumnFilter({
       </button>
 
       {open && (
-        <div className="absolute top-full left-0 z-50 mt-1 min-w-[140px] rounded-md border border-[#dfd6d6] bg-white py-1 shadow-lg">
+        <div className="absolute top-full left-0 z-50 mt-1 min-w-[140px] rounded-md border border-[#eaeaea] bg-white py-1 shadow-lg">
           <button
             type="button"
             onClick={() => applyFilter("")}

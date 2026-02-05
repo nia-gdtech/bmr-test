@@ -98,10 +98,10 @@ export default async function EmployeeDetailPage({
     return (
       <div>
         <div className="mb-4">
-          <h1 className="text-xl font-semibold text-[#390002]">
+          <h1 className="text-xl font-semibold text-[#222]">
             {t(locale, "page.staff.title")}
           </h1>
-          <p className="text-sm text-[#6b4f4f]">Not found.</p>
+          <p className="text-sm text-[#666]">Not found.</p>
         </div>
         <Link href="/employees" className="soft-button">
           Back to Staff
@@ -187,7 +187,7 @@ export default async function EmployeeDetailPage({
         <div className="flex items-center gap-3">
           <Link
             href="/employees"
-            className="rounded-md p-1 text-[#8b6b6b] hover:bg-[#ebe4e4] hover:text-[#4a3535]"
+            className="rounded-md p-1 text-[#999] hover:bg-[#ebe4e4] hover:text-[#333]"
             title="Back to Staff"
           >
             <svg
@@ -287,7 +287,7 @@ export default async function EmployeeDetailPage({
             </dd>
           </dl>
 
-          <hr className="my-4 border-[#dfd6d6]/60" />
+          <hr className="my-4 border-[#eaeaea]/60" />
 
           <div className="text-sm font-medium">Emergency</div>
           <dl className="mt-3 grid grid-cols-3 gap-x-3 gap-y-2 text-sm">

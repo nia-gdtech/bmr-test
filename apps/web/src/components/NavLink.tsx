@@ -16,16 +16,16 @@ export const NavLink = forwardRef<
   const isActive =
     pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
 
-  const baseClassName = isActive
-    ? "whitespace-nowrap inline-flex h-9 items-center justify-center rounded-md bg-[#B11226] px-3 text-sm font-semibold text-white shadow-sm shadow-black/20 transition-all hover:bg-[#920012]"
-    : "whitespace-nowrap inline-flex h-9 items-center justify-center rounded-md px-3 text-sm text-white/90 transition-all hover:bg-white/10 hover:text-white";
-
   return (
     <Link
       href={href}
       aria-current={isActive ? "page" : undefined}
       ref={ref}
-      className={`${baseClassName}${className ? ` ${className}` : ""}`}
+      className={`whitespace-nowrap inline-flex h-8 items-center justify-center rounded-full px-4 text-xs font-medium transition-all ${
+        isActive
+          ? "bg-white/10 text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)] backdrop-blur-md"
+          : "text-white/60 hover:bg-white/5 hover:text-white"
+      }${className ? ` ${className}` : ""}`}
     >
       {children}
     </Link>

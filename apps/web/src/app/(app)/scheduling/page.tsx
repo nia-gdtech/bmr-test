@@ -515,50 +515,50 @@ export default async function SchedulingPage({
 
       <div className="mb-3 flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
         <div>
-          <div className="mb-2 flex gap-2 text-sm font-semibold leading-tight text-[#4a3535]">
+          <div className="mb-2 flex gap-2 text-sm font-semibold leading-tight" style={{ color: "var(--foreground)" }}>
             <span aria-hidden>📅</span>
             <span>{rangeDisplayShort}</span>
           </div>
-          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.6875rem] text-[#8b6b6b]">
+          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.6875rem]" style={{ color: "var(--foreground-muted)" }}>
             <span className="whitespace-nowrap">
-              <span className="font-semibold tabular-nums text-[#4a3535]">
+              <span className="font-semibold tabular-nums" style={{ color: "var(--foreground)" }}>
                 {statusCounts.scheduled}
               </span>{" "}
               Scheduled
             </span>
-            <span className="text-[#c5b5b5]">•</span>
+            <span style={{ color: "var(--color-border)" }}>•</span>
             <span className="whitespace-nowrap">
-              <span className="font-semibold tabular-nums text-[#4a3535]">
+              <span className="font-semibold tabular-nums" style={{ color: "var(--foreground)" }}>
                 {statusCounts.done}
               </span>{" "}
               Done
             </span>
-            <span className="text-[#c5b5b5]">•</span>
+            <span style={{ color: "var(--color-border)" }}>•</span>
             <span className="whitespace-nowrap">
-              <span className="font-semibold tabular-nums text-[#4a3535]">
+              <span className="font-semibold tabular-nums" style={{ color: "var(--foreground)" }}>
                 {statusCounts.rescheduled}
               </span>{" "}
               Rescheduled
             </span>
-            <span className="text-[#c5b5b5]">•</span>
+            <span style={{ color: "var(--color-border)" }}>•</span>
             <span className="whitespace-nowrap">
-              <span className="font-semibold tabular-nums text-[#4a3535]">
+              <span className="font-semibold tabular-nums" style={{ color: "var(--foreground)" }}>
                 {statusCounts.noShow}
               </span>{" "}
               No Show
             </span>
-            <span className="text-[#c5b5b5]">•</span>
+            <span style={{ color: "var(--color-border)" }}>•</span>
             <span className="whitespace-nowrap">
-              <span className="font-semibold tabular-nums text-[#4a3535]">
+              <span className="font-semibold tabular-nums" style={{ color: "var(--foreground)" }}>
                 {statusCounts.canceled}
               </span>{" "}
               Canceled
             </span>
             {statusCounts.other ? (
               <>
-                <span className="text-[#c5b5b5]">•</span>
+                <span style={{ color: "var(--color-border)" }}>•</span>
                 <span className="whitespace-nowrap">
-                  <span className="font-semibold tabular-nums text-[#4a3535]">
+                  <span className="font-semibold tabular-nums" style={{ color: "var(--foreground)" }}>
                     {statusCounts.other}
                   </span>{" "}
                   Other
