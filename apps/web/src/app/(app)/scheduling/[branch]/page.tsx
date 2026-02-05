@@ -148,7 +148,7 @@ export default async function BranchSchedulingPage({
         <div className="mb-4">
           <Link
             href="/scheduling"
-            className="text-xs text-slate-500 hover:text-slate-700"
+            className="text-xs text-[#8b6b6b] hover:text-[#4a3535]"
           >
             Back to Scheduling
           </Link>
@@ -372,7 +372,7 @@ export default async function BranchSchedulingPage({
       <div className="mb-4">
         <Link
           href="/scheduling"
-          className="text-xs text-slate-500 hover:text-slate-700"
+          className="text-xs text-[#]500 hover:text-[#4a3535]"
         >
           {t(locale, "common.back")}
         </Link>
@@ -391,7 +391,7 @@ export default async function BranchSchedulingPage({
               className="flex items-end gap-2"
             >
               <label className="block">
-                <div className="text-xs text-slate-600">
+                <div className="text-xs text-[#6b4f4f]">
                   {t(locale, "table.date")}
                 </div>
                 <input
@@ -411,7 +411,7 @@ export default async function BranchSchedulingPage({
             </Link>
 
             <div className="flex items-center gap-3">
-              <span className="text-xs text-slate-500">
+              <span className="text-xs text-[#8b6b6b]">
                 Slots: 08:00–20:00 · 30-min
               </span>
               {canAdd && (
@@ -425,7 +425,7 @@ export default async function BranchSchedulingPage({
             </div>
           </div>
 
-          <div className="mt-4 overflow-x-auto rounded-lg border border-slate-200">
+          <div className="mt-4 overflow-x-auto rounded-lg border border-[#dfd6d6]">
             {(() => {
               const MINUTE_PX = 1.1;
               const timelineHeight = (DAY_END_MIN - DAY_START_MIN) * MINUTE_PX;
@@ -535,7 +535,7 @@ export default async function BranchSchedulingPage({
                     style={{ gridTemplateColumns: "64px 1fr" }}
                   >
                     <div
-                      className="border-r border-slate-200 bg-slate-50"
+                      className="border-r border-[#dfd6d6] bg-[#f5f0f0]"
                       style={{ height: timelineHeight }}
                     >
                       {Array.from({ length: 13 }).map((_, i) => {
@@ -543,7 +543,7 @@ export default async function BranchSchedulingPage({
                         return (
                           <div
                             key={hour}
-                            className="relative text-[0.625rem] text-slate-500"
+                            className="relative text-[0.625rem] text-[#8b6b6b]"
                             style={{ height: 60 * MINUTE_PX }}
                           >
                             <div className="absolute -top-2 right-2">
@@ -564,7 +564,7 @@ export default async function BranchSchedulingPage({
                         {columns.map((c) => (
                           <div
                             key={c.id}
-                            className="border-r border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700"
+                            className="border-r border-[#dfd6d6] bg-[#f5f0f0] px-3 py-2 text-xs font-medium text-[#4a3535]"
                           >
                             {c.name}
                           </div>
@@ -585,8 +585,8 @@ export default async function BranchSchedulingPage({
                               key={i}
                               className={
                                 i % 2 === 0
-                                  ? "border-t border-slate-200"
-                                  : "border-t border-slate-100"
+                                  ? "border-t border-[#dfd6d6]"
+                                  : "border-t border-[#e8dede]"
                               }
                               style={{
                                 position: "absolute",
@@ -611,7 +611,7 @@ export default async function BranchSchedulingPage({
                           return (
                             <div
                               key={c.id}
-                              className="relative border-r border-slate-100"
+                              className="relative border-r border-[#e8dede]"
                               style={{ gridColumn: idx + 1 }}
                             >
                               {unavailable.map((u, i) => {
@@ -622,7 +622,7 @@ export default async function BranchSchedulingPage({
                                 return (
                                   <div
                                     key={i}
-                                    className="absolute right-0 left-0 bg-slate-100"
+                                    className="absolute right-0 left-0 bg-[#ebe4e4]"
                                     style={{ top, height, opacity: 0.7 }}
                                   />
                                 );
@@ -676,7 +676,7 @@ export default async function BranchSchedulingPage({
                               })}
 
                               {positioned.length === 0 ? (
-                                <div className="absolute top-3 left-3 text-xs text-slate-400">
+                                <div className="absolute top-3 left-3 text-xs text-[#a89090]">
                                   —
                                 </div>
                               ) : null}
@@ -693,10 +693,10 @@ export default async function BranchSchedulingPage({
 
           {canAdd && (
           <div id="add-schedule-form" className="soft-panel-muted mt-4">
-            <div className="text-sm font-medium text-slate-900">
+            <div className="text-sm font-medium text-[#390002]">
               Add schedule item
             </div>
-            <div className="mt-1 text-xs text-slate-500">
+            <div className="mt-1 text-xs text-[#8b6b6b]">
               Creates a session (and optionally a booking).
             </div>
             <form
@@ -712,7 +712,7 @@ export default async function BranchSchedulingPage({
               <input type="hidden" name="date" value={dateStr} />
 
               <label className="block md:col-span-2">
-                <span className="text-xs text-slate-600">Title</span>
+                <span className="text-xs text-[#6b4f4f]">Title</span>
                 <input
                   name="title"
                   placeholder="e.g. Trial / Personal / Group"
@@ -721,7 +721,7 @@ export default async function BranchSchedulingPage({
               </label>
 
               <label className="block md:col-span-2">
-                <span className="text-xs text-slate-600">
+                <span className="text-xs text-[#6b4f4f]">
                   Reservation (optional)
                 </span>
                 <select
@@ -764,7 +764,7 @@ export default async function BranchSchedulingPage({
               </label>
 
               <label className="block">
-                <span className="text-xs text-slate-600">Kind</span>
+                <span className="text-xs text-[#6b4f4f]">Kind</span>
                 <select
                   name="kind"
                   defaultValue="paidSession"
@@ -778,7 +778,7 @@ export default async function BranchSchedulingPage({
               </label>
 
               <label className="block">
-                <span className="text-xs text-slate-600">Trainer</span>
+                <span className="text-xs text-[#6b4f4f]">Trainer</span>
                 <select
                   name="trainerId"
                   defaultValue={selectedReservationTrainerId || ""}
@@ -794,7 +794,7 @@ export default async function BranchSchedulingPage({
               </label>
 
               <label className="block">
-                <span className="text-xs text-slate-600">Start</span>
+                <span className="text-xs text-[#6b4f4f]">Start</span>
                 <input
                   name="startTime"
                   type="time"
@@ -805,7 +805,7 @@ export default async function BranchSchedulingPage({
               </label>
 
               <label className="block">
-                <span className="text-xs text-slate-600">End</span>
+                <span className="text-xs text-[#6b4f4f]">End</span>
                 <input
                   name="endTime"
                   type="time"
@@ -816,7 +816,7 @@ export default async function BranchSchedulingPage({
               </label>
 
               <label className="block md:col-span-3">
-                <span className="text-xs text-slate-600">
+                <span className="text-xs text-[#6b4f4f]">
                   Customer (optional)
                 </span>
                 <select
@@ -844,28 +844,28 @@ export default async function BranchSchedulingPage({
 
         <div className="space-y-4">
           <div className="soft-panel">
-            <div className="text-sm font-medium text-slate-900">
+            <div className="text-sm font-medium text-[#390002]">
               Daily recap
             </div>
-            <div className="mt-1 text-xs text-slate-500">{dateStr}</div>
+            <div className="mt-1 text-xs text-[#8b6b6b]">{dateStr}</div>
             <RecapTable locale={locale} recap={dayRecap} />
           </div>
 
           <div className="soft-panel">
-            <div className="text-sm font-medium text-slate-900">
+            <div className="text-sm font-medium text-[#390002]">
               Weekly recap
             </div>
-            <div className="mt-1 text-xs text-slate-500">
+            <div className="mt-1 text-xs text-[#8b6b6b]">
               {toDateInput(weekStart)} – {toDateInput(weekEnd)}
             </div>
             <RecapTable locale={locale} recap={weekRecap} />
           </div>
 
           <div className="soft-panel">
-            <div className="text-sm font-medium text-slate-900">
+            <div className="text-sm font-medium text-[#390002]">
               Monthly recap
             </div>
-            <div className="mt-1 text-xs text-slate-500">
+            <div className="mt-1 text-xs text-[#8b6b6b]">
               {toDateInput(monthStart)} – {toDateInput(monthEnd)}
             </div>
             <RecapTable locale={locale} recap={monthRecap} />
@@ -906,25 +906,25 @@ function RecapTable({
         </thead>
         <tbody>
           {recap.ordered.map((r) => (
-            <tr key={r.key} className="text-xs text-slate-700">
-              <td className="soft-td font-medium text-slate-900">{r.name}</td>
+            <tr key={r.key} className="text-xs text-[#4a3535]">
+              <td className="soft-td font-medium text-[#390002]">{r.name}</td>
               <td className="soft-td">{fmt(r.counts.freeTrial)}</td>
               <td className="soft-td">{fmt(r.counts.paidTrial)}</td>
               <td className="soft-td">{fmt(r.counts.paidSession)}</td>
               <td className="soft-td">{fmt(r.counts.groupSession)}</td>
             </tr>
           ))}
-          <tr className="bg-slate-50 text-xs">
-            <td className="soft-td border-t border-slate-200 font-semibold text-slate-900">
+          <tr className="bg-[#f5f0f0] text-xs">
+            <td className="soft-td border-t border-[#dfd6d6] font-semibold text-[#390002]">
               {t(locale, "table.total")}
             </td>
-            <td className="soft-td border-t border-slate-200 font-semibold text-slate-900">
+            <td className="soft-td border-t border-[#dfd6d6] font-semibold text-[#390002]">
               {fmt(recap.total.freeTrial)}
             </td>
-            <td className="soft-td border-t border-slate-200 font-semibold text-slate-900">
+            <td className="soft-td border-t border-[#dfd6d6] font-semibold text-[#390002]">
               {fmt(recap.total.paidTrial)}
             </td>
-            <td className="soft-td border-t border-slate-200 font-semibold text-slate-900">
+            <td className="soft-td border-t border-[#dfd6d6] font-semibold text-slate-900">
               {fmt(recap.total.paidSession)}
             </td>
             <td className="soft-td border-t border-slate-200 font-semibold text-slate-900">

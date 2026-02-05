@@ -73,7 +73,7 @@ export default async function AppLayout({
 
   return (
     <div className="min-h-screen bg-transparent">
-      <header className="border-b border-white/10 bg-gradient-to-r from-blue-950 via-slate-950 to-blue-950">
+      <header className="border-b border-[#390002]/20 bg-gradient-to-r from-[#180000] via-[#390002] to-[#180000] shadow-lg shadow-[#180000]/20">
         <div className="mx-auto flex max-w-screen-2xl items-center justify-between gap-3 px-4 py-2 sm:px-6 sm:py-3">
           <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-4">
             <Link
@@ -87,7 +87,7 @@ export default async function AppLayout({
                 height={32}
                 priority
                 unoptimized
-                className="h-8 w-8 rounded-full object-cover"
+                className="h-8 w-8 rounded-full object-cover ring-2 ring-white/20"
               />
               <span className="hidden whitespace-nowrap leading-none sm:inline">Be more</span>
             </Link>
@@ -99,18 +99,18 @@ export default async function AppLayout({
             <RefreshButton />
             <FontSizeSwitcher />
             <LanguageSwitcher locale={locale} />
-            <span className="hidden whitespace-nowrap text-xs text-slate-200 xl:inline">
+            <span className="hidden whitespace-nowrap text-xs text-white/80 xl:inline">
               {t(locale, "ui.role")}: {role ? roleLabels[role] : "(none)"}
             </span>
             {role === "cs" || role === "trainer" ? (
-              <span className="hidden whitespace-nowrap text-xs text-slate-200 xl:inline">
+              <span className="hidden whitespace-nowrap text-xs text-white/80 xl:inline">
                 Branch: {branchCode || "(not set)"}
               </span>
             ) : null}
             <form action={logoutAction}>
               <button
                 type="submit"
-                className="whitespace-nowrap rounded-md border border-white/20 bg-white/10 px-2 py-1.5 text-xs text-white hover:bg-white/15 sm:px-3 sm:py-2 sm:text-sm"
+                className="whitespace-nowrap rounded-md border border-white/20 bg-white/10 px-2 py-1.5 text-xs text-white transition-all hover:bg-white/20 hover:border-white/30 sm:px-3 sm:py-2 sm:text-sm"
               >
                 {t(locale, "ui.signOut")}
               </button>
@@ -121,7 +121,7 @@ export default async function AppLayout({
 
       <main className="mx-auto max-w-screen-2xl px-6 py-8">{children}</main>
 
-      <footer className="mx-auto max-w-screen-2xl px-6 pb-10 text-xs text-slate-600" />
+      <footer className="mx-auto max-w-screen-2xl px-6 pb-10 text-xs text-[#6b4f4f]" />
     </div>
   );
 }

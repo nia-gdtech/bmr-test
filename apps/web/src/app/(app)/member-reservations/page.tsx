@@ -113,10 +113,10 @@ export default async function MemberReservationsPage({
 
         {canEdit && (
         <div className="soft-panel-muted mt-4 p-4">
-          <div className="text-sm font-medium text-slate-900">
+          <div className="text-sm font-medium text-[#390002]">
             Add member reservation
           </div>
-          <div className="mt-1 text-xs text-slate-600">
+          <div className="mt-1 text-xs text-[#6b4f4f]">
             Creates a reservation record; then you can schedule it on the daily
             grid.
           </div>
@@ -126,7 +126,7 @@ export default async function MemberReservationsPage({
             className="mt-3 grid gap-3 md:grid-cols-6"
           >
             <label className="block md:col-span-2">
-              <span className="text-sm font-medium text-slate-800">
+              <span className="text-sm font-medium text-[#3a2828]">
                 Customer *
               </span>
               <select
@@ -147,7 +147,7 @@ export default async function MemberReservationsPage({
             </label>
 
             <label className="block">
-              <span className="text-sm font-medium text-slate-800">
+              <span className="text-sm font-medium text-[#3a2828]">
                 Branch *
               </span>
               {/* Hidden field ensures branchId is submitted when dropdown is disabled */}
@@ -170,14 +170,14 @@ export default async function MemberReservationsPage({
                 ))}
               </select>
               {!canPickBranch ? (
-                <div className="mt-1 text-[11px] text-slate-500">
+                <div className="mt-1 text-[11px] text-[#8b6b6b]">
                   Scoped to your branch.
                 </div>
               ) : null}
             </label>
 
             <label className="block">
-              <span className="text-sm font-medium text-slate-800">Date *</span>
+              <span className="text-sm font-medium text-[#3a2828]">Date *</span>
               <input
                 name="date"
                 type="date"
@@ -188,7 +188,7 @@ export default async function MemberReservationsPage({
             </label>
 
             <label className="block">
-              <span className="text-sm font-medium text-slate-800">
+              <span className="text-sm font-medium text-[#3a2828]">
                 Start *
               </span>
               <input
@@ -201,7 +201,7 @@ export default async function MemberReservationsPage({
             </label>
 
             <label className="block">
-              <span className="text-sm font-medium text-slate-800">End</span>
+              <span className="text-sm font-medium text-[#3a2828]">End</span>
               <input
                 name="endTime"
                 type="time"
@@ -210,7 +210,7 @@ export default async function MemberReservationsPage({
             </label>
 
             <label className="block md:col-span-4">
-              <span className="text-sm font-medium text-slate-800">Notes</span>
+              <span className="text-sm font-medium text-[#3a2828]">Notes</span>
               <input
                 name="notes"
                 className="soft-input mt-2 w-full"
@@ -242,7 +242,7 @@ export default async function MemberReservationsPage({
             <tbody>
               {reservations.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-6 text-sm text-slate-600">
+                  <td colSpan={7} className="py-6 text-sm text-[#6b4f4f]">
                     No member reservations.
                   </td>
                 </tr>
@@ -262,7 +262,7 @@ export default async function MemberReservationsPage({
                           ? `${time}${timeEnd ? `–${timeEnd}` : ""}`
                           : "—"}
                       </td>
-                      <td className="soft-td font-medium text-slate-900">
+                      <td className="soft-td font-medium text-[#390002]">
                         {r.customer.fullName}
                       </td>
                       <td className="soft-td">
@@ -302,7 +302,7 @@ export default async function MemberReservationsPage({
                           </button>
                         </form>
                         ) : (
-                          <span className="text-sm text-slate-500">{r.status}</span>
+                          <span className="text-sm text-[#8b6b6b]">{r.status}</span>
                         )}
                       </td>
                     </tr>

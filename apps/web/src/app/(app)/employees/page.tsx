@@ -112,31 +112,31 @@ export default async function EmployeesPage({
             ) : null}
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#8b6b6b]">
             <span className="whitespace-nowrap">
               Total staff: {" "}
-              <span className="font-semibold text-slate-700">
+              <span className="font-semibold text-[#4a3535]">
                 {nf.format(staffSummary.total)}
               </span>
             </span>
-            <span className="text-slate-300">•</span>
+            <span className="text-[#c5b5b5]">•</span>
             <span className="whitespace-nowrap">
               Active: {" "}
-              <span className="font-semibold text-slate-700">
+              <span className="font-semibold text-[#4a3535]">
                 {nf.format(staffSummary.active)}
               </span>
             </span>
-            <span className="text-slate-300">•</span>
+            <span className="text-[#c5b5b5]">•</span>
             <span className="whitespace-nowrap">
               Trainer: {" "}
-              <span className="font-semibold text-slate-700">
+              <span className="font-semibold text-[#4a3535]">
                 {nf.format(staffSummary.trainer)}
               </span>
             </span>
-            <span className="text-slate-300">•</span>
+            <span className="text-[#c5b5b5]">•</span>
             <span className="whitespace-nowrap">
               CS: {" "}
-              <span className="font-semibold text-slate-700">
+              <span className="font-semibold text-[#4a3535]">
                 {nf.format(staffSummary.cs)}
               </span>
             </span>
@@ -149,7 +149,7 @@ export default async function EmployeesPage({
           debounceMs={600}
         >
           <label className="block">
-            <div className="text-xs text-slate-600">{t(locale, "common.search")}</div>
+            <div className="text-xs text-[#6b4f4f]">{t(locale, "common.search")}</div>
             <input
               name="q"
               defaultValue={q}
@@ -160,7 +160,7 @@ export default async function EmployeesPage({
 
           {!scopedBranchId ? (
             <label className="block">
-              <div className="text-xs text-slate-600">{t(locale, "table.branch")}</div>
+              <div className="text-xs text-[#6b4f4f]">{t(locale, "table.branch")}</div>
               <select
                 name="branchId"
                 defaultValue={selectedBranchIdForList}
@@ -177,7 +177,7 @@ export default async function EmployeesPage({
           ) : null}
 
           <label className="block">
-            <div className="text-xs text-slate-600">{t(locale, "common.status")}</div>
+            <div className="text-xs text-[#6b4f4f]">{t(locale, "common.status")}</div>
             <select
               name="status"
               defaultValue={statusParam}
@@ -206,7 +206,7 @@ export default async function EmployeesPage({
           <tbody>
             {employees.length === 0 ? (
               <tr>
-                <td colSpan={6} className="py-6 text-sm text-slate-600">
+                <td colSpan={6} className="py-6 text-sm text-[#6b4f4f]">
                   {t(locale, "staff.empty")}
                 </td>
               </tr>
@@ -217,7 +217,7 @@ export default async function EmployeesPage({
                     <Link href={`/employees/${e.id}`} className="soft-link">
                       {e.name}
                     </Link>
-                    <div className="mt-0.5 text-xs text-slate-600">
+                    <div className="mt-0.5 text-xs text-[#6b4f4f]">
                       Added {new Date(e.createdAt).toLocaleDateString()}
                     </div>
                   </td>

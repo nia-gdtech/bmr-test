@@ -17,8 +17,8 @@ export const NavLink = forwardRef<
     pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
 
   const baseClassName = isActive
-    ? "whitespace-nowrap inline-flex h-9 items-center justify-center rounded-md bg-white/20 px-3 text-sm font-semibold text-white ring-1 ring-white/20 transition-colors hover:bg-white/25"
-    : "whitespace-nowrap inline-flex h-9 items-center justify-center rounded-md px-3 text-sm text-slate-200 transition-colors hover:bg-white/15 hover:text-white";
+    ? "whitespace-nowrap inline-flex h-9 items-center justify-center rounded-md bg-[#B11226] px-3 text-sm font-semibold text-white shadow-sm shadow-black/20 transition-all hover:bg-[#920012]"
+    : "whitespace-nowrap inline-flex h-9 items-center justify-center rounded-md px-3 text-sm text-white/90 transition-all hover:bg-white/10 hover:text-white";
 
   return (
     <Link

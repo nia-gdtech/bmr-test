@@ -20,7 +20,7 @@ export default async function LoginPage({
   });
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-br from-slate-50 to-slate-100 px-6">
+    <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-br from-[#f5f0f0] to-[#ebe4e4] px-6">
       <div className="w-full max-w-md">
         {/* Logo and Brand */}
         <div className="mb-8 flex flex-col items-center">
@@ -33,14 +33,14 @@ export default async function LoginPage({
             unoptimized
             className="h-20 w-20 rounded-full object-cover shadow-lg"
           />
-          <h1 className="mt-4 text-2xl font-bold text-slate-900">Be more</h1>
-          <p className="mt-1 text-sm text-slate-500">Management System</p>
+          <h1 className="mt-4 text-2xl font-bold text-[#390002]">Be more</h1>
+          <p className="mt-1 text-sm text-[#8b6b6b]">Management System</p>
         </div>
 
         {/* Login Card */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xl shadow-slate-200/50">
-          <h2 className="text-lg font-semibold text-slate-800">Sign In</h2>
-          <p className="mt-1 text-sm text-slate-500">
+        <div className="rounded-2xl border border-[#dfd6d6] bg-white p-6 shadow-xl shadow-[#dfd6d6]/50">
+          <h2 className="text-lg font-semibold text-[#3a2828]">Sign In</h2>
+          <p className="mt-1 text-sm text-[#8b6b6b]">
             Select your role to continue
           </p>
 
@@ -62,7 +62,7 @@ export default async function LoginPage({
         </div>
 
         {/* Footer */}
-        <p className="mt-8 text-center text-xs text-slate-400">
+        <p className="mt-8 text-center text-xs text-[#a89090]">
           &copy; {new Date().getFullYear()} Be more. All rights reserved.
         </p>
       </div>

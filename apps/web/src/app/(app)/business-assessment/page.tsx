@@ -17,16 +17,16 @@ function FileDownIcon({ className }: { className?: string }) {
   );
 }
 
-// Clean soft color theme - pleasant pastels
+// Clean soft color theme - BeMore Red
 const theme = {
-  tableHeader: "bg-gradient-to-r from-sky-50 to-indigo-50",
-  tableHeaderText: "text-slate-700",
+  tableHeader: "bg-gradient-to-r from-[#fce8ea] to-[#fef5f6]",
+  tableHeaderText: "text-[#4a3535]",
   rowEven: "bg-white",
-  rowOdd: "bg-slate-50/30",
-  totalRow: "bg-gradient-to-r from-blue-50 to-cyan-50",
-  totalRowText: "text-blue-800",
-  avgRow: "bg-gradient-to-r from-sky-50 to-blue-50",
-  avgRowText: "text-blue-700",
+  rowOdd: "bg-[#f5f0f0]/30",
+  totalRow: "bg-gradient-to-r from-[#fce8ea] to-[#fef5f6]",
+  totalRowText: "text-[#740000]",
+  avgRow: "bg-gradient-to-r from-[#fef5f6] to-[#fce8ea]",
+  avgRowText: "text-[#920012]",
 };
 
 // Localized labels for business report
@@ -782,20 +782,20 @@ export default async function BusinessAssessmentPage({
     return (
       <details
         key={table.title}
-        className="group rounded-xl border border-slate-200 bg-white/60 shadow-sm"
+        className="group rounded-xl border border-[#dfd6d6] bg-white/60 shadow-sm"
       >
         <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 hover:bg-white/70 [&::-webkit-details-marker]:hidden">
           <div className="min-w-0">
-            <div className="truncate text-sm font-semibold text-slate-800">
+            <div className="truncate text-sm font-semibold text-[#3a2828]">
               {getTitleEmoji(table.title)} {index + 1}. {lbl(table.title)}
             </div>
-            <div className="mt-0.5 truncate text-xs text-slate-500 italic">
+            <div className="mt-0.5 truncate text-xs text-[#8b6b6b] italic">
               {getTableDescription(table.title)}
             </div>
           </div>
 
           <svg
-            className="h-4 w-4 flex-none text-slate-500 transition-transform group-open:rotate-90"
+            className="h-4 w-4 flex-none text-[#8b6b6b] transition-transform group-open:rotate-90"
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"
@@ -806,13 +806,13 @@ export default async function BusinessAssessmentPage({
           </svg>
         </summary>
 
-        <div className="border-t border-slate-200 px-4 pb-4 pt-3">
+        <div className="border-t border-[#dfd6d6] px-4 pb-4 pt-3">
           <div className="overflow-x-auto">
-            <div className="rounded-lg overflow-hidden border border-slate-200">
+            <div className="rounded-lg overflow-hidden border border-[#dfd6d6]">
               <table className="w-full border-collapse text-xs">
             <thead>
               <tr className={theme.tableHeader}>
-                <th className={`px-3 py-2 text-left font-semibold ${theme.tableHeaderText} sticky left-0 z-10 ${theme.tableHeader} min-w-[100px] border-b border-slate-200`}>
+                <th className={`px-3 py-2 text-left font-semibold ${theme.tableHeaderText} sticky left-0 z-10 ${theme.tableHeader} min-w-[100px] border-b border-[#dfd6d6]`}>
                   {lbl("Branch")}
                 </th>
                 {periods.map((p) => {
@@ -824,14 +824,14 @@ export default async function BusinessAssessmentPage({
                   return (
                     <th
                       key={p}
-                      className={`px-2 py-2 text-center font-semibold ${theme.tableHeaderText} whitespace-nowrap min-w-[60px] border-b border-slate-200`}
+                      className={`px-2 py-2 text-center font-semibold ${theme.tableHeaderText} whitespace-nowrap min-w-[60px] border-b border-[#dfd6d6]`}
                     >
                       {monthName.toUpperCase()}{table.isCurrency ? " (Rp)" : ""}
                     </th>
                   );
                 })}
                 {!table.noTotal && (
-                  <th className={`px-3 py-2 text-center font-bold ${theme.tableHeaderText} min-w-[70px] border-b border-slate-200`}>
+                  <th className={`px-3 py-2 text-center font-bold ${theme.tableHeaderText} min-w-[70px] border-b border-[#dfd6d6]`}>
                     {lbl("Total")}{table.isCurrency ? " (Rp)" : ""}
                   </th>
                 )}
@@ -843,11 +843,11 @@ export default async function BusinessAssessmentPage({
                   key={bd.branchId}
                   className={idx % 2 === 0 ? theme.rowEven : theme.rowOdd}
                 >
-                  <td className={`px-3 py-2 sticky left-0 z-10 ${idx % 2 === 0 ? theme.rowEven : theme.rowOdd} border-b border-slate-100`}>
+                  <td className={`px-3 py-2 sticky left-0 z-10 ${idx % 2 === 0 ? theme.rowEven : theme.rowOdd} border-b border-[#e8dede]`}>
                     <BranchBadge branchLabel={bd.branchLabel} color={bd.branchColor} />
                   </td>
                   {periods.map((p) => (
-                    <td key={p} className="px-2 py-2 text-center text-slate-600 border-b border-slate-100">
+                    <td key={p} className="px-2 py-2 text-center text-[#6b4f4f] border-b border-[#e8dede]">
                       {table.isCurrency
                         ? formatCurrencyNoPrefix(bd.monthlyValues[p] || 0)
                         : table.isPercent
@@ -856,7 +856,7 @@ export default async function BusinessAssessmentPage({
                     </td>
                   ))}
                   {!table.noTotal && (
-                    <td className="px-3 py-2 text-center font-semibold text-slate-700 border-b border-slate-100">
+                    <td className="px-3 py-2 text-center font-semibold text-[#4a3535] border-b border-[#e8dede]">
                       {table.isCurrency
                         ? formatCurrencyNoPrefix(bd.total)
                         : table.isPercent
@@ -868,11 +868,11 @@ export default async function BusinessAssessmentPage({
               ))}
               {!table.noTotal && (
                 <tr className={theme.totalRow}>
-                  <td className={`px-3 py-2 sticky left-0 z-10 font-semibold ${theme.totalRowText} ${theme.totalRow} border-b border-slate-200`}>
+                  <td className={`px-3 py-2 sticky left-0 z-10 font-semibold ${theme.totalRowText} ${theme.totalRow} border-b border-[#dfd6d6]`}>
                     {lbl("Total")}
                   </td>
                   {periods.map((p) => (
-                    <td key={p} className={`px-2 py-2 text-center font-medium ${theme.totalRowText} border-b border-slate-200`}>
+                    <td key={p} className={`px-2 py-2 text-center font-medium ${theme.totalRowText} border-b border-[#dfd6d6]`}>
                       {table.isCurrency
                         ? formatCurrencyNoPrefix(table.totals[p])
                         : formatNumber(table.totals[p])}
@@ -935,49 +935,45 @@ export default async function BusinessAssessmentPage({
         title={t(locale, "page.bizReport.title")}
         description={t(locale, "page.bizReport.desc")}
         right={
-          <a
-            href={`/api/business-assessment/export?year=${year}&format=xlsx`}
-            className="btn-primary flex items-center gap-2 text-sm"
-          >
-            <FileDownIcon className="h-4 w-4" />
-            Export as CSV
-          </a>
+          <div className="flex items-center gap-4">
+            <AutoRefreshQueryForm
+              action="/business-assessment"
+              className="flex items-center gap-2"
+            >
+              <label
+                htmlFor="year"
+                className="text-sm font-medium text-[#4a3535]"
+              >
+                {lbl("Fiscal Year")}
+              </label>
+              <select
+                id="year"
+                name="year"
+                defaultValue={year}
+                className="rounded-md border border-[#c9bebe] bg-white px-3 py-1.5 text-sm shadow-sm focus:border-[#B11226] focus:ring-1 focus:ring-[#B11226]"
+              >
+                {yearOptions.map((y) => (
+                  <option key={y} value={y}>
+                    {y}
+                  </option>
+                ))}
+              </select>
+            </AutoRefreshQueryForm>
+            <a
+              href={`/api/business-assessment/export?year=${year}&format=xlsx`}
+              className="btn-primary flex items-center gap-2 text-sm"
+            >
+              <FileDownIcon className="h-4 w-4" />
+              Export as CSV
+            </a>
+          </div>
         }
       />
 
-      {/* Year Filter */}
-      <div className="mb-6">
-        <AutoRefreshQueryForm
-          action="/business-assessment"
-          className="flex flex-wrap items-end gap-3"
-        >
-          <div>
-            <label
-              htmlFor="year"
-              className="mb-1 block text-sm font-medium text-slate-700"
-            >
-              {lbl("Fiscal Year")}
-            </label>
-            <select
-              id="year"
-              name="year"
-              defaultValue={year}
-              className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm shadow-sm focus:border-sky-500 focus:ring-1 focus:ring-sky-500"
-            >
-              {yearOptions.map((y) => (
-                <option key={y} value={y}>
-                  {y}
-                </option>
-              ))}
-            </select>
-          </div>
-        </AutoRefreshQueryForm>
-      </div>
-
       {/* Summary Stats */}
       <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
-        <div className="rounded-xl border border-blue-100 bg-gradient-to-br from-blue-50 to-indigo-50 p-4 shadow-sm">
-          <div className="text-xs font-medium text-blue-600">💰 {lbl("Total Revenue")}</div>
+        <div className="rounded-xl border border-[#e8c5c9] bg-gradient-to-br from-[#fef5f6] to-[#fce8ea] p-4 shadow-sm">
+          <div className="text-xs font-medium text-[#B11226]">💰 {lbl("Total Revenue")}</div>
           <div className="mt-1 text-lg font-bold text-blue-900">
             {formatCurrency(totalRevenue)}
           </div>
@@ -1016,15 +1012,15 @@ export default async function BusinessAssessmentPage({
         <details className="group rounded-xl border border-slate-200 bg-white/60 shadow-sm">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 hover:bg-white/70 [&::-webkit-details-marker]:hidden">
             <div className="min-w-0">
-              <div className="truncate text-sm font-semibold text-slate-800">
+              <div className="truncate text-sm font-semibold text-[#3a2828]">
                 {getTitleEmoji("Monthly Personal Session Time (Hours)")} {tables.length + 1}. {lbl("Monthly Personal Session Time (Hours)")}
               </div>
-              <div className="mt-0.5 truncate text-xs text-slate-500 italic">
+              <div className="mt-0.5 truncate text-xs text-[#8b6b6b] italic">
                 Total personal session hours per trainer per month. Calculated from MemberReservation duration (status=done). Trainers are shown with branch code to distinguish those with the same name at different branches.
               </div>
             </div>
             <svg
-              className="h-4 w-4 flex-none text-slate-500 transition-transform group-open:rotate-90"
+              className="h-4 w-4 flex-none text-[#8b6b6b] transition-transform group-open:rotate-90"
               fill="none"
               viewBox="0 0 24 24"
               stroke="currentColor"
@@ -1070,15 +1066,15 @@ export default async function BusinessAssessmentPage({
                     key={trainer.trainerId}
                     className={idx % 2 === 0 ? theme.rowEven : theme.rowOdd}
                   >
-                    <td className={`px-3 py-2 sticky left-0 z-10 font-medium text-slate-800 ${idx % 2 === 0 ? theme.rowEven : theme.rowOdd} border-b border-slate-100`}>
+                    <td className={`px-3 py-2 sticky left-0 z-10 font-medium text-[#3a2828] ${idx % 2 === 0 ? theme.rowEven : theme.rowOdd} border-b border-[#e8dede]`}>
                       {trainer.trainerName}
                     </td>
                     {periods.map((p) => (
-                      <td key={p} className="px-2 py-2 text-center text-slate-600 border-b border-slate-100">
+                      <td key={p} className="px-2 py-2 text-center text-[#6b4f4f] border-b border-slate-100">
                         {formatNumber(trainer.monthlyValues[p] || 0)}
                       </td>
                     ))}
-                    <td className="px-3 py-2 text-center font-semibold text-slate-700 border-b border-slate-100">
+                    <td className="px-3 py-2 text-center font-semibold text-[#4a3535] border-b border-slate-100">
                       {formatNumber(trainer.total)}
                     </td>
                   </tr>
@@ -1130,18 +1126,18 @@ export default async function BusinessAssessmentPage({
             >
               <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 hover:bg-white/70 [&::-webkit-details-marker]:hidden">
                 <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2 text-sm font-semibold text-slate-800">
+                  <div className="flex flex-wrap items-center gap-2 text-sm font-semibold text-[#3a2828]">
                     <span className="truncate">
                       {getTitleEmoji("Monthly Ticket Details")} {tables.length + 2 + bIdx}. Monthly Ticket Details
                     </span>
                     <BranchBadge branchLabel={branchData.branchLabel} color={branchData.branchColor} />
                   </div>
-                  <div className="mt-0.5 truncate text-xs text-slate-500 italic">
+                  <div className="mt-0.5 truncate text-xs text-[#8b6b6b] italic">
                     Ticket sales details per package for branch {branchData.branchLabel}. Data from Sales with packageId.
                   </div>
                 </div>
                 <svg
-                  className="h-4 w-4 flex-none text-slate-500 transition-transform group-open:rotate-90"
+                  className="h-4 w-4 flex-none text-[#8b6b6b] transition-transform group-open:rotate-90"
                   fill="none"
                   viewBox="0 0 24 24"
                   stroke="currentColor"
@@ -1192,19 +1188,19 @@ export default async function BusinessAssessmentPage({
                             className={idx % 2 === 0 ? theme.rowEven : theme.rowOdd}
                           >
                             <td
-                              className={`px-3 py-2 sticky left-0 z-10 font-medium text-slate-800 ${idx % 2 === 0 ? theme.rowEven : theme.rowOdd} border-b border-slate-100`}
+                              className={`px-3 py-2 sticky left-0 z-10 font-medium text-[#3a2828] ${idx % 2 === 0 ? theme.rowEven : theme.rowOdd} border-b border-slate-100`}
                             >
                               {pkg.packageName}
                             </td>
                             {periods.map((p) => (
                               <td
                                 key={p}
-                                className="px-2 py-2 text-center tabular-nums text-slate-600 border-b border-slate-100"
+                                className="px-2 py-2 text-center tabular-nums text-[#6b4f4f] border-b border-slate-100"
                               >
                                 {formatNumber(pkg.monthlyValues[p] || 0)}
                               </td>
                             ))}
-                            <td className="px-3 py-2 text-center tabular-nums font-semibold text-slate-700 border-b border-slate-100">
+                            <td className="px-3 py-2 text-center tabular-nums font-semibold text-[#4a3535] border-b border-slate-100">
                               {formatNumber(pkg.total)}
                             </td>
                           </tr>

@@ -135,7 +135,7 @@ export default async function EditEmployeePage({
           </label>
         </div>
 
-        <hr className="my-6 border-slate-200/60" />
+        <hr className="my-6 border-[#dfd6d6]/60" />
 
         <div className="grid gap-4 md:grid-cols-2">
           <label className="block">
@@ -169,7 +169,7 @@ export default async function EditEmployeePage({
           </label>
         </div>
 
-        <hr className="my-6 border-slate-200/60" />
+        <hr className="my-6 border-[#dfd6d6]/60" />
 
         <div className="grid gap-4 md:grid-cols-2">
           <label className="block">
@@ -191,7 +191,7 @@ export default async function EditEmployeePage({
           </label>
         </div>
 
-        <hr className="my-6 border-slate-200/60" />
+        <hr className="my-6 border-[#dfd6d6]/60" />
 
         <div className="grid gap-4 md:grid-cols-2">
           <label className="block">

@@ -544,90 +544,85 @@ export default async function ReportsPage({
         title={t(locale, "page.reports.title")}
         description={t(locale, "page.reports.desc")}
         right={
-          <ExportPDFButton
-            targetId="analysis-dashboard-content"
-            filename={`analysis-dashboard-${year}`}
-          />
+          <div className="flex items-center gap-4">
+            <AutoRefreshQueryForm
+              action="/reports"
+              className="flex items-center gap-2"
+            >
+              <label
+                htmlFor="year"
+                className="text-sm font-medium text-[#4a3535]"
+              >
+                {t(locale, "reports.year")}
+              </label>
+              <select
+                id="year"
+                name="year"
+                defaultValue={year}
+                className="rounded-md border border-[#c9bebe] bg-white px-3 py-1.5 text-sm shadow-sm focus:border-[#B11226] focus:ring-1 focus:ring-[#B11226]"
+              >
+                {yearOptions.map((y) => (
+                  <option key={y} value={y}>
+                    {y}
+                  </option>
+                ))}
+              </select>
+            </AutoRefreshQueryForm>
+            <ExportPDFButton
+              targetId="analysis-dashboard-content"
+              filename={`analysis-dashboard-${year}`}
+            />
+          </div>
         }
       />
-
-      {/* Filters: Year and Branch */}
-      <div className="mb-6">
-        <AutoRefreshQueryForm
-          action="/reports"
-          className="flex flex-wrap items-end gap-3"
-        >
-          {/* Year Filter */}
-          <div>
-            <label
-              htmlFor="year"
-              className="mb-1 block text-sm font-medium text-slate-700"
-            >
-              {t(locale, "reports.year")}
-            </label>
-            <select
-              id="year"
-              name="year"
-              defaultValue={year}
-              className="rounded-md border border-slate-300 px-3 py-1.5 text-sm"
-            >
-              {yearOptions.map((y) => (
-                <option key={y} value={y}>
-                  {y}
-                </option>
-              ))}
-            </select>
-          </div>
-        </AutoRefreshQueryForm>
-      </div>
 
       {/* Content to export as PDF */}
       <div id="analysis-dashboard-content">
         {!hasRealData ? (
-          <div className="mb-4 rounded-md border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
+          <div className="mb-4 rounded-md border border-[#dfd6d6] bg-[#f5f0f0] p-3 text-sm text-[#4a3535]">
             No data found for the selected year.
           </div>
         ) : null}
 
         {/* Year indicator */}
-        <div className="mb-4 text-lg font-semibold text-slate-700">
+        <div className="mb-4 text-lg font-semibold text-[#4a3535]">
           {t(locale, "reports.analysisForYear")} {year}
         </div>
 
         <div className="mb-6 grid grid-cols-1 gap-3 md:grid-cols-3">
           <div className="soft-panel">
-            <div className="text-xs text-slate-600">
+            <div className="text-xs text-[#6b4f4f]">
               {t(locale, "reports.newClientsTotal")}
             </div>
             <div className="mt-1 text-2xl font-semibold">
               {totals.newSenior + totals.newNonSenior}
             </div>
-            <div className="mt-1 text-xs text-slate-600">
+            <div className="mt-1 text-xs text-[#6b4f4f]">
               {t(locale, "reports.senior")}: {totals.newSenior} · {" "}
               {t(locale, "reports.nonSenior")}: {totals.newNonSenior}
             </div>
           </div>
           <div className="soft-panel">
-            <div className="text-xs text-slate-600">
+            <div className="text-xs text-[#6b4f4f]">
               {t(locale, "reports.renewalsTotal")}
             </div>
             <div className="mt-1 text-2xl font-semibold">
               {totals.renewalSenior + totals.renewalNonSenior}
             </div>
-            <div className="mt-1 text-xs text-slate-600">
+            <div className="mt-1 text-xs text-[#6b4f4f]">
               {t(locale, "reports.senior")}: {totals.renewalSenior} · {" "}
               {t(locale, "reports.nonSenior")}:{" "}
               {totals.renewalNonSenior}
             </div>
           </div>
           <div className="soft-panel">
-            <div className="text-xs text-slate-600">
+            <div className="text-xs text-[#6b4f4f]">
               {t(locale, "reports.notRenewApproxTotal")}
             </div>
             <div className="mt-1 text-2xl font-semibold">
               {totals.notRenewSenior + totals.notRenewNonSenior}
             </div>
-            <div className="mt-1 text-xs text-slate-600">
+            <div className="mt-1 text-xs text-[#6b4f4f]">
               {t(locale, "reports.senior")}: {totals.notRenewSenior} · {" "}
               {t(locale, "reports.nonSenior")}:{" "}
               {totals.notRenewNonSenior}

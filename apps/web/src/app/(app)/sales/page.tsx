@@ -215,10 +215,10 @@ export default async function SalesPage({
             ) : null}
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#8b6b6b]">
             <span className="whitespace-nowrap">
               {t(locale, "nav.sales")}: {" "}
-              <span className="font-semibold text-slate-700">
+              <span className="font-semibold text-[#4a3535]">
                 {nf.format(salesSummary.count)}
               </span>
             </span>
@@ -238,7 +238,7 @@ export default async function SalesPage({
           ) : null}
 
           <label className="block">
-            <div className="text-xs text-slate-600">{t(locale, "common.search")}</div>
+            <div className="text-xs text-[#6b4f4f]">{t(locale, "common.search")}</div>
             <input
               name="q"
               defaultValue={q}
@@ -249,7 +249,7 @@ export default async function SalesPage({
 
           {!scopedBranchId ? (
             <label className="block">
-              <div className="text-xs text-slate-600">Branch</div>
+              <div className="text-xs text-[#6b4f4f]">Branch</div>
               <select
                 name="branchId"
                 defaultValue={selectedBranchIdForList}
@@ -266,7 +266,7 @@ export default async function SalesPage({
           ) : null}
 
           <label className="block">
-            <div className="text-xs text-slate-600">Type</div>
+            <div className="text-xs text-[#6b4f4f]">Type</div>
             <select
               name="saleType"
               defaultValue={saleTypeParam}
@@ -279,7 +279,7 @@ export default async function SalesPage({
           </label>
 
           <label className="block">
-            <div className="text-xs text-slate-600">Package</div>
+            <div className="text-xs text-[#6b4f4f]">Package</div>
             <select
               name="packageId"
               defaultValue={packageIdParam}
@@ -295,7 +295,7 @@ export default async function SalesPage({
           </label>
 
           <label className="block">
-            <div className="text-xs text-slate-600">From</div>
+            <div className="text-xs text-[#6b4f4f]">From</div>
             <input
               type="date"
               name="from"
@@ -305,7 +305,7 @@ export default async function SalesPage({
           </label>
 
           <label className="block">
-            <div className="text-xs text-slate-600">To</div>
+            <div className="text-xs text-[#6b4f4f]">To</div>
             <input
               type="date"
               name="to"
@@ -319,7 +319,7 @@ export default async function SalesPage({
       {add ? (
         <div className="soft-panel-muted mb-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="text-sm font-medium text-slate-900">
+            <div className="text-sm font-medium text-[#390002]">
               {t(locale, "sales.new")}
             </div>
 
@@ -350,11 +350,11 @@ export default async function SalesPage({
           {branches.length === 0 ||
           packages.length === 0 ||
           (mode === "renewal" && customers.length === 0) ? (
-            <div className="mt-4 text-sm text-slate-700">
-              <div className="font-medium text-slate-900">
+            <div className="mt-4 text-sm text-[#4a3535]">
+              <div className="font-medium text-[#390002]">
                 Missing prerequisites
               </div>
-              <p className="mt-2 text-sm text-slate-600">
+              <p className="mt-2 text-sm text-[#6b4f4f]">
                 Sales require at least one Branch and Package.
                 {mode === "renewal"
                   ? " Renewal also requires at least one Member."
@@ -435,7 +435,7 @@ export default async function SalesPage({
                           </option>
                         ))}
                       </select>
-                      <div className="mt-1 text-xs text-slate-600">
+                      <div className="mt-1 text-xs text-[#6b4f4f]">
                         If the person already did a trial, pick them here.
                       </div>
                     </label>
@@ -573,7 +573,7 @@ export default async function SalesPage({
                   className={`soft-button px-4 py-2 text-sm font-medium ${
                     canCreate
                       ? "border-blue-950 bg-blue-950 text-white hover:bg-blue-900"
-                      : "border-slate-200 bg-slate-200 text-slate-500"
+                      : "border-[#dfd6d6] bg-[#dfd6d6] text-[#8b6b6b]"
                   }`}
                 >
                   Create Sale
@@ -600,7 +600,7 @@ export default async function SalesPage({
             <tbody>
               {sales.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-6 text-sm text-slate-600">
+                  <td colSpan={6} className="py-6 text-sm text-[#6b4f4f]">
                     {t(locale, "sales.empty")}
                   </td>
                 </tr>

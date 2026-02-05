@@ -133,7 +133,7 @@ export function ReportsCharts({ rows, branches, rowsByBranch, labels, cardLabels
 
   return (
     <div className="space-y-6">
-      <h2 className="text-lg font-semibold text-slate-900">
+      <h2 className="text-lg font-semibold text-[#390002]">
         {labels.monthlyTrendAnalysis}
       </h2>
 

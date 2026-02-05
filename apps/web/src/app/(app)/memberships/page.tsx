@@ -121,7 +121,7 @@ export default async function MembershipsPage({
             </button>
           </form>
         ) : (
-          <div className="soft-panel-muted mb-4 text-sm text-slate-700">
+          <div className="soft-panel-muted mb-4 text-sm text-[#4a3535]">
             View-only for role: {role ?? "(none)"}
           </div>
         )}
@@ -143,7 +143,7 @@ export default async function MembershipsPage({
                 <tr>
                   <td
                     colSpan={6}
-                    className="soft-td py-6 text-sm text-slate-600"
+                    className="soft-td py-6 text-sm text-[#6b4f4f]"
                   >
                     No memberships.
                   </td>
@@ -159,7 +159,7 @@ export default async function MembershipsPage({
                         {m.customer.fullName}
                       </Link>
                     </td>
-                    <td className="soft-td text-slate-700">
+                    <td className="soft-td text-[#4a3535]">
                       {m.branch ? (
                         <BranchPill
                           code={m.branch.code}
@@ -171,15 +171,15 @@ export default async function MembershipsPage({
                         "—"
                       )}
                     </td>
-                    <td className="soft-td text-slate-700">
+                    <td className="soft-td text-[#4a3535]">
                       {new Date(m.startedAt).toLocaleDateString()}
                     </td>
-                    <td className="soft-td text-slate-700">
+                    <td className="soft-td text-[#4a3535]">
                       {m.endedAt
                         ? new Date(m.endedAt).toLocaleDateString()
                         : "—"}
                     </td>
-                    <td className="soft-td text-slate-700">{m.status}</td>
+                    <td className="soft-td text-[#4a3535]">{m.status}</td>
                     <td className="soft-td">
                       {canEdit ? (
                         <form
@@ -217,7 +217,7 @@ export default async function MembershipsPage({
                           </button>
                         </form>
                       ) : (
-                        <span className="text-xs text-slate-600">—</span>
+                        <span className="text-xs text-[#6b4f4f]">—</span>
                       )}
                     </td>
                   </tr>

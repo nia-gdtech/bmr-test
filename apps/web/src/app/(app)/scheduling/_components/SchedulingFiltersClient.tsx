@@ -68,7 +68,7 @@ export function SchedulingFiltersClient(props: {
         </a>
 
         <label className="block">
-          <div className="text-xs text-slate-600">{props.labels.date}</div>
+          <div className="text-xs text-[#6b4f4f]">{props.labels.date}</div>
           <input
             type="date"
             value={dateIso}
@@ -91,7 +91,7 @@ export function SchedulingFiltersClient(props: {
       </div>
 
       <label className="block">
-        <div className="text-xs text-slate-600">{props.labels.branch}</div>
+        <div className="text-xs text-[#6b4f4f]">{props.labels.branch}</div>
         <select
           value={branchId}
           onChange={(e) => {
@@ -112,7 +112,7 @@ export function SchedulingFiltersClient(props: {
       </label>
 
       <label className="block">
-        <div className="text-xs text-slate-600">{props.labels.trainer}</div>
+        <div className="text-xs text-[#6b4f4f]">{props.labels.trainer}</div>
         <select
           value={trainerId}
           onChange={(e) => {

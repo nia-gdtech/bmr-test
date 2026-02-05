@@ -124,7 +124,7 @@ export function CounselingSheetForm(props: {
     <form action={action} className="soft-panel space-y-8">
       {/* ═══════════════════════ HEADER / SESSION INFO ═══════════════════════ */}
       <section>
-        <h2 className="mb-4 border-b border-slate-200 pb-2 text-base font-semibold text-slate-800">
+        <h2 className="mb-4 border-b border-[#dfd6d6] pb-2 text-base font-semibold text-[#3a2828]">
           Identitas Sesi
         </h2>
         <input type="hidden" name="customerType" value={values.customerType} />
@@ -156,7 +156,7 @@ export function CounselingSheetForm(props: {
               ))}
             </select>
             {scopedBranchId ? (
-              <div className="mt-1 text-xs text-slate-600">
+              <div className="mt-1 text-xs text-[#6b4f4f]">
                 CS/Trainer can only edit their own branch.
               </div>
             ) : null}
@@ -182,7 +182,7 @@ export function CounselingSheetForm(props: {
 
       {/* ═══════════════════════ DATA PRIBADI ═══════════════════════ */}
       <section>
-        <h2 className="mb-4 border-b border-slate-200 pb-2 text-base font-semibold text-slate-800">
+        <h2 className="mb-4 border-b border-[#dfd6d6] pb-2 text-base font-semibold text-[#3a2828]">
           Data Pribadi
         </h2>
         <div className="grid gap-4 md:grid-cols-2">
@@ -255,7 +255,7 @@ export function CounselingSheetForm(props: {
 
       {/* ═══════════════════════ KONTAK DARURAT ═══════════════════════ */}
       <section>
-        <h2 className="mb-4 border-b border-slate-200 pb-2 text-base font-semibold text-slate-800">
+        <h2 className="mb-4 border-b border-[#dfd6d6] pb-2 text-base font-semibold text-[#3a2828]">
           Kontak Darurat
         </h2>
         <div className="grid gap-4 md:grid-cols-3">
@@ -297,7 +297,7 @@ export function CounselingSheetForm(props: {
 
       {/* ═══════════════════════ BAGIAN 1: KEHIDUPAN SEHARI-HARI ═══════════════════════ */}
       <section>
-        <h2 className="mb-4 border-b border-slate-200 pb-2 text-base font-semibold text-slate-800">
+        <h2 className="mb-4 border-b border-[#dfd6d6] pb-2 text-base font-semibold text-[#3a2828]">
           1. Kehidupan Sehari-hari
         </h2>
         <div className="grid gap-4 md:grid-cols-3">
@@ -410,10 +410,10 @@ export function CounselingSheetForm(props: {
 
       {/* ═══════════════════════ BAGIAN 2: RIWAYAT PENYAKIT ═══════════════════════ */}
       <section>
-        <h2 className="mb-4 border-b border-slate-200 pb-2 text-base font-semibold text-slate-800">
+        <h2 className="mb-4 border-b border-[#dfd6d6] pb-2 text-base font-semibold text-[#3a2828]">
           2. Riwayat Penyakit
         </h2>
-        <p className="mb-3 text-sm text-slate-600">
+        <p className="mb-3 text-sm text-[#6b4f4f]">
           Jika Anda mempunyai penyakit berikut ini, silahkan ceklis kotak yang sesuai.
         </p>
         <div className="grid gap-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
@@ -423,7 +423,7 @@ export function CounselingSheetForm(props: {
                 type="checkbox"
                 name="medicalHistory"
                 value={opt.value}
-                className="h-4 w-4 rounded border-slate-300"
+                className="h-4 w-4 rounded border-[#c9bebe]"
                 defaultChecked={hasValue(values.medicalHistory, opt.value)}
               />
               {opt.label}
@@ -435,7 +435,7 @@ export function CounselingSheetForm(props: {
             type="checkbox"
             name="medicalHistory"
             value="other"
-            className="h-4 w-4 rounded border-slate-300"
+            className="h-4 w-4 rounded border-[#c9bebe]"
             defaultChecked={medicalOtherChecked}
           />
           Lainnya:
@@ -450,10 +450,10 @@ export function CounselingSheetForm(props: {
 
       {/* ═══════════════════════ BAGIAN 3: RIWAYAT CEDERA ═══════════════════════ */}
       <section>
-        <h2 className="mb-4 border-b border-slate-200 pb-2 text-base font-semibold text-slate-800">
+        <h2 className="mb-4 border-b border-[#dfd6d6] pb-2 text-base font-semibold text-[#3a2828]">
           3. Riwayat Cedera
         </h2>
-        <p className="mb-3 text-sm text-slate-600">
+        <p className="mb-3 text-sm text-[#6b4f4f]">
           Jika Anda mempunyai salah satu riwayat berikut ini, silahkan ceklis kotak yang sesuai.
         </p>
         <div className="grid gap-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
@@ -490,10 +490,10 @@ export function CounselingSheetForm(props: {
 
       {/* ═══════════════════════ BAGIAN 4: TUJUAN PROGRAM ═══════════════════════ */}
       <section>
-        <h2 className="mb-4 border-b border-slate-200 pb-2 text-base font-semibold text-slate-800">
+        <h2 className="mb-4 border-b border-[#dfd6d6] pb-2 text-base font-semibold text-[#3a2828]">
           4. Tujuan Program
         </h2>
-        <p className="mb-3 text-sm text-slate-600">
+        <p className="mb-3 text-sm text-[#6b4f4f]">
           Silahkan ceklis tujuan Anda mengikuti program di Be more Indonesia.
         </p>
         <div className="grid gap-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
@@ -530,10 +530,10 @@ export function CounselingSheetForm(props: {
 
       {/* ═══════════════════════ BAGIAN 5: SUMBER INFORMASI ═══════════════════════ */}
       <section>
-        <h2 className="mb-4 border-b border-slate-200 pb-2 text-base font-semibold text-slate-800">
+        <h2 className="mb-4 border-b border-[#dfd6d6] pb-2 text-base font-semibold text-[#3a2828]">
           5. Sumber Informasi
         </h2>
-        <p className="mb-3 text-sm text-slate-600">
+        <p className="mb-3 text-sm text-[#6b4f4f]">
           Darimana Anda mengetahui tentang Be more Indonesia?
         </p>
         <div className="grid gap-2 sm:grid-cols-2 md:grid-cols-3">
@@ -570,10 +570,10 @@ export function CounselingSheetForm(props: {
 
       {/* ═══════════════════════ BAGIAN 6: HAL MENARIK ═══════════════════════ */}
       <section>
-        <h2 className="mb-4 border-b border-slate-200 pb-2 text-base font-semibold text-slate-800">
+        <h2 className="mb-4 border-b border-slate-200 pb-2 text-base font-semibold text-[#3a2828]">
           6. Hal Menarik dari Be more Gym
         </h2>
-        <p className="mb-3 text-sm text-slate-600">
+        <p className="mb-3 text-sm text-[#6b4f4f]">
           Hal apa saja yang menurut Anda menarik dari Be more Gym?
         </p>
         <div className="grid gap-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
@@ -610,10 +610,10 @@ export function CounselingSheetForm(props: {
 
       {/* ═══════════════════════ BAGIAN 7: PERSETUJUAN DOKUMENTASI ═══════════════════════ */}
       <section>
-        <h2 className="mb-4 border-b border-slate-200 pb-2 text-base font-semibold text-slate-800">
+        <h2 className="mb-4 border-b border-slate-200 pb-2 text-base font-semibold text-[#3a2828]">
           7. Persetujuan Dokumentasi
         </h2>
-        <p className="mb-3 text-sm text-slate-600">
+        <p className="mb-3 text-sm text-[#6b4f4f]">
           Apakah Anda bersedia dilakukan dokumentasi (foto/video) selama sesi latihan dan
           diunggah ke sosial media Be more Indonesia?
         </p>

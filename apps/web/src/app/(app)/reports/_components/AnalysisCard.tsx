@@ -347,10 +347,10 @@ export function AnalysisCard({
     <div className="soft-panel">
       {/* Header with title and controls */}
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div className="text-sm font-medium text-slate-900">{title}</div>
+        <div className="text-sm font-medium text-[#390002]">{title}</div>
         <div className="flex flex-wrap items-center gap-2">
           {/* Chart Type Selector */}
-          <div className="flex rounded border border-slate-300 bg-white">
+          <div className="flex rounded border border-[#c9bebe] bg-white">
             {(["line", "bar", "pie"] as ChartType[]).map((type) => {
               const Icon = CHART_ICONS[type];
               const chartTitle =
@@ -365,8 +365,8 @@ export function AnalysisCard({
                   onClick={() => setChartType(type)}
                   className={`p-1.5 transition-colors ${
                     chartType === type
-                      ? "bg-blue-500 text-white"
-                      : "text-slate-600 hover:bg-slate-100"
+                      ? "bg-[#B11226] text-white"
+                      : "text-[#6b4f4f] hover:bg-[#ebe4e4]"
                   } ${type === "line" ? "rounded-l" : ""} ${type === "pie" ? "rounded-r" : ""}`}
                   title={chartTitle}
                 >
@@ -381,7 +381,7 @@ export function AnalysisCard({
             <select
               value={selectedBranch}
               onChange={(e) => onBranchChange(e.target.value)}
-              className="rounded border border-slate-300 px-2 py-1 text-xs"
+              className="rounded border border-[#c9bebe] px-2 py-1 text-xs"
             >
               <option value={ALL_BRANCHES}>{labels.allBranches}</option>
               {branches.map((b) => (
@@ -395,7 +395,7 @@ export function AnalysisCard({
           {/* Export CSV */}
           <button
             onClick={handleExportCSV}
-            className="flex items-center gap-1 rounded border border-slate-300 bg-white px-2 py-1 text-xs text-slate-600 transition-colors hover:bg-slate-50"
+            className="flex items-center gap-1 rounded border border-slate-300 bg-white px-2 py-1 text-xs text-[#6b4f4f] transition-colors hover:bg-[#f5f0f0]"
             title={labels.exportCsv}
           >
             <DownloadIcon className="h-3.5 w-3.5" />
@@ -415,8 +415,8 @@ export function AnalysisCard({
                 onClick={() => handleItemToggle(dk.key)}
                 className={`flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-all hover:shadow-sm ${
                   isEnabled
-                    ? "border-slate-300 bg-white text-slate-700"
-                    : "border-slate-200 bg-slate-50 text-slate-400"
+                    ? "border-slate-300 bg-white text-[#4a3535]"
+                    : "border-[#dfd6d6] bg-[#f5f0f0] text-[#a89090]"
                 }`}
                 title={isEnabled ? `${labels.hide} ${dk.label}` : `${labels.show} ${dk.label}`}
               >

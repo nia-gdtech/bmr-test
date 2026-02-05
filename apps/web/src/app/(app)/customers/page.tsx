@@ -47,7 +47,7 @@ function statusBadgeClass(status: GlobalStatusKey): string {
   if (status === "trialPaid") {
     return "border-amber-200 bg-amber-50 text-amber-800";
   }
-  return "border-blue-200 bg-blue-50 text-blue-800";
+  return "border-blue-200 bg-[#fef5f6] text-[#740000]";
 }
 
 function deriveCustomerGlobalStatus(args: {
@@ -229,17 +229,17 @@ export default async function CustomersPage({
             ) : null}
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#8b6b6b]">
             <span className="whitespace-nowrap">
               {t(locale, "customers.sessionsPurchased")}: {" "}
-              <span className="font-semibold text-slate-700">
+              <span className="font-semibold text-[#4a3535]">
                 {nf.format(sessionSummary.purchased)}
               </span>
             </span>
-            <span className="text-slate-300">•</span>
+            <span className="text-[#c5b5b5]">•</span>
             <span className="whitespace-nowrap">
               {t(locale, "customers.sessionsUnused")}: {" "}
-              <span className="font-semibold text-slate-700">
+              <span className="font-semibold text-[#4a3535]">
                 {nf.format(sessionSummary.unused)}
               </span>
             </span>
@@ -252,7 +252,7 @@ export default async function CustomersPage({
           debounceMs={600}
         >
           <label className="block">
-            <div className="text-xs text-slate-600">
+            <div className="text-xs text-[#6b4f4f]">
               {t(locale, "common.search")}
             </div>
             <input
@@ -265,7 +265,7 @@ export default async function CustomersPage({
 
           {!scopedBranchId && (
             <label className="block">
-              <div className="text-xs text-slate-600">
+              <div className="text-xs text-[#6b4f4f]">
                 {t(locale, "table.branch")}
               </div>
               <select
@@ -284,7 +284,7 @@ export default async function CustomersPage({
           )}
 
           <label className="block">
-            <div className="text-xs text-slate-600">
+            <div className="text-xs text-[#6b4f4f]">
               {t(locale, "common.status")}
             </div>
             <select
@@ -301,7 +301,7 @@ export default async function CustomersPage({
           </label>
 
           <label className="block">
-            <div className="text-xs text-slate-600">
+            <div className="text-xs text-[#6b4f4f]">
               {t(locale, "table.package")}
             </div>
             <select
@@ -362,7 +362,7 @@ export default async function CustomersPage({
                     <Link href={`/customers/${c.id}`} className="soft-link">
                       {c.fullName}
                     </Link>
-                    <div className="text-xs text-slate-500">
+                    <div className="text-xs text-[#8b6b6b]">
                       {c.phone ?? ""}
                     </div>
                   </td>
@@ -407,7 +407,7 @@ export default async function CustomersPage({
                       {fmtDate(expiresAt)}
                     </div>
                     {typeof expiresInDays === "number" ? (
-                      <div className="text-[11px] text-slate-500">
+                      <div className="text-[11px] text-[#8b6b6b]">
                         {expiresInDays} days
                       </div>
                     ) : null}
@@ -417,7 +417,7 @@ export default async function CustomersPage({
             })}
             {customers.length === 0 ? (
               <tr>
-                <td className="px-3 py-6 text-sm text-slate-500" colSpan={7}>
+                <td className="px-3 py-6 text-sm text-[#8b6b6b]" colSpan={7}>
                   No customers found.
                 </td>
               </tr>

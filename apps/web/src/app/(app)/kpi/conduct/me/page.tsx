@@ -363,8 +363,8 @@ export default async function MyConductPage({
       <div className="soft-panel">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <div className="text-sm font-semibold text-slate-900">Trainer Conduct KPI</div>
-            <div className="mt-1 text-xs text-slate-600">
+            <div className="text-sm font-semibold text-[#390002]">Trainer Conduct KPI</div>
+            <div className="mt-1 text-xs text-[#6b4f4f]">
               {windowInfo.label}
             </div>
           </div>
@@ -380,7 +380,7 @@ export default async function MyConductPage({
         <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
           <AutoRefreshQueryForm action="/kpi/conduct/me" className="flex flex-wrap items-end gap-3">
             <label className="block">
-              <div className="text-xs text-slate-600">Month</div>
+              <div className="text-xs text-[#6b4f4f]">Month</div>
               <input
                 name="trainerMonth"
                 type="month"
@@ -390,7 +390,7 @@ export default async function MyConductPage({
             </label>
 
             <label className="block">
-              <div className="text-xs text-slate-600">Period</div>
+              <div className="text-xs text-[#6b4f4f]">Period</div>
               <select
                 name="trainerMode"
                 defaultValue={mode}
@@ -408,7 +408,7 @@ export default async function MyConductPage({
         </div>
 
         {rows.length === 0 ? (
-          <div className="mt-4 rounded-lg bg-white/70 p-4 text-sm text-slate-700">
+          <div className="mt-4 rounded-lg bg-white/70 p-4 text-sm text-[#4a3535]">
             No trainer conduct data for this period.
           </div>
         ) : (
@@ -431,9 +431,9 @@ export default async function MyConductPage({
                   return (
                     <tr
                       key={r.id}
-                      className="bg-white/60 hover:bg-slate-50/80 transition-colors"
+                      className="bg-white/60 hover:bg-[#f5f0f0]/80 transition-colors"
                     >
-                      <td className="soft-td font-medium text-slate-900">
+                      <td className="soft-td font-medium text-[#390002]">
                         {r.name}
                       </td>
                       <td className="soft-td !text-center tabular-nums">
@@ -454,7 +454,7 @@ export default async function MyConductPage({
                       <td className="soft-td text-center">
                         <Link
                           href={historyHref}
-                          className="inline-flex items-center gap-2 whitespace-nowrap rounded-md px-2.5 py-1 text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+                          className="inline-flex items-center gap-2 whitespace-nowrap rounded-md px-2.5 py-1 text-[#8b6b6b] hover:bg-[#ebe4e4] hover:text-[#4a3535]"
                           title="View detail"
                           aria-label={`View detail for ${r.name}`}
                         >
@@ -477,8 +477,8 @@ export default async function MyConductPage({
                     </tr>
                   );
                 })}
-                <tr className="bg-slate-50/70">
-                  <td className="soft-td font-semibold text-slate-800">Grand Total</td>
+                <tr className="bg-[#f5f0f0]/70">
+                  <td className="soft-td font-semibold text-[#3a2828]">Grand Total</td>
                   <td className="soft-td !text-center tabular-nums font-semibold">
                     {nf1.format(grand.freeTrialUnits)}
                   </td>

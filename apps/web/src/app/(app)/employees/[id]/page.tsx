@@ -98,10 +98,10 @@ export default async function EmployeeDetailPage({
     return (
       <div>
         <div className="mb-4">
-          <h1 className="text-xl font-semibold text-slate-900">
+          <h1 className="text-xl font-semibold text-[#390002]">
             {t(locale, "page.staff.title")}
           </h1>
-          <p className="text-sm text-slate-600">Not found.</p>
+          <p className="text-sm text-[#6b4f4f]">Not found.</p>
         </div>
         <Link href="/employees" className="soft-button">
           Back to Staff
@@ -187,7 +187,7 @@ export default async function EmployeeDetailPage({
         <div className="flex items-center gap-3">
           <Link
             href="/employees"
-            className="rounded-md p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+            className="rounded-md p-1 text-[#8b6b6b] hover:bg-[#ebe4e4] hover:text-[#4a3535]"
             title="Back to Staff"
           >
             <svg
@@ -205,10 +205,10 @@ export default async function EmployeeDetailPage({
             </svg>
           </Link>
           <div>
-            <h1 className="text-xl font-semibold text-slate-900">
+            <h1 className="text-xl font-semibold text-[#]900">
               {employee.name}
             </h1>
-            <p className="text-sm text-slate-500">
+            <p className="text-sm text-[#8b6b6b]">
               {t(locale, "page.staffDetail.desc")}
             </p>
           </div>
@@ -230,29 +230,29 @@ export default async function EmployeeDetailPage({
         <div className="soft-panel">
           <div className="text-sm font-medium">Profile</div>
           <dl className="mt-3 grid grid-cols-3 gap-x-3 gap-y-2 text-sm">
-            <dt className="col-span-1 text-slate-600">Branch</dt>
-            <dd className="col-span-2 text-slate-900">
+            <dt className="col-span-1 text-[#6b4f4f]">Branch</dt>
+            <dd className="col-span-2 text-[#390002]">
               {employee.branch?.name ?? "—"}
             </dd>
 
-            <dt className="col-span-1 text-slate-600">Role</dt>
-            <dd className="col-span-2 text-slate-900">{employee.roleLabel}</dd>
+            <dt className="col-span-1 text-[#6b4f4f]">Role</dt>
+            <dd className="col-span-2 text-[#390002]">{employee.roleLabel}</dd>
 
-            <dt className="col-span-1 text-slate-600">Status</dt>
-            <dd className="col-span-2 text-slate-900">{employee.status}</dd>
+            <dt className="col-span-1 text-[#6b4f4f]">Status</dt>
+            <dd className="col-span-2 text-[#390002]">{employee.status}</dd>
 
-            <dt className="col-span-1 text-slate-600">Phone</dt>
-            <dd className="col-span-2 text-slate-900">
+            <dt className="col-span-1 text-[#6b4f4f]">Phone</dt>
+            <dd className="col-span-2 text-[#390002]">
               {employee.phone ?? "—"}
             </dd>
 
-            <dt className="col-span-1 text-slate-600">Email</dt>
-            <dd className="col-span-2 text-slate-900">
+            <dt className="col-span-1 text-[#6b4f4f]">Email</dt>
+            <dd className="col-span-2 text-[#390002]">
               {employee.email ?? "—"}
             </dd>
 
-            <dt className="col-span-1 text-slate-600">Address</dt>
-            <dd className="col-span-2 text-slate-900">
+            <dt className="col-span-1 text-[#6b4f4f]">Address</dt>
+            <dd className="col-span-2 text-[#390002]">
               {employee.address ?? "—"}
             </dd>
           </dl>
@@ -261,8 +261,8 @@ export default async function EmployeeDetailPage({
         <div className="soft-panel">
           <div className="text-sm font-medium">Legal & Finance</div>
           <dl className="mt-3 grid grid-cols-3 gap-x-3 gap-y-2 text-sm">
-            <dt className="col-span-1 text-slate-600">Birth Date</dt>
-            <dd className="col-span-2 text-slate-900">
+            <dt className="col-span-1 text-[#6b4f4f]">Birth Date</dt>
+            <dd className="col-span-2 text-[#390002]">
               {employee.birthDate
                 ? new Date(employee.birthDate).toLocaleDateString()
                 : "—"}
@@ -287,7 +287,7 @@ export default async function EmployeeDetailPage({
             </dd>
           </dl>
 
-          <hr className="my-4 border-slate-200/60" />
+          <hr className="my-4 border-[#dfd6d6]/60" />
 
           <div className="text-sm font-medium">Emergency</div>
           <dl className="mt-3 grid grid-cols-3 gap-x-3 gap-y-2 text-sm">
@@ -322,7 +322,7 @@ export default async function EmployeeDetailPage({
               <div className="flex items-center gap-2">
                 <Link
                   href={`/employees/${id}?conductMonth=${prevMonthValue}`}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 bg-white/80 text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[#dfd6d6] bg-white/80 text-slate-600 hover:bg-[#ebe4e4] hover:text-[#390002] transition-colors"
                   title="Previous month"
                 >
                   <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -344,7 +344,7 @@ export default async function EmployeeDetailPage({
 
                 {isCurrentMonth ? (
                   <span
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 bg-white/80 text-slate-300 cursor-not-allowed"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[#dfd6d6] bg-white/80 text-[#c5b5b5] cursor-not-allowed"
                     title="Already at current month"
                   >
                     <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -354,7 +354,7 @@ export default async function EmployeeDetailPage({
                 ) : (
                   <Link
                     href={`/employees/${id}?conductMonth=${nextMonthValue}`}
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 bg-white/80 text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[#dfd6d6] bg-white/80 text-slate-600 hover:bg-[#ebe4e4] hover:text-[#390002] transition-colors"
                     title="Next month"
                   >
                     <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -397,25 +397,25 @@ export default async function EmployeeDetailPage({
                 freeTrialUnits + paidTrialUnits + paidSessionUnits + groupClassUnits;
               return (
                 <div className="mt-4 rounded-xl bg-white/60">
-                  <div className="grid grid-cols-1 divide-y divide-slate-200/70 sm:grid-cols-5 sm:divide-x sm:divide-y-0">
+                  <div className="grid grid-cols-1 divide-y divide-[#dfd6d6]/70 sm:grid-cols-5 sm:divide-x sm:divide-y-0">
                     <div className="p-3 text-center">
-                      <div className="text-[0.7rem] font-medium tracking-wide text-slate-500 uppercase">Free Trial</div>
+                      <div className="text-[0.7rem] font-medium tracking-wide text-[#8b6b6b] uppercase">Free Trial</div>
                       <div className="mt-1 text-xl font-bold text-slate-900">{nf1.format(freeTrialUnits)}</div>
                     </div>
                     <div className="p-3 text-center">
-                      <div className="text-[0.7rem] font-medium tracking-wide text-slate-500 uppercase">Paid Trial</div>
+                      <div className="text-[0.7rem] font-medium tracking-wide text-[#8b6b6b] uppercase">Paid Trial</div>
                       <div className="mt-1 text-xl font-bold text-slate-900">{nf1.format(paidTrialUnits)}</div>
                     </div>
                     <div className="p-3 text-center">
-                      <div className="text-[0.7rem] font-medium tracking-wide text-slate-500 uppercase">Paid Session</div>
+                      <div className="text-[0.7rem] font-medium tracking-wide text-[#8b6b6b] uppercase">Paid Session</div>
                       <div className="mt-1 text-xl font-bold text-slate-900">{nf1.format(paidSessionUnits)}</div>
                     </div>
                     <div className="p-3 text-center">
-                      <div className="text-[0.7rem] font-medium tracking-wide text-slate-500 uppercase">Group Class</div>
+                      <div className="text-[0.7rem] font-medium tracking-wide text-[#8b6b6b] uppercase">Group Class</div>
                       <div className="mt-1 text-xl font-bold text-slate-900">{nf1.format(groupClassUnits)}</div>
                     </div>
                     <div className="p-3 text-center">
-                      <div className="text-[0.7rem] font-medium tracking-wide text-slate-500 uppercase">Total</div>
+                      <div className="text-[0.7rem] font-medium tracking-wide text-[#8b6b6b] uppercase">Total</div>
                       <div className="mt-1 text-xl font-bold text-slate-900">{nf1.format(totalUnits)}</div>
                     </div>
                   </div>

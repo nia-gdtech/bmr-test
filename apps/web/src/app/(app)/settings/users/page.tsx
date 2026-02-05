@@ -10,7 +10,7 @@ export default async function UserSettingsPage() {
         title={t(locale, "page.users.title")}
         description={t(locale, "page.users.desc")}
       />
-      <div className="soft-panel text-sm text-slate-600">
+      <div className="soft-panel text-sm text-[#6b4f4f]">
         Placeholder: user management and role assignment.
       </div>
     </div>

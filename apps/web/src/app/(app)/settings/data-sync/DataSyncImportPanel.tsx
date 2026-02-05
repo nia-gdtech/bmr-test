@@ -134,7 +134,7 @@ export function DataSyncImportPanel() {
         <form className="grid gap-4" onSubmit={onSubmit}>
           <div>
             <div className="text-sm font-medium">Upload DataBaseBemore.zip</div>
-            <div className="mt-1 text-xs text-slate-600">
+            <div className="mt-1 text-xs text-[#6b4f4f]">
               ZIP import (auto-detect Excel or TSV). Creates Customers, Trial
               Reservations, Memberships, Scheduling Sessions, and KPI snapshots.
             </div>
@@ -168,33 +168,33 @@ export function DataSyncImportPanel() {
               Wipe Demo Data
             </button>
             {!file ? (
-              <div className="text-xs text-slate-600">
+              <div className="text-xs text-[#6b4f4f]">
                 Select a .zip file first.
               </div>
             ) : null}
           </div>
 
           {wipeResult ? (
-            <pre className="overflow-auto rounded bg-slate-50 p-2 text-xs">
+            <pre className="overflow-auto rounded bg-[#f5f0f0] p-2 text-xs">
               {wipeResult}
             </pre>
           ) : null}
 
           {result ? (
-            <div className="rounded-md border border-slate-200 bg-white p-3">
+            <div className="rounded-md border border-[#dfd6d6] bg-white p-3">
               {result.ok ? (
                 <div className="grid gap-2 text-sm">
                   <div className="font-medium text-emerald-700">
                     Import completed
                   </div>
-                  <pre className="overflow-auto rounded bg-slate-50 p-2 text-xs">
+                  <pre className="overflow-auto rounded bg-[#f5f0f0] p-2 text-xs">
                     {JSON.stringify(result.stats, null, 2)}
                   </pre>
                 </div>
               ) : (
                 <div className="grid gap-2 text-sm">
                   <div className="font-medium text-red-700">Import failed</div>
-                  <div className="text-xs text-slate-700">{result.error}</div>
+                  <div className="text-xs text-[#4a3535]">{result.error}</div>
                 </div>
               )}
             </div>
@@ -208,7 +208,7 @@ export function DataSyncImportPanel() {
             <div className="text-sm font-medium">
               Upload Ticket Buy + Inactive (Recap All).xlsx
             </div>
-            <div className="mt-1 text-xs text-slate-600">
+            <div className="mt-1 text-xs text-[#6b4f4f]">
               Imports Customers + Sales (Sale/Invoice/CustomerPass) and
               optionally marks customers as inactive (memberInactive) if an
               inactive sheet is detected.
@@ -239,27 +239,27 @@ export function DataSyncImportPanel() {
               {isRunning ? "Importing…" : "Run Ticket Buy Import"}
             </button>
             {!ticketBuyFile ? (
-              <div className="text-xs text-slate-600">
+              <div className="text-xs text-[#6b4f4f]">
                 Select a .xlsx file first.
               </div>
             ) : null}
           </div>
 
           {ticketBuyResult ? (
-            <div className="rounded-md border border-slate-200 bg-white p-3">
+            <div className="rounded-md border border-[#dfd6d6] bg-white p-3">
               {ticketBuyResult.ok ? (
                 <div className="grid gap-2 text-sm">
                   <div className="font-medium text-emerald-700">
                     Import completed
                   </div>
-                  <pre className="overflow-auto rounded bg-slate-50 p-2 text-xs">
+                  <pre className="overflow-auto rounded bg-[#f5f0f0] p-2 text-xs">
                     {JSON.stringify(ticketBuyResult.stats, null, 2)}
                   </pre>
                 </div>
               ) : (
                 <div className="grid gap-2 text-sm">
                   <div className="font-medium text-red-700">Import failed</div>
-                  <div className="text-xs text-slate-700">
+                  <div className="text-xs text-[#4a3535]">
                     {ticketBuyResult.error}
                   </div>
                 </div>
@@ -268,9 +268,9 @@ export function DataSyncImportPanel() {
           ) : null}
         </form>
 
-        <div className="mt-4 border-t border-slate-200 pt-4">
+        <div className="mt-4 border-t border-[#dfd6d6] pt-4">
           <div className="text-sm font-medium">Fix duplicate customers</div>
-          <div className="mt-1 text-xs text-slate-600">
+          <div className="mt-1 text-xs text-[#6b4f4f]">
             Merges duplicate customers (e.g. Name (2), one-word vs full name)
             and keeps purchase history under the canonical customer.
           </div>
@@ -286,7 +286,7 @@ export function DataSyncImportPanel() {
           </div>
 
           {dedupeResult ? (
-            <div className="mt-3 rounded-md border border-slate-200 bg-white p-3">
+            <div className="mt-3 rounded-md border border-[#dfd6d6] bg-white p-3">
               {dedupeResult.ok ? (
                 <div className="grid gap-2 text-sm">
                   <div className="font-medium text-emerald-700">
@@ -299,7 +299,7 @@ export function DataSyncImportPanel() {
               ) : (
                 <div className="grid gap-2 text-sm">
                   <div className="font-medium text-red-700">Dedupe failed</div>
-                  <div className="text-xs text-slate-700">
+                  <div className="text-xs text-[#4a3535]">
                     {dedupeResult.error}
                   </div>
                 </div>

@@ -87,7 +87,7 @@ export default async function TrialReservationsPage({
             className="grid gap-3 md:grid-cols-6"
           >
             <label className="block md:col-span-2">
-              <span className="text-sm font-medium text-slate-800">Name *</span>
+              <span className="text-sm font-medium text-[#3a2828]">Name *</span>
               <input
                 name="fullName"
                 required
@@ -97,7 +97,7 @@ export default async function TrialReservationsPage({
             </label>
 
             <label className="block">
-              <span className="text-sm font-medium text-slate-800">WhatsApp</span>
+              <span className="text-sm font-medium text-[#3a2828]">WhatsApp</span>
               <input
                 name="whatsapp"
                 className="soft-input mt-2 w-full"
@@ -106,7 +106,7 @@ export default async function TrialReservationsPage({
             </label>
 
             <label className="block">
-              <span className="text-sm font-medium text-slate-800">Age</span>
+              <span className="text-sm font-medium text-[#3a2828]">Age</span>
               <input
                 name="age"
                 inputMode="numeric"
@@ -115,7 +115,7 @@ export default async function TrialReservationsPage({
             </label>
 
             <label className="block">
-              <span className="text-sm font-medium text-slate-800">Gender</span>
+              <span className="text-sm font-medium text-[#3a2828]">Gender</span>
               <select
                 name="gender"
                 className="soft-select mt-2 w-full"
@@ -128,7 +128,7 @@ export default async function TrialReservationsPage({
             </label>
 
             <label className="block">
-              <span className="text-sm font-medium text-slate-800">Branch</span>
+              <span className="text-sm font-medium text-[#3a2828]">Branch</span>
               <select
                 name="branchId"
                 className="soft-select mt-2 w-full"
@@ -145,7 +145,7 @@ export default async function TrialReservationsPage({
             </label>
 
             <label className="block">
-              <span className="text-sm font-medium text-slate-800">Booking Date</span>
+              <span className="text-sm font-medium text-[#3a2828]">Booking Date</span>
               <input
                 name="bookingDate"
                 type="date"
@@ -155,17 +155,17 @@ export default async function TrialReservationsPage({
             </label>
 
             <label className="block">
-              <span className="text-sm font-medium text-slate-800">Trial Date</span>
+              <span className="text-sm font-medium text-[#3a2828]">Trial Date</span>
               <input name="trialDate" type="date" className="soft-input mt-2 w-full" />
             </label>
 
             <label className="block">
-              <span className="text-sm font-medium text-slate-800">Trial Time</span>
+              <span className="text-sm font-medium text-[#3a2828]">Trial Time</span>
               <input name="trialTime" type="time" className="soft-input mt-2 w-full" />
             </label>
 
             <label className="block md:col-span-2">
-              <span className="text-sm font-medium text-slate-800">Why booking trial</span>
+              <span className="text-sm font-medium text-[#3a2828]">Why booking trial</span>
               <input
                 name="whyBooking"
                 className="soft-input mt-2 w-full"
@@ -174,7 +174,7 @@ export default async function TrialReservationsPage({
             </label>
 
             <label className="block md:col-span-2">
-              <span className="text-sm font-medium text-slate-800">Notes</span>
+              <span className="text-sm font-medium text-[#3a2828]">Notes</span>
               <input name="notes" className="soft-input mt-2 w-full" />
             </label>
 
@@ -216,7 +216,7 @@ export default async function TrialReservationsPage({
             <tbody>
               {trials.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-6 text-sm text-slate-600">
+                  <td colSpan={7} className="py-6 text-sm text-[#6b4f4f]">
                     No trials.
                   </td>
                 </tr>
@@ -229,7 +229,7 @@ export default async function TrialReservationsPage({
                     <td className="soft-td">
                       {tr.trialAt ? new Date(tr.trialAt).toLocaleString() : "—"}
                     </td>
-                    <td className="soft-td font-medium text-slate-900">{tr.fullName}</td>
+                    <td className="soft-td font-medium text-[#390002]">{tr.fullName}</td>
                     <td className="soft-td">{tr.whatsapp ?? "—"}</td>
                     <td className="soft-td">
                       {tr.branch ? (
@@ -265,7 +265,7 @@ export default async function TrialReservationsPage({
                           </button>
                         </form>
                       ) : (
-                        <span className="text-sm text-slate-500">{tr.status}</span>
+                        <span className="text-sm text-[#8b6b6b]">{tr.status}</span>
                       )}
                     </td>
                     <td className="soft-td">
@@ -284,7 +284,7 @@ export default async function TrialReservationsPage({
                             </button>
                           </form>
                         ) : (
-                          <span className="text-sm text-slate-500">—</span>
+                          <span className="text-sm text-[#8b6b6b]">—</span>
                         )}
                       </div>
                     </td>

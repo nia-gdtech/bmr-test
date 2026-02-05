@@ -52,7 +52,7 @@ export default async function PackageSettingsPage({
           className="grid gap-3 md:grid-cols-4"
         >
           <label className="block">
-            <span className="text-sm font-medium text-slate-800">Code</span>
+            <span className="text-sm font-medium text-[#3a2828]">Code</span>
             <input
               name="code"
               placeholder="e.g. MEM-9M-36-60"
@@ -61,12 +61,12 @@ export default async function PackageSettingsPage({
           </label>
 
           <label className="block md:col-span-2">
-            <span className="text-sm font-medium text-slate-800">Name *</span>
+            <span className="text-sm font-medium text-[#3a2828]">Name *</span>
             <input name="name" required className="soft-input mt-2 w-full" />
           </label>
 
           <label className="block">
-            <span className="text-sm font-medium text-slate-800">Type *</span>
+            <span className="text-sm font-medium text-[#3a2828]">Type *</span>
             <select
               name="type"
               required
@@ -79,7 +79,7 @@ export default async function PackageSettingsPage({
           </label>
 
           <label className="block">
-            <span className="text-sm font-medium text-slate-800">
+            <span className="text-sm font-medium text-[#3a2828]">
               Base Price *
             </span>
             <input
@@ -91,7 +91,7 @@ export default async function PackageSettingsPage({
           </label>
 
           <label className="block">
-            <span className="text-sm font-medium text-slate-800">Sessions *</span>
+            <span className="text-sm font-medium text-[#3a2828]">Sessions *</span>
             <input
               name="sessions"
               required
@@ -102,7 +102,7 @@ export default async function PackageSettingsPage({
           </label>
 
           <label className="block">
-            <span className="text-sm font-medium text-slate-800">
+            <span className="text-sm font-medium text-[#3a2828]">
               Session Minutes *
             </span>
             <input
@@ -115,7 +115,7 @@ export default async function PackageSettingsPage({
           </label>
 
           <label className="block">
-            <span className="text-sm font-medium text-slate-800">
+            <span className="text-sm font-medium text-[#3a2828]">
               Validity (Months) *
             </span>
             <input
@@ -128,7 +128,7 @@ export default async function PackageSettingsPage({
           </label>
 
           <label className="block">
-            <span className="text-sm font-medium text-slate-800">
+            <span className="text-sm font-medium text-[#3a2828]">
               Price / Session
             </span>
             <input
@@ -139,7 +139,7 @@ export default async function PackageSettingsPage({
           </label>
 
           <label className="block">
-            <span className="text-sm font-medium text-slate-800">Status</span>
+            <span className="text-sm font-medium text-[#3a2828]">Status</span>
             <select
               name="status"
               defaultValue="active"
@@ -176,7 +176,7 @@ export default async function PackageSettingsPage({
             <tbody>
               {packages.length === 0 ? (
                 <tr>
-                  <td colSpan={10} className="py-6 text-sm text-slate-600">
+                  <td colSpan={10} className="py-6 text-sm text-[#6b4f4f]">
                     No packages yet.
                   </td>
                 </tr>

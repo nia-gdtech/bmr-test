@@ -43,7 +43,7 @@ export default async function PromoSettingsPage({
       <div className="soft-panel">
         <form action={createPromoAction} className="grid gap-3 md:grid-cols-6">
           <label className="block md:col-span-2">
-            <span className="text-sm font-medium text-slate-800">Name *</span>
+            <span className="text-sm font-medium text-[#3a2828]">Name *</span>
             <input
               name="name"
               required
@@ -53,7 +53,7 @@ export default async function PromoSettingsPage({
           </label>
 
           <label className="block">
-            <span className="text-sm font-medium text-slate-800">Type *</span>
+            <span className="text-sm font-medium text-[#3a2828]">Type *</span>
             <select
               name="type"
               required
@@ -66,7 +66,7 @@ export default async function PromoSettingsPage({
           </label>
 
           <label className="block">
-            <span className="text-sm font-medium text-slate-800">Value *</span>
+            <span className="text-sm font-medium text-[#3a2828]">Value *</span>
             <input
               name="value"
               required
@@ -77,7 +77,7 @@ export default async function PromoSettingsPage({
           </label>
 
           <label className="block">
-            <span className="text-sm font-medium text-slate-800">
+            <span className="text-sm font-medium text-[#3a2828]">
               Valid From
             </span>
             <input
@@ -88,7 +88,7 @@ export default async function PromoSettingsPage({
           </label>
 
           <label className="block">
-            <span className="text-sm font-medium text-slate-800">Valid To</span>
+            <span className="text-sm font-medium text-[#3a2828]">Valid To</span>
             <input
               name="validTo"
               type="date"
@@ -97,7 +97,7 @@ export default async function PromoSettingsPage({
           </label>
 
           <label className="block">
-            <span className="text-sm font-medium text-slate-800">Status</span>
+            <span className="text-sm font-medium text-[#3a2828]">Status</span>
             <select
               name="status"
               defaultValue="active"
@@ -129,14 +129,14 @@ export default async function PromoSettingsPage({
             <tbody>
               {promos.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="py-6 text-sm text-slate-600">
+                  <td colSpan={5} className="py-6 text-sm text-[#6b4f4f]">
                     No promos yet.
                   </td>
                 </tr>
               ) : (
                 promos.map((p) => (
                   <tr key={p.id}>
-                    <td className="soft-td font-medium text-slate-900">
+                    <td className="soft-td font-medium text-[#390002]">
                       {p.name}
                     </td>
                     <td className="soft-td">{p.type}</td>

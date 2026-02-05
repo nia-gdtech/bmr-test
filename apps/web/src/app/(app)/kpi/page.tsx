@@ -1311,12 +1311,12 @@ export default async function KpiPage({
     kpi: (typeof kpiMatrixRows)[number],
   ): string => {
     const gap = gapNumber(kpi);
-    if (gap == null) return "";
-    if (gap === 0) return "bg-slate-50/60 text-slate-700";
+    if (gap == null) return "text-[#6b4f4f]";
+    if (gap === 0) return "text-[#3a2828]";
     const isGood = kpi.invertGap ? gap < 0 : gap > 0;
     return isGood
-      ? "bg-emerald-100/60 text-emerald-900"
-      : "bg-rose-100/60 text-rose-900";
+      ? "text-emerald-600 font-semibold"
+      : "text-rose-600 font-semibold";
   };
 
   const csvHeaders = [
@@ -1399,7 +1399,7 @@ export default async function KpiPage({
               <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl p-4 hover:bg-white/80 transition-colors [&::-webkit-details-marker]:hidden">
                 <div className="flex items-center gap-3">
                   <svg
-                    className="h-4 w-4 text-slate-500 transition-transform group-open:rotate-90"
+                    className="h-4 w-4 text-[#8b6b6b] transition-transform group-open:rotate-90"
                     fill="none"
                     viewBox="0 0 24 24"
                     stroke="currentColor"
@@ -1408,17 +1408,17 @@ export default async function KpiPage({
                     <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
                   </svg>
                   <div>
-                    <div className="text-sm font-semibold text-slate-900">
+                    <div className="text-sm font-semibold text-[#390002]">
                       🧑‍🏫 Trainer Conduct KPI
                     </div>
-                    <div className="mt-0.5 text-xs text-slate-600">
+                    <div className="mt-0.5 text-xs text-[#6b4f4f]">
                       {trainerWindow.label}
                     </div>
                   </div>
                 </div>
               </summary>
 
-              <div className="border-t border-slate-100 px-4 pb-4 pt-3">
+              <div className="border-t border-[#e8dede] px-4 pb-4 pt-3">
                 <div className="flex flex-wrap items-end justify-between gap-3">
                 <AutoRefreshQueryForm
                   action="/kpi"
@@ -1427,7 +1427,7 @@ export default async function KpiPage({
                   <input type="hidden" name="fy" value={String(fiscalYearEnd)} />
                   <input type="hidden" name="branchId" value={scopedBranchId} />
                   <label className="block">
-                    <div className="text-xs text-slate-600">Month</div>
+                    <div className="text-xs text-[#6b4f4f]">Month</div>
                     <input
                       name="trainerMonth"
                       type="month"
@@ -1437,7 +1437,7 @@ export default async function KpiPage({
                   </label>
 
                   <label className="block">
-                    <div className="text-xs text-slate-600">Period</div>
+                    <div className="text-xs text-[#6b4f4f]">Period</div>
                     <select
                       name="trainerMode"
                       defaultValue={trainerMode}
@@ -1459,7 +1459,7 @@ export default async function KpiPage({
 
                 <div className="mt-4">
                 {trainerKpiList.length === 0 ? (
-                  <div className="rounded-lg bg-white/70 p-4 text-sm text-slate-700">
+                  <div className="rounded-lg bg-white/70 p-4 text-sm text-[#4a3535]">
                     No trainer conduct data for this period.
                   </div>
                 ) : (
@@ -1487,9 +1487,9 @@ export default async function KpiPage({
                             return (
                               <tr
                                 key={trainer.id}
-                                className="bg-white/60 hover:bg-slate-50/80 transition-colors"
+                                className="bg-white/60 hover:bg-[#f5f0f0]/80 transition-colors"
                               >
-                                <td className="soft-td font-medium text-slate-900">
+                                <td className="soft-td font-medium text-[#390002]">
                                   <a href={`/employees/${trainer.id}`} className="soft-link">
                                     {trainer.name}
                                   </a>
@@ -1512,7 +1512,7 @@ export default async function KpiPage({
                                 <td className="soft-td text-center">
                                   <Link
                                     href={historyHref}
-                                    className="inline-flex items-center gap-2 whitespace-nowrap rounded-md px-2.5 py-1 text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+                                    className="inline-flex items-center gap-2 whitespace-nowrap rounded-md px-2.5 py-1 text-[#8b6b6b] hover:bg-[#ebe4e4] hover:text-[#4a3535]"
                                     title="View detail"
                                     aria-label={`View detail for ${trainer.name}`}
                                   >
@@ -1541,13 +1541,13 @@ export default async function KpiPage({
 
                     <div className="mt-3">
                       <div className="flex flex-wrap items-center justify-between gap-3">
-                        <span className="text-sm font-semibold text-slate-800">Grand Total</span>
-                        <div className="flex flex-wrap items-center gap-4 text-sm font-semibold text-slate-700 tabular-nums">
+                        <span className="text-sm font-semibold text-[#3a2828]">Grand Total</span>
+                        <div className="flex flex-wrap items-center gap-4 text-sm font-semibold text-[#4a3535] tabular-nums">
                           <span>Free Trial: {nf1.format(trainerConductGrandTotal.freeTrialUnits)}</span>
                           <span>Paid Trial: {nf1.format(trainerConductGrandTotal.paidTrialUnits)}</span>
                           <span>Paid Session: {nf1.format(trainerConductGrandTotal.paidSessionUnits)}</span>
                           <span>Group Class: {nf1.format(trainerConductGrandTotal.groupSessionUnits)}</span>
-                          <span className="text-base text-slate-900">Total: {nf1.format(trainerConductGrandTotal.totalUnits)}</span>
+                          <span className="text-base text-[#390002]">Total: {nf1.format(trainerConductGrandTotal.totalUnits)}</span>
                         </div>
                       </div>
                     </div>
@@ -1561,7 +1561,7 @@ export default async function KpiPage({
               <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl p-4 hover:bg-white/80 transition-colors [&::-webkit-details-marker]:hidden">
                 <div className="flex items-center gap-3">
                   <svg
-                    className="h-4 w-4 text-slate-500 transition-transform group-open:rotate-90"
+                    className="h-4 w-4 text-[#8b6b6b] transition-transform group-open:rotate-90"
                     fill="none"
                     viewBox="0 0 24 24"
                     stroke="currentColor"
@@ -1570,17 +1570,17 @@ export default async function KpiPage({
                     <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
                   </svg>
                   <div>
-                    <div className="text-sm font-semibold text-slate-900">
+                    <div className="text-sm font-semibold text-[#390002]">
                       🧑‍🏫 Trainer Conduct KPI
                     </div>
-                    <div className="mt-0.5 text-xs text-slate-600">
+                    <div className="mt-0.5 text-xs text-[#6b4f4f]">
                       {trainerWindow.label}
                     </div>
                   </div>
                 </div>
               </summary>
 
-              <div className="border-t border-slate-100 px-4 pb-4 pt-3">
+              <div className="border-t border-[#e8dede] px-4 pb-4 pt-3">
                 <div className="flex flex-wrap items-end justify-between gap-3">
                   <AutoRefreshQueryForm
                     action="/kpi"
@@ -1592,7 +1592,7 @@ export default async function KpiPage({
                       <input type="hidden" name="branchId" value={selectedBranchId} />
                     )}
                     <label className="block">
-                      <div className="text-xs text-slate-600">Month</div>
+                      <div className="text-xs text-[#6b4f4f]">Month</div>
                       <input
                         name="trainerMonth"
                         type="month"
@@ -1602,7 +1602,7 @@ export default async function KpiPage({
                     </label>
 
                     <label className="block">
-                      <div className="text-xs text-slate-600">Period</div>
+                      <div className="text-xs text-[#6b4f4f]">Period</div>
                       <select
                         name="trainerMode"
                         defaultValue={trainerMode}
@@ -1624,7 +1624,7 @@ export default async function KpiPage({
 
                 <div className="mt-4 space-y-3">
                   {trainerKpiList.length === 0 ? (
-                    <div className="rounded-lg bg-white/70 p-4 text-sm text-slate-700">
+                    <div className="rounded-lg bg-white/70 p-4 text-sm text-[#4a3535]">
                       No trainer conduct data for this period.
                     </div>
                   ) : (
@@ -1636,7 +1636,7 @@ export default async function KpiPage({
                             <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl p-4 hover:bg-white/80 transition-colors [&::-webkit-details-marker]:hidden">
                               <div className="flex items-center gap-3">
                                 <svg
-                                  className="h-4 w-4 text-slate-500 transition-transform group-open/branch:rotate-90"
+                                  className="h-4 w-4 text-[#8b6b6b] transition-transform group-open/branch:rotate-90"
                                   fill="none"
                                   viewBox="0 0 24 24"
                                   stroke="currentColor"
@@ -1645,7 +1645,7 @@ export default async function KpiPage({
                                   <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
                                 </svg>
                                 <div className="flex flex-wrap items-center gap-2">
-                                  <span className="text-sm font-semibold text-slate-900">{branchLabel}</span>
+                                  <span className="text-sm font-semibold text-[#390002]">{branchLabel}</span>
                                   {group.branchId ? (
                                     <BranchPill
                                       code={group.branchCode}
@@ -1658,13 +1658,13 @@ export default async function KpiPage({
                                 </div>
                               </div>
                               <div className="flex items-center gap-3">
-                                <span className="text-sm font-semibold text-slate-700 tabular-nums">
+                                <span className="text-sm font-semibold text-[#4a3535] tabular-nums">
                                   {nf1.format(group.totals.totalUnits)} units
                                 </span>
                               </div>
                             </summary>
 
-                            <div className="border-t border-slate-100 overflow-x-auto">
+                            <div className="border-t border-[#e8dede] overflow-x-auto">
                               <table className="min-w-[800px] w-full border-separate border-spacing-0 text-sm">
                                 <thead>
                                   <tr className="soft-thead text-left text-xs font-semibold tracking-wide uppercase">
@@ -1687,9 +1687,9 @@ export default async function KpiPage({
                                     return (
                                       <tr
                                         key={trainer.id}
-                                        className="bg-white/60 hover:bg-slate-50/80 transition-colors"
+                                        className="bg-white/60 hover:bg-[#f5f0f0]/80 transition-colors"
                                       >
-                                        <td className="soft-td font-medium text-slate-900">
+                                        <td className="soft-td font-medium text-[#390002]">
                                           <a href={`/employees/${trainer.id}`} className="soft-link">
                                             {trainer.name}
                                           </a>
@@ -1712,7 +1712,7 @@ export default async function KpiPage({
                                         <td className="soft-td text-center">
                                           <Link
                                             href={historyHref}
-                                            className="inline-flex items-center gap-2 whitespace-nowrap rounded-md px-2.5 py-1 text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+                                            className="inline-flex items-center gap-2 whitespace-nowrap rounded-md px-2.5 py-1 text-[#8b6b6b] hover:bg-[#ebe4e4] hover:text-[#4a3535]"
                                             title="View detail"
                                             aria-label={`View detail for ${trainer.name}`}
                                           >
@@ -1735,8 +1735,8 @@ export default async function KpiPage({
                                       </tr>
                                     );
                                   })}
-                                  <tr className="bg-slate-50/70">
-                                    <td className="soft-td font-semibold text-slate-800">
+                                  <tr className="bg-[#f5f0f0]/70">
+                                    <td className="soft-td font-semibold text-[#3a2828]">
                                       Total {branchLabel}
                                     </td>
                                     <td className="soft-td !text-center tabular-nums font-semibold">
@@ -1763,15 +1763,15 @@ export default async function KpiPage({
                         );
                       })}
 
-                      <div className="mt-2 border-t border-slate-200 pt-3">
+                      <div className="mt-2 border-t border-[#dfd6d6] pt-3">
                         <div className="flex flex-wrap items-center justify-between gap-3">
-                          <span className="text-sm font-semibold text-slate-800">Grand Total</span>
-                          <div className="flex flex-wrap items-center gap-4 text-sm font-semibold text-slate-700 tabular-nums">
+                          <span className="text-sm font-semibold text-[#3a2828]">Grand Total</span>
+                          <div className="flex flex-wrap items-center gap-4 text-sm font-semibold text-[#4a3535] tabular-nums">
                             <span>Free Trial: {nf1.format(trainerConductGrandTotal.freeTrialUnits)}</span>
                             <span>Paid Trial: {nf1.format(trainerConductGrandTotal.paidTrialUnits)}</span>
                             <span>Paid Session: {nf1.format(trainerConductGrandTotal.paidSessionUnits)}</span>
                             <span>Group Class: {nf1.format(trainerConductGrandTotal.groupSessionUnits)}</span>
-                            <span className="text-base text-slate-900">Total: {nf1.format(trainerConductGrandTotal.totalUnits)}</span>
+                            <span className="text-base text-[#390002]">Total: {nf1.format(trainerConductGrandTotal.totalUnits)}</span>
                           </div>
                         </div>
                       </div>
@@ -1788,7 +1788,7 @@ export default async function KpiPage({
             <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl p-4 hover:bg-white/80 transition-colors [&::-webkit-details-marker]:hidden">
               <div className="flex items-center gap-3">
                 <svg
-                  className="h-4 w-4 text-slate-500 transition-transform group-open:rotate-90"
+                  className="h-4 w-4 text-[#8b6b6b] transition-transform group-open:rotate-90"
                   fill="none"
                   viewBox="0 0 24 24"
                   stroke="currentColor"
@@ -1797,26 +1797,26 @@ export default async function KpiPage({
                   <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
                 </svg>
                 <div>
-                  <div className="text-sm font-semibold text-slate-900">
+                  <div className="text-sm font-semibold text-[#390002]">
                     {isAllBranches
                       ? "🏢 Company KPI"
                       : selectedBranch
                         ? `🏬 Branch KPI (${selectedBranch.code ?? selectedBranch.name})`
                         : "🏬 Branch KPI"}
                   </div>
-                  <div className="mt-0.5 text-xs text-slate-600">{rangeLabel}</div>
+                  <div className="mt-0.5 text-xs text-[#6b4f4f]">{rangeLabel}</div>
                 </div>
               </div>
             </summary>
 
-            <div className="border-t border-slate-100 px-4 pb-4 pt-3">
+            <div className="border-t border-[#e8dede] px-4 pb-4 pt-3">
               <div className="flex flex-wrap items-end justify-between gap-3">
                 <AutoRefreshQueryForm
                   action="/kpi"
                   className="flex flex-wrap items-end gap-3"
                 >
                   <label className="block">
-                    <div className="text-xs text-slate-600">
+                    <div className="text-xs text-[#6b4f4f]">
                       {t(locale, "kpi.period")}
                     </div>
                     <select
@@ -1836,7 +1836,7 @@ export default async function KpiPage({
                     <input type="hidden" name="branchId" value={scopedBranchId} />
                   ) : (
                     <label className="block">
-                      <div className="text-xs text-slate-600">
+                      <div className="text-xs text-[#6b4f4f]">
                         {t(locale, "table.branch")}
                       </div>
                       <select
@@ -1869,7 +1869,7 @@ export default async function KpiPage({
               periodMode === "yearly" &&
               canSeeYearTargetEdit &&
               !canEditYearTarget ? (
-                <div className="mt-2 text-xs text-slate-600">
+                <div className="mt-2 text-xs text-[#6b4f4f]">
                   Pilih branch (bukan All Branches) untuk edit target.
                 </div>
               ) : null}
@@ -1920,7 +1920,7 @@ export default async function KpiPage({
                   </colgroup>
                   <thead>
                     <tr className="soft-thead text-left text-[10px] font-semibold tracking-wide uppercase">
-                      <th className="soft-th sticky left-0 z-10 min-w-[72px] bg-[rgba(226,232,240,0.9)] px-2 py-2 backdrop-blur">
+                      <th className="soft-th sticky left-0 z-10 min-w-[72px] bg-[rgba(85,0,0,0.9)] px-2 py-2 text-white backdrop-blur">
                         {t(locale, "kpi.period")}
                       </th>
                       {kpiMatrixRows.map((kpi) => (
@@ -1937,13 +1937,13 @@ export default async function KpiPage({
                   <tbody>
                     {monthlyDisplay.map((m) => (
                       <tr key={m.period} className="bg-white/60">
-                        <td className="soft-td sticky left-0 z-10 min-w-[72px] bg-[rgba(255,255,255,0.85)] px-2 py-2 font-medium text-slate-900 backdrop-blur">
+                        <td className="soft-td sticky left-0 z-10 min-w-[72px] bg-[rgba(255,255,255,0.85)] px-2 py-2 font-medium text-[#390002] backdrop-blur">
                           {m.label}
                         </td>
                         {kpiMatrixRows.map((kpi) => (
                           <td
                             key={kpi.key}
-                            className="soft-td px-2 py-2 text-center tabular-nums text-slate-700"
+                            className="soft-td px-2 py-2 text-center tabular-nums text-[#4a3535]"
                             title={fmtValue(kpi.kind, kpi.getMonth(m))}
                           >
                             <div className="truncate">
@@ -1954,14 +1954,14 @@ export default async function KpiPage({
                       </tr>
                     ))}
 
-                    <tr className="bg-emerald-50/70">
-                      <td className="soft-td sticky left-0 z-10 min-w-[72px] bg-[rgba(236,253,245,0.92)] px-2 py-2 font-semibold text-emerald-900 backdrop-blur">
+                    <tr className="bg-[#fef5f6]">
+                      <td className="soft-td sticky left-0 z-10 min-w-[72px] bg-[rgba(254,245,246,0.95)] px-2 py-2 font-semibold text-[#550000] backdrop-blur">
                         {t(locale, "kpi.score")}
                       </td>
                       {kpiMatrixRows.map((kpi) => (
                         <td
                           key={kpi.key}
-                          className="soft-td px-2 py-2 text-center tabular-nums font-medium text-emerald-900"
+                          className="soft-td px-2 py-2 text-center tabular-nums font-medium text-[#550000]"
                           title={fmtValue(kpi.kind, kpi.getScore())}
                         >
                           <div className="truncate">
@@ -1971,8 +1971,8 @@ export default async function KpiPage({
                       ))}
                     </tr>
 
-                    <tr className="bg-indigo-50/70">
-                      <td className="soft-td sticky left-0 z-10 min-w-[72px] bg-[rgba(224,231,255,0.92)] px-2 py-2 font-semibold text-indigo-900 backdrop-blur">
+                    <tr className="bg-[#fce8ea]/70">
+                      <td className="soft-td sticky left-0 z-10 min-w-[72px] bg-[rgba(252,232,234,0.95)] px-2 py-2 font-semibold text-[#550000] backdrop-blur">
                         {t(locale, "kpi.target")}
                       </td>
                       {kpiMatrixRows.map((kpi) => (
@@ -1994,8 +1994,8 @@ export default async function KpiPage({
                       ))}
                     </tr>
 
-                    <tr className="bg-amber-50/70">
-                      <td className="soft-td sticky left-0 z-10 min-w-[72px] bg-[rgba(255,251,235,0.92)] px-2 py-2 font-semibold text-amber-900 backdrop-blur">
+                    <tr className="bg-[#f5f0f0]">
+                      <td className="soft-td sticky left-0 z-10 min-w-[72px] bg-[rgba(245,240,240,0.95)] px-2 py-2 font-semibold text-[#390002] backdrop-blur">
                         {t(locale, "kpi.gap")}
                       </td>
                       {kpiMatrixRows.map((kpi) => (
@@ -2035,7 +2035,7 @@ export default async function KpiPage({
                 </colgroup>
                 <thead>
                   <tr className="soft-thead text-left text-[10px] font-semibold tracking-wide uppercase">
-                    <th className="soft-th sticky left-0 z-10 min-w-[72px] bg-[rgba(226,232,240,0.9)] px-2 py-2 backdrop-blur">
+                    <th className="soft-th sticky left-0 z-10 min-w-[72px] bg-[rgba(85,0,0,0.9)] px-2 py-2 text-white backdrop-blur">
                       {t(locale, "kpi.period")}
                     </th>
                     {kpiMatrixRows.map((kpi) => (
@@ -2052,13 +2052,13 @@ export default async function KpiPage({
                 <tbody>
                   {monthlyDisplay.map((m) => (
                     <tr key={m.period} className="bg-white/60">
-                      <td className="soft-td sticky left-0 z-10 min-w-[72px] bg-[rgba(255,255,255,0.85)] px-2 py-2 font-medium text-slate-900 backdrop-blur">
+                      <td className="soft-td sticky left-0 z-10 min-w-[72px] bg-[rgba(255,255,255,0.85)] px-2 py-2 font-medium text-[#390002] backdrop-blur">
                         {m.label}
                       </td>
                       {kpiMatrixRows.map((kpi) => (
                         <td
                           key={kpi.key}
-                          className="soft-td px-2 py-2 text-center tabular-nums text-slate-700"
+                          className="soft-td px-2 py-2 text-center tabular-nums text-[#4a3535]"
                           title={fmtValue(kpi.kind, kpi.getMonth(m))}
                         >
                           <div className="truncate">
@@ -2069,14 +2069,14 @@ export default async function KpiPage({
                     </tr>
                   ))}
 
-                  <tr className="bg-emerald-50/70">
-                    <td className="soft-td sticky left-0 z-10 min-w-[72px] bg-[rgba(236,253,245,0.92)] px-2 py-2 font-semibold text-emerald-900 backdrop-blur">
+                  <tr className="bg-[#fef5f6]">
+                    <td className="soft-td sticky left-0 z-10 min-w-[72px] bg-[rgba(254,245,246,0.95)] px-2 py-2 font-semibold text-[#550000] backdrop-blur">
                       {t(locale, "kpi.score")}
                     </td>
                     {kpiMatrixRows.map((kpi) => (
                       <td
                         key={kpi.key}
-                        className="soft-td px-2 py-2 text-center tabular-nums font-medium text-emerald-900"
+                        className="soft-td px-2 py-2 text-center tabular-nums font-medium text-[#550000]"
                         title={fmtValue(kpi.kind, kpi.getScore())}
                       >
                         <div className="truncate">
@@ -2086,8 +2086,8 @@ export default async function KpiPage({
                     ))}
                   </tr>
 
-                  <tr className="bg-indigo-50/70">
-                    <td className="soft-td sticky left-0 z-10 min-w-[72px] bg-[rgba(224,231,255,0.92)] px-2 py-2 font-semibold text-indigo-900 backdrop-blur">
+                  <tr className="bg-[#fce8ea]/70">
+                    <td className="soft-td sticky left-0 z-10 min-w-[72px] bg-[rgba(252,232,234,0.95)] px-2 py-2 font-semibold text-[#550000] backdrop-blur">
                       <div className="flex items-center justify-center gap-1">
                         <span>{t(locale, "kpi.target")}</span>
                         {canSeeYearTargetEdit ? (
@@ -2097,7 +2097,7 @@ export default async function KpiPage({
                                 editYearTarget: "1",
                                 branchId: selectedBranchId,
                               })}
-                              className="inline-flex h-5 w-5 items-center justify-center rounded-md border border-indigo-200 bg-white/70 text-[10px] text-indigo-800 hover:bg-white"
+                              className="inline-flex h-5 w-5 items-center justify-center rounded-md border border-[#e8c5c9] bg-white/70 text-[10px] text-[#740000] hover:bg-white"
                               title="Edit yearly KPI target"
                               aria-label="Edit yearly KPI target"
                             >
@@ -2105,7 +2105,7 @@ export default async function KpiPage({
                             </Link>
                           ) : (
                             <span
-                              className="inline-flex h-5 w-5 items-center justify-center rounded-md border border-indigo-200 bg-white/40 text-[10px] text-indigo-300"
+                              className="inline-flex h-5 w-5 items-center justify-center rounded-md border border-[#e8c5c9] bg-white/40 text-[10px] text-[#e8a6ad]"
                               title="Select a specific branch to edit targets"
                               aria-label="Select a specific branch to edit targets"
                             >
@@ -2118,7 +2118,7 @@ export default async function KpiPage({
                     {kpiMatrixRows.map((kpi) => (
                       <td
                         key={kpi.key}
-                        className="soft-td px-2 py-2 text-center tabular-nums font-medium text-indigo-900"
+                        className="soft-td px-2 py-2 text-center tabular-nums font-medium text-[#550000]"
                         title={fmtValue(kpi.kind, kpi.getTarget())}
                       >
                         <div className="truncate">
@@ -2128,8 +2128,8 @@ export default async function KpiPage({
                     ))}
                   </tr>
 
-                  <tr className="bg-amber-50/70">
-                    <td className="soft-td sticky left-0 z-10 min-w-[72px] bg-[rgba(255,251,235,0.92)] px-2 py-2 font-semibold text-amber-900 backdrop-blur">
+                  <tr className="bg-[#f5f0f0]">
+                    <td className="soft-td sticky left-0 z-10 min-w-[72px] bg-[rgba(245,240,240,0.95)] px-2 py-2 font-semibold text-[#390002] backdrop-blur">
                       {t(locale, "kpi.gap")}
                     </td>
                     {kpiMatrixRows.map((kpi) => (
@@ -2162,7 +2162,7 @@ export default async function KpiPage({
         ) : null}
 
         {!isTrainerView ? (
-          <div className="mt-3 text-xs text-slate-600">
+          <div className="mt-3 text-xs text-[#6b4f4f]">
             All KPI metrics are calculated from transactional data: Trial Done
             from TrialReservation (status=done), Ticket Buyers from Sale
             (new/renewal), CVR from unique customers who have a Sale (saleType=new)

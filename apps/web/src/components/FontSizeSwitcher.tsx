@@ -57,9 +57,9 @@ export function FontSizeSwitcher() {
           key={s.key}
           type="button"
           onClick={() => handleChange(s.key)}
-          className={`rounded px-2 py-1 text-xs font-medium transition-colors ${
+          className={`rounded px-2 py-1 text-xs font-medium transition-all ${
             active === s.key
-              ? "bg-white text-slate-900"
+              ? "bg-[#B11226] text-white shadow-sm"
               : "text-white hover:bg-white/20"
           }`}
           aria-pressed={active === s.key}

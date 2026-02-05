@@ -145,18 +145,18 @@ export function ResponsiveNav({ items }: { items: NavItem[] }) {
 
       {overflowItems.length > 0 && measured ? (
         <details ref={detailsRef} className="relative">
-          <summary className="flex cursor-pointer list-none items-center gap-1 rounded-md border border-white/20 bg-white/10 px-3 py-2 text-xs text-white hover:bg-white/15 [&::-webkit-details-marker]:hidden">
+          <summary className="flex cursor-pointer list-none items-center gap-1 rounded-md border border-white/20 bg-white/10 px-3 py-2 text-xs text-white transition-all hover:bg-white/20 [&::-webkit-details-marker]:hidden">
             <span>More</span>
             <span aria-hidden="true">▾</span>
           </summary>
-          <div className="absolute right-0 z-50 mt-2 w-48 overflow-hidden rounded-md border border-slate-200 bg-white shadow-xl">
+          <div className="absolute right-0 z-50 mt-2 w-48 overflow-hidden rounded-lg border border-[#e8dada] bg-white shadow-xl shadow-[#180000]/10">
             <div className="flex flex-col p-1">
               {overflowItems.map((item) => (
                 <Link
                   key={item.href}
                   href={item.href}
                   onClick={closeOverflow}
-                  className="rounded-md px-3 py-2 text-sm text-slate-800 hover:bg-slate-100 hover:text-slate-900"
+                  className="rounded-md px-3 py-2 text-sm text-[#3a2828] transition-colors hover:bg-[#B11226] hover:text-white"
                 >
                   {item.label}
                 </Link>

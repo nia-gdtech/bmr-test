@@ -20,7 +20,7 @@ export function KpiViewSwitcher({
 
   return (
     <label className="block">
-      <div className="text-xs text-slate-600">KPI</div>
+      <div className="text-xs text-[#6b4f4f]">KPI</div>
       <select
         className="soft-select mt-1"
         value={value}

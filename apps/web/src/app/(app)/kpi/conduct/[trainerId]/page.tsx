@@ -146,7 +146,7 @@ function packageBadge(kind: HistoryRow["kind"]): {
   if (kind === "paidSession") {
     return {
       letter: "M",
-      typeColorClass: "bg-blue-500",
+      typeColorClass: "bg-[#B11226]",
       dotClassName: "bg-emerald-500",
       dotTitle: "Paid",
     };
@@ -238,7 +238,7 @@ export default async function KpiConductTrainerHistoryPage({
   if (!trainer) {
     return (
       <div className="p-6">
-        <h1 className="text-xl font-semibold text-slate-900">Trainer not found</h1>
+        <h1 className="text-xl font-semibold text-[#390002]">Trainer not found</h1>
         <Link href="/kpi/conduct" className="soft-link mt-2 inline-block">
           Back to KPI
         </Link>
@@ -533,14 +533,14 @@ export default async function KpiConductTrainerHistoryPage({
           <div className="flex items-start gap-3">
             <Link
               href={backHref}
-              className="rounded-md p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+              className="rounded-md p-1 text-[#8b6b6b] hover:bg-[#ebe4e4] hover:text-[#4a3535]"
               title={backTitle}
             >
               <BackIcon className="h-6 w-6" />
             </Link>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-xl font-semibold text-slate-900">
+                <h1 className="text-xl font-semibold text-[#]900">
                   {trainer.name}
                 </h1>
                 {trainer.branch ? (
@@ -553,7 +553,7 @@ export default async function KpiConductTrainerHistoryPage({
                   />
                 ) : null}
               </div>
-              <p className="text-sm text-slate-500">
+              <p className="text-sm text-[#8b6b6b]">
                 {trainerMode === "salary" ? "Salary 16–15" : "Calendar month"} ·{" "}
                 {dateFmt.format(windowInfo.start)} – {dateFmt.format(windowInfo.end)}
               </p>
@@ -565,7 +565,7 @@ export default async function KpiConductTrainerHistoryPage({
             className="flex flex-wrap items-end gap-3"
           >
             <label className="block">
-              <div className="text-xs text-slate-600">Month</div>
+              <div className="text-xs text-[#6b4f4f]">Month</div>
               <input
                 name="trainerMonth"
                 type="month"
@@ -574,7 +574,7 @@ export default async function KpiConductTrainerHistoryPage({
               />
             </label>
             <label className="block">
-              <div className="text-xs text-slate-600">Period</div>
+              <div className="text-xs text-[#6b4f4f]">Period</div>
               <select
                 name="trainerMode"
                 defaultValue={trainerMode}
@@ -592,30 +592,42 @@ export default async function KpiConductTrainerHistoryPage({
 
         <div className="mt-4 grid gap-3 sm:grid-cols-5">
           <div className="rounded-lg bg-white/60 p-3 text-center">
-            <div className="text-xs font-medium tracking-wide text-slate-500 uppercase">Free Trial</div>
-            <div className="mt-1 text-xl font-bold text-slate-900">{nf1.format(totals.freeTrial)}</div>
+            <div className="flex items-center justify-center gap-1.5 text-xs font-medium tracking-wide text-[#8b6b6b] uppercase">
+              <span className="flex h-4 w-4 items-center justify-center rounded-full bg-emerald-500 text-[8px] font-bold text-white">T</span>
+              Free Trial
+            </div>
+            <div className="mt-1 text-xl font-bold text-[#390002]">{nf1.format(totals.freeTrial)}</div>
           </div>
           <div className="rounded-lg bg-white/60 p-3 text-center">
-            <div className="text-xs font-medium tracking-wide text-slate-500 uppercase">Paid Trial</div>
-            <div className="mt-1 text-xl font-bold text-slate-900">{nf1.format(totals.paidTrial)}</div>
+            <div className="flex items-center justify-center gap-1.5 text-xs font-medium tracking-wide text-[#8b6b6b] uppercase">
+              <span className="flex h-4 w-4 items-center justify-center rounded-full bg-orange-500 text-[8px] font-bold text-white">T</span>
+              Paid Trial
+            </div>
+            <div className="mt-1 text-xl font-bold text-[#390002]">{nf1.format(totals.paidTrial)}</div>
           </div>
           <div className="rounded-lg bg-white/60 p-3 text-center">
-            <div className="text-xs font-medium tracking-wide text-slate-500 uppercase">Paid Session</div>
-            <div className="mt-1 text-xl font-bold text-slate-900">{nf1.format(totals.paidSession)}</div>
+            <div className="flex items-center justify-center gap-1.5 text-xs font-medium tracking-wide text-[#8b6b6b] uppercase">
+              <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#B11226] text-[8px] font-bold text-white">M</span>
+              Paid Session
+            </div>
+            <div className="mt-1 text-xl font-bold text-[#390002]">{nf1.format(totals.paidSession)}</div>
           </div>
           <div className="rounded-lg bg-white/60 p-3 text-center">
-            <div className="text-xs font-medium tracking-wide text-slate-500 uppercase">Group Class</div>
-            <div className="mt-1 text-xl font-bold text-slate-900">{nf1.format(totals.groupSession)}</div>
+            <div className="flex items-center justify-center gap-1.5 text-xs font-medium tracking-wide text-[#8b6b6b] uppercase">
+              <span className="flex h-4 w-4 items-center justify-center rounded-full bg-violet-500 text-[8px] font-bold text-white">G</span>
+              Group Class
+            </div>
+            <div className="mt-1 text-xl font-bold text-[#390002]">{nf1.format(totals.groupSession)}</div>
           </div>
           <div className="rounded-lg bg-white/60 p-3 text-center">
-            <div className="text-xs font-medium tracking-wide text-slate-500 uppercase">Total Sessions</div>
-            <div className="mt-1 text-xl font-bold text-slate-900">{nf1.format(totals.total)}</div>
+            <div className="text-xs font-medium tracking-wide text-[#8b6b6b] uppercase">Total Sessions</div>
+            <div className="mt-1 text-xl font-bold text-[#390002]">{nf1.format(totals.total)}</div>
           </div>
         </div>
 
         <div className="mt-4 overflow-x-auto">
           {rowsInWindow.length === 0 ? (
-            <div className="rounded-lg bg-white/70 p-4 text-sm text-slate-700">
+            <div className="rounded-lg bg-white/70 p-4 text-sm text-[#4a3535]">
               No sessions for this period.
             </div>
           ) : (
@@ -643,10 +655,10 @@ export default async function KpiConductTrainerHistoryPage({
                         : "Group";
                   return (
                     <tr key={s.id} className="bg-white/60">
-                      <td className="soft-td whitespace-nowrap font-medium text-slate-900">
+                      <td className="soft-td whitespace-nowrap font-medium text-[#390002]">
                         {dateFmt.format(s.date)}
                       </td>
-                      <td className="soft-td whitespace-nowrap text-slate-700">
+                      <td className="soft-td whitespace-nowrap text-[#4a3535]">
                         {s.startTime ? timeFmt.format(s.startTime) : "—"}
                         {s.endTime ? ` – ${timeFmt.format(s.endTime)}` : ""}
                       </td>
@@ -659,17 +671,17 @@ export default async function KpiConductTrainerHistoryPage({
                           className="text-[10px]"
                         />
                       </td>
-                      <td className="soft-td text-slate-700">
+                      <td className="soft-td text-[#4a3535]">
                         {s.kindLabel}
                       </td>
-                      <td className="soft-td text-center font-medium tabular-nums text-slate-900">
+                      <td className="soft-td text-center font-medium tabular-nums text-[#390002]">
                         {typeof s.durationMins === "number" ? s.durationMins : "—"}
                       </td>
-                      <td className="soft-td text-slate-700">
+                      <td className="soft-td text-[#4a3535]">
                         {s.customer ? (
                           <Link
                             href={`/customers/${s.customer.id}`}
-                            className="soft-link text-slate-900 hover:text-slate-900"
+                            className="soft-link text-slate-900 hover:text-[#390002]"
                           >
                             {s.customer.name}
                           </Link>
@@ -677,7 +689,7 @@ export default async function KpiConductTrainerHistoryPage({
                           "—"
                         )}
                       </td>
-                      <td className="soft-td text-slate-700">
+                      <td className="soft-td text-[#4a3535]">
                         <div className="flex min-w-0 items-center gap-2">
                           <span
                             className={`h-2 w-2 rounded-full ${badge.dotClassName}`}
@@ -689,7 +701,7 @@ export default async function KpiConductTrainerHistoryPage({
                           >
                             {badge.letter}
                           </span>
-                          <span className="min-w-0 truncate text-slate-700" title={packageText}>
+                          <span className="min-w-0 truncate text-[#4a3535]" title={packageText}>
                             {packageText}
                           </span>
                         </div>
@@ -703,7 +715,7 @@ export default async function KpiConductTrainerHistoryPage({
                             />
                           </div>
                         ) : (
-                          <span className="text-xs text-slate-400">—</span>
+                          <span className="text-xs text-[#a89090]">—</span>
                         )}
                       </td>
                     </tr>

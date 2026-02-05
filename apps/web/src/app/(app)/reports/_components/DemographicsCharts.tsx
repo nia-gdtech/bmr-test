@@ -123,10 +123,10 @@ export function DemographicsCharts({
   if (!hasRealData) {
     return (
       <div className="soft-panel">
-        <div className="text-sm font-semibold text-slate-800">
+        <div className="text-sm font-semibold text-[#3a2828]">
           {labels.demographicsTitle}
         </div>
-        <div className="mt-2 text-sm text-slate-600">{labels.demoNoDemographics}</div>
+        <div className="mt-2 text-sm text-[#6b4f4f]">{labels.demoNoDemographics}</div>
       </div>
     );
   }
@@ -271,18 +271,18 @@ export function DemographicsCharts({
 
   return (
     <div className="space-y-6">
-      <h2 className="text-lg font-semibold text-slate-900">
+      <h2 className="text-lg font-semibold text-[#390002]">
         {labels.demographicsTitle}
       </h2>
 
       {/* Summary Stats */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <div className="soft-panel text-center">
-          <div className="text-xs text-slate-600">{labels.totalMembers}</div>
+          <div className="text-xs text-[#6b4f4f]">{labels.totalMembers}</div>
           <div className="mt-1 text-2xl font-semibold">{overallGenderTotal}</div>
         </div>
         <div className="soft-panel text-center">
-          <div className="text-xs text-slate-600">{labels.maleFemale}</div>
+          <div className="text-xs text-[#6b4f4f]">{labels.maleFemale}</div>
           <div className="mt-1 text-lg font-semibold">
             <span style={{ color: GENDER_COLORS.male }}>{globalGender.male}</span>
             {" / "}
@@ -290,13 +290,13 @@ export function DemographicsCharts({
           </div>
         </div>
         <div className="soft-panel text-center">
-          <div className="text-xs text-slate-600">{labels.under40}</div>
+          <div className="text-xs text-[#6b4f4f]">{labels.under40}</div>
           <div className="mt-1 text-2xl font-semibold">
             {globalAge.under30 + globalAge["30to39"]}
           </div>
         </div>
         <div className="soft-panel text-center">
-          <div className="text-xs text-slate-600">{labels.age40Plus}</div>
+          <div className="text-xs text-[#6b4f4f]">{labels.age40Plus}</div>
           <div className="mt-1 text-2xl font-semibold">
             {globalAge["40to49"] + globalAge["50plus"]}
           </div>

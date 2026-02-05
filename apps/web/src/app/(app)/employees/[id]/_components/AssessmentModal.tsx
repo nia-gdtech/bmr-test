@@ -86,19 +86,19 @@ export function AssessmentModalButton({
                 className="relative max-h-[90vh] w-full max-w-3xl overflow-hidden rounded-xl bg-white shadow-2xl"
                 onClick={(e) => e.stopPropagation()}
               >
-                <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+                <div className="flex items-center justify-between border-b border-[#dfd6d6] px-5 py-4">
                   <div>
-                    <div className="text-base font-semibold text-slate-900">
+                    <div className="text-base font-semibold text-[#390002]">
                       Assessment Images
                     </div>
-                    <div className="mt-0.5 text-sm text-slate-600">
+                    <div className="mt-0.5 text-sm text-[#6b4f4f]">
                       {customerName}
                     </div>
                   </div>
                   <button
                     type="button"
                     onClick={handleClose}
-                    className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+                    className="rounded-md p-1.5 text-[#8b6b6b] hover:bg-[#ebe4e4] hover:text-[#4a3535]"
                   >
                     <svg
                       className="h-5 w-5"
@@ -119,14 +119,14 @@ export function AssessmentModalButton({
                 <div className="max-h-[calc(90vh-8rem)] overflow-y-auto p-5">
                   {loading ? (
                     <div className="flex items-center justify-center py-12">
-                      <div className="h-8 w-8 animate-spin rounded-full border-4 border-slate-200 border-t-slate-600" />
+                      <div className="h-8 w-8 animate-spin rounded-full border-4 border-[#dfd6d6] border-t-[#B11226]" />
                     </div>
                   ) : error ? (
                     <div className="rounded-lg bg-red-50 p-4 text-sm text-red-700">
                       {error}
                     </div>
                   ) : images.length === 0 ? (
-                    <div className="rounded-lg bg-slate-50 p-8 text-center text-sm text-slate-600">
+                    <div className="rounded-lg bg-[#f5f0f0] p-8 text-center text-sm text-[#]600">
                       No assessment images for this customer yet.
                     </div>
                   ) : (
@@ -137,7 +137,7 @@ export function AssessmentModalButton({
                           href={img.imageUrl}
                           target="_blank"
                           rel="noreferrer"
-                          className="group overflow-hidden rounded-lg border border-slate-200 bg-white"
+                          className="group overflow-hidden rounded-lg border border-[#dfd6d6] bg-white"
                           title="Open full image"
                         >
                           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -148,7 +148,7 @@ export function AssessmentModalButton({
                             loading="lazy"
                           />
                           <div className="p-3">
-                            <div className="text-xs text-slate-500">
+                            <div className="text-xs text-[#8b6b6b]">
                               {new Date(img.createdAt).toLocaleString()}
                               {img.uploadedByRole ? ` • ${img.uploadedByRole}` : ""}
                               {img.uploadedByEmployee?.name
@@ -156,7 +156,7 @@ export function AssessmentModalButton({
                                 : ""}
                             </div>
                             {img.notes ? (
-                              <div className="mt-1 text-sm text-slate-800">
+                              <div className="mt-1 text-sm text-[#3a2828]">
                                 {img.notes}
                               </div>
                             ) : null}
@@ -167,7 +167,7 @@ export function AssessmentModalButton({
                   )}
                 </div>
 
-                <div className="flex items-center justify-end gap-2 border-t border-slate-200 px-5 py-3">
+                <div className="flex items-center justify-end gap-2 border-t border-[#dfd6d6] px-5 py-3">
                   <a
                     href={`/customers/${customerId}#assessment-images`}
                     className="soft-button text-sm"

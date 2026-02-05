@@ -18,7 +18,7 @@ export function RefreshButton() {
       type="button"
       onClick={handleRefresh}
       disabled={isPending}
-      className="flex items-center justify-center rounded-md border border-white/20 bg-white/10 px-2 py-1 text-white hover:bg-white/15 disabled:opacity-50"
+      className="flex items-center justify-center rounded-md border border-white/20 bg-white/10 px-2 py-1 text-white transition-all hover:bg-white/20 hover:border-white/30 disabled:opacity-50"
       title="Refresh"
       aria-label="Refresh page"
     >

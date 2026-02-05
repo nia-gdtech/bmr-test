@@ -515,50 +515,50 @@ export default async function SchedulingPage({
 
       <div className="mb-3 flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
         <div>
-          <div className="mb-2 flex gap-2 text-sm font-semibold leading-tight text-slate-700">
+          <div className="mb-2 flex gap-2 text-sm font-semibold leading-tight text-[#4a3535]">
             <span aria-hidden>📅</span>
             <span>{rangeDisplayShort}</span>
           </div>
-          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.6875rem] text-slate-500">
+          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.6875rem] text-[#8b6b6b]">
             <span className="whitespace-nowrap">
-              <span className="font-semibold tabular-nums text-slate-700">
+              <span className="font-semibold tabular-nums text-[#4a3535]">
                 {statusCounts.scheduled}
               </span>{" "}
               Scheduled
             </span>
-            <span className="text-slate-300">•</span>
+            <span className="text-[#c5b5b5]">•</span>
             <span className="whitespace-nowrap">
-              <span className="font-semibold tabular-nums text-slate-700">
+              <span className="font-semibold tabular-nums text-[#4a3535]">
                 {statusCounts.done}
               </span>{" "}
               Done
             </span>
-            <span className="text-slate-300">•</span>
+            <span className="text-[#c5b5b5]">•</span>
             <span className="whitespace-nowrap">
-              <span className="font-semibold tabular-nums text-slate-700">
+              <span className="font-semibold tabular-nums text-[#4a3535]">
                 {statusCounts.rescheduled}
               </span>{" "}
               Rescheduled
             </span>
-            <span className="text-slate-300">•</span>
+            <span className="text-[#c5b5b5]">•</span>
             <span className="whitespace-nowrap">
-              <span className="font-semibold tabular-nums text-slate-700">
+              <span className="font-semibold tabular-nums text-[#4a3535]">
                 {statusCounts.noShow}
               </span>{" "}
               No Show
             </span>
-            <span className="text-slate-300">•</span>
+            <span className="text-[#c5b5b5]">•</span>
             <span className="whitespace-nowrap">
-              <span className="font-semibold tabular-nums text-slate-700">
+              <span className="font-semibold tabular-nums text-[#4a3535]">
                 {statusCounts.canceled}
               </span>{" "}
               Canceled
             </span>
             {statusCounts.other ? (
               <>
-                <span className="text-slate-300">•</span>
+                <span className="text-[#c5b5b5]">•</span>
                 <span className="whitespace-nowrap">
-                  <span className="font-semibold tabular-nums text-slate-700">
+                  <span className="font-semibold tabular-nums text-[#4a3535]">
                     {statusCounts.other}
                   </span>{" "}
                   Other

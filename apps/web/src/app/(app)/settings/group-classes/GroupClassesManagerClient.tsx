@@ -158,14 +158,14 @@ export function GroupClassesManagerClient(props: {
           <tbody>
             {props.rows.length === 0 ? (
               <tr>
-                <td colSpan={5} className="py-6 text-sm text-slate-600">
+                <td colSpan={5} className="py-6 text-sm text-[#6b4f4f]">
                   {props.labels.empty}
                 </td>
               </tr>
             ) : (
               props.rows.map((row) => (
                 <tr key={row.id}>
-                  <td className="soft-td font-medium text-slate-900">
+                  <td className="soft-td font-medium text-[#390002]">
                     {row.name}
                   </td>
                   <td className="soft-td">{row.defaultCapacity}</td>
@@ -205,7 +205,7 @@ export function GroupClassesManagerClient(props: {
 
       <dialog
         ref={dialogRef}
-        className="fixed left-1/2 top-1/2 w-full max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-xl border border-slate-200 p-0 shadow-xl"
+        className="fixed left-1/2 top-1/2 w-full max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-xl border border-[#dfd6d6] p-0 shadow-xl"
         onClick={(e) => {
           if (e.target === dialogRef.current) close();
         }}
@@ -213,10 +213,10 @@ export function GroupClassesManagerClient(props: {
         <div className="max-h-[90vh] overflow-auto p-5">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <div className="text-base font-semibold text-slate-900">
+              <div className="text-base font-semibold text-[#390002]">
                 {mode === "create" ? props.labels.add : props.labels.edit}
               </div>
-              <div className="mt-1 text-xs text-slate-600">
+              <div className="mt-1 text-xs text-[#6b4f4f]">
                 {mode === "create" ? "Create a new group class." : "Update group class."}
               </div>
             </div>
@@ -241,7 +241,7 @@ export function GroupClassesManagerClient(props: {
             className="mt-4 grid gap-4"
           >
             <label className="block">
-              <div className="text-sm font-medium text-slate-800">
+              <div className="text-sm font-medium text-[#3a2828]">
                 {props.labels.name} *
               </div>
               <input
@@ -254,7 +254,7 @@ export function GroupClassesManagerClient(props: {
             </label>
 
             <label className="block">
-              <div className="text-sm font-medium text-slate-800">
+              <div className="text-sm font-medium text-[#3a2828]">
                 {props.labels.defaultCapacity}
               </div>
               <input
@@ -269,7 +269,7 @@ export function GroupClassesManagerClient(props: {
             </label>
 
             <label className="block">
-              <div className="text-sm font-medium text-slate-800">
+              <div className="text-sm font-medium text-[#3a2828]">
                 {props.labels.status}
               </div>
               <select

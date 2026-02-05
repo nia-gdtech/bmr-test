@@ -347,13 +347,13 @@ function CreateReservationModal({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-center justify-between">
-          <h3 className="text-lg font-semibold text-slate-800">
+          <h3 className="text-lg font-semibold text-[#3a2828]">
             {groupSessionOnly ? "Add Group Session" : "Add Schedule"}
           </h3>
           <button
             type="button"
             onClick={onClose}
-            className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+            className="rounded p-1 text-[#a89090] hover:bg-[#ebe4e4] hover:text-[#6b4f4f]"
             aria-label="Close"
           >
             <svg
@@ -460,15 +460,15 @@ function CreateReservationModal({
 
           <div className="grid grid-cols-3 gap-3">
             <div>
-              <div className="text-xs font-semibold text-slate-500 uppercase">
+              <div className="text-xs font-semibold text-[#8b6b6b] uppercase">
                 Date
               </div>
-              <div className="mt-1 rounded border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">
+              <div className="mt-1 rounded border border-[#dfd6d6] bg-[#f5f0f0] px-3 py-2 text-sm text-[#4a3535]">
                 {draft.date}
               </div>
             </div>
             <label className="block">
-              <div className="text-xs font-semibold text-slate-500 uppercase">
+              <div className="text-xs font-semibold text-[#8b6b6b] uppercase">
                 Start Time
               </div>
               <select
@@ -481,7 +481,7 @@ function CreateReservationModal({
                     setEndTime(addMinutesToHHMM(next, 60));
                   }
                 }}
-                className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+                className="mt-1 w-full rounded border border-[#dfd6d6] bg-white px-3 py-2 text-sm text-[#4a3535]"
               >
                 {startTimeOptions.map((t) => (
                   <option key={t} value={t}>
@@ -492,13 +492,13 @@ function CreateReservationModal({
             </label>
 
             <label className="block">
-              <div className="text-xs font-semibold text-slate-500 uppercase">
+              <div className="text-xs font-semibold text-[#8b6b6b] uppercase">
                 End Time
               </div>
               <select
                 value={effectiveEndTime}
                 onChange={(e) => setEndTime(e.target.value)}
-                className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+                className="mt-1 w-full rounded border border-[#dfd6d6] bg-white px-3 py-2 text-sm text-[#4a3535]"
               >
                 {endTimeOptions.map((t) => (
                   <option key={t} value={t}>
@@ -511,8 +511,8 @@ function CreateReservationModal({
 
           {/* Type selector: hidden for admin (groupSessionOnly mode) */}
           {!groupSessionOnly ? (
-            <div className="flex items-center gap-2 rounded border border-slate-200 bg-slate-50 px-3 py-2">
-              <span className="text-xs font-semibold text-slate-500 uppercase">
+            <div className="flex items-center gap-2 rounded border border-[#dfd6d6] bg-[#f5f0f0] px-3 py-2">
+              <span className="text-xs font-semibold text-[#8b6b6b] uppercase">
                 Type
               </span>
               <button
@@ -521,7 +521,7 @@ function CreateReservationModal({
                 className={
                   mode === "trial"
                     ? "bg-primary rounded px-3 py-1.5 text-xs font-semibold text-white"
-                    : "rounded bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                    : "rounded bg-white px-3 py-1.5 text-xs font-semibold text-[#4a3535] hover:bg-[#ebe4e4]"
                 }
               >
                 Trial
@@ -532,7 +532,7 @@ function CreateReservationModal({
                 className={
                   mode === "member"
                     ? "bg-primary rounded px-3 py-1.5 text-xs font-semibold text-white"
-                    : "rounded bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                    : "rounded bg-white px-3 py-1.5 text-xs font-semibold text-[#4a3535] hover:bg-[#ebe4e4]"
                 }
               >
                 Member
@@ -544,7 +544,7 @@ function CreateReservationModal({
                   className={
                     mode === "group"
                       ? "bg-primary rounded px-3 py-1.5 text-xs font-semibold text-white"
-                      : "rounded bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                      : "rounded bg-white px-3 py-1.5 text-xs font-semibold text-[#4a3535] hover:bg-[#ebe4e4]"
                   }
                 >
                   Group Class
@@ -555,7 +555,7 @@ function CreateReservationModal({
 
           <div className="grid grid-cols-2 gap-3">
             <label className="block">
-              <div className="text-xs font-semibold text-slate-500 uppercase">
+              <div className="text-xs font-semibold text-[#8b6b6b] uppercase">
                 Branch
               </div>
               <select
@@ -572,7 +572,7 @@ function CreateReservationModal({
                   setCustomerId("");
                 }}
                 disabled={Boolean(lockedBranchId)}
-                className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 disabled:bg-slate-50"
+                className="mt-1 w-full rounded border border-[#dfd6d6] bg-white px-3 py-2 text-sm text-[#4a3535] disabled:bg-[#f5f0f0]"
               >
                 {branchSelectOptions.map((b) => (
                   <option key={b.id} value={b.id}>
@@ -583,13 +583,13 @@ function CreateReservationModal({
             </label>
 
             <label className="block">
-              <div className="text-xs font-semibold text-slate-500 uppercase">
+              <div className="text-xs font-semibold text-[#8b6b6b] uppercase">
                 Trainer
               </div>
               <select
                 value={trainerId}
                 onChange={(e) => setTrainerId(e.target.value)}
-                className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+                className="mt-1 w-full rounded border border-[#dfd6d6] bg-white px-3 py-2 text-sm text-[#4a3535]"
               >
                 <option value="">Unassigned</option>
                 {filteredTrainers.map((t) => (
@@ -603,7 +603,7 @@ function CreateReservationModal({
 
           {mode === "group" ? (
             <label className="block">
-              <div className="text-xs font-semibold text-slate-500 uppercase">
+              <div className="text-xs font-semibold text-[#8b6b6b] uppercase">
                 Group Class
               </div>
               <select
@@ -616,7 +616,7 @@ function CreateReservationModal({
                     String(groupClassDefaultCapacityByName?.[next] ?? 10),
                   );
                 }}
-                className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+                className="mt-1 w-full rounded border border-[#dfd6d6] bg-white px-3 py-2 text-sm text-[#4a3535]"
               >
                 {groupClassOptions.map((name) => (
                   <option key={name} value={name}>
@@ -629,7 +629,7 @@ function CreateReservationModal({
 
           {mode === "group" ? (
             <label className="block">
-              <div className="text-xs font-semibold text-slate-500 uppercase">
+              <div className="text-xs font-semibold text-[#8b6b6b] uppercase">
                 Capacity
               </div>
               <input
@@ -638,19 +638,19 @@ function CreateReservationModal({
                 min={1}
                 value={groupCapacity}
                 onChange={(e) => setGroupCapacity(e.target.value)}
-                className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+                className="mt-1 w-full rounded border border-[#dfd6d6] bg-white px-3 py-2 text-sm text-[#4a3535]"
               />
             </label>
           ) : mode === "member" ? (
             <label className="block">
-              <div className="text-xs font-semibold text-slate-500 uppercase">
+              <div className="text-xs font-semibold text-[#8b6b6b] uppercase">
                 Member
               </div>
               <select
                 name="customerId"
                 value={customerId}
                 onChange={(e) => setCustomerId(e.target.value)}
-                className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+                className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-[#4a3535]"
               >
                 <option value="">Select member…</option>
                 {filteredMembers.map((m) => (
@@ -664,7 +664,7 @@ function CreateReservationModal({
             <>
               <div className="grid grid-cols-2 gap-3">
                 <label className="block">
-                  <div className="text-xs font-semibold text-slate-500 uppercase">
+                  <div className="text-xs font-semibold text-[#8b6b6b] uppercase">
                     DATE (IN)
                   </div>
                   <input
@@ -672,11 +672,11 @@ function CreateReservationModal({
                     type="date"
                     value={bookingDate}
                     onChange={(e) => setBookingDate(e.target.value)}
-                    className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+                    className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-[#4a3535]"
                   />
                 </label>
                 <label className="block">
-                  <div className="text-xs font-semibold text-slate-500 uppercase">
+                  <div className="text-xs font-semibold text-[#8b6b6b] uppercase">
                     F / P
                   </div>
                   <select
@@ -685,7 +685,7 @@ function CreateReservationModal({
                     onChange={(e) =>
                       setTrialType(e.target.value as "free" | "paid")
                     }
-                    className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+                    className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-[#4a3535]"
                   >
                     <option value="free">Free</option>
                     <option value="paid">Paid</option>
@@ -695,7 +695,7 @@ function CreateReservationModal({
 
               <div className="grid grid-cols-2 gap-3">
                 <label className="block">
-                  <div className="text-xs font-semibold text-slate-500 uppercase">
+                  <div className="text-xs font-semibold text-[#8b6b6b] uppercase">
                     WHATSAPP
                   </div>
                   <input
@@ -703,11 +703,11 @@ function CreateReservationModal({
                     value={trialWhatsapp}
                     onChange={(e) => setTrialWhatsapp(e.target.value)}
                     placeholder="08xxxx"
-                    className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+                    className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-[#4a3535]"
                   />
                 </label>
                 <label className="block">
-                  <div className="text-xs font-semibold text-slate-500 uppercase">
+                  <div className="text-xs font-semibold text-[#8b6b6b] uppercase">
                     NAME
                   </div>
                   <input
@@ -715,14 +715,14 @@ function CreateReservationModal({
                     value={trialName}
                     onChange={(e) => setTrialName(e.target.value)}
                     placeholder="Nama"
-                    className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+                    className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-[#4a3535]"
                   />
                 </label>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <label className="block">
-                  <div className="text-xs font-semibold text-slate-500 uppercase">
+                  <div className="text-xs font-semibold text-[#8b6b6b] uppercase">
                     AGE
                   </div>
                   <input
@@ -731,18 +731,18 @@ function CreateReservationModal({
                     value={trialAge}
                     onChange={(e) => setTrialAge(e.target.value)}
                     placeholder=""
-                    className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+                    className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-[#4a3535]"
                   />
                 </label>
                 <label className="block">
-                  <div className="text-xs font-semibold text-slate-500 uppercase">
+                  <div className="text-xs font-semibold text-[#8b6b6b] uppercase">
                     GENDER
                   </div>
                   <select
                     name="gender"
                     value={trialGender}
                     onChange={(e) => setTrialGender(e.target.value)}
-                    className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+                    className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-[#4a3535]"
                   >
                     <option value="">—</option>
                     <option value="Female">Female</option>
@@ -753,14 +753,14 @@ function CreateReservationModal({
 
               <div className="grid grid-cols-2 gap-3">
                 <label className="block">
-                  <div className="text-xs font-semibold text-slate-500 uppercase">
+                  <div className="text-xs font-semibold text-[#8b6b6b] uppercase">
                     Inquiry
                   </div>
                   <select
                     name="whyBooking"
                     value={trialWhyBooking}
                     onChange={(e) => setTrialWhyBooking(e.target.value)}
-                    className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+                    className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-[#4a3535]"
                   >
                     <option value="">—</option>
                     {trialWhyBooking &&
@@ -781,14 +781,14 @@ function CreateReservationModal({
                   </select>
                 </label>
                 <label className="block">
-                  <div className="text-xs font-semibold text-slate-500 uppercase">
+                  <div className="text-xs font-semibold text-[#8b6b6b] uppercase">
                     STATUS
                   </div>
                   <select
                     name="status"
                     value={trialStatus}
                     onChange={(e) => setTrialStatus(e.target.value)}
-                    className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+                    className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-[#4a3535]"
                   >
                     <option value="scheduled">Scheduled</option>
                     <option value="done">Done</option>
@@ -802,7 +802,7 @@ function CreateReservationModal({
           )}
 
           <label className="block">
-            <div className="text-xs font-semibold text-slate-500 uppercase">
+            <div className="text-xs font-semibold text-[#8b6b6b] uppercase">
               Notes
             </div>
             <textarea
@@ -810,7 +810,7 @@ function CreateReservationModal({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               rows={3}
-              className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+              className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-[#4a3535]"
             />
           </label>
 
@@ -819,7 +819,7 @@ function CreateReservationModal({
               type="button"
               onClick={onClose}
               disabled={isPending}
-              className="rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+              className="rounded border border-slate-200 bg-white px-3 py-2 text-sm text-[#4a3535] hover:bg-[#f5f0f0] disabled:opacity-50"
             >
               Cancel
             </button>
@@ -897,7 +897,7 @@ function SlotDetailModal({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-center justify-between">
-          <h3 className="text-lg font-semibold text-slate-800">Detail</h3>
+          <h3 className="text-lg font-semibold text-[#3a2828]">Detail</h3>
           <div className="flex items-center gap-2">
             {canManageSessions && slot.recordType === "session" ? (
               <form
@@ -994,7 +994,7 @@ function SlotDetailModal({
             <button
               type="button"
               onClick={onClose}
-              className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+              className="rounded p-1 text-[#a89090] hover:bg-slate-100 hover:text-[#6b4f4f]"
               aria-label="Close"
             >
               <svg
@@ -1026,19 +1026,19 @@ function SlotDetailModal({
                   {members.map((p) => p.name).join(", ")}
                 </Link>
               ) : (
-                <div className="text-lg font-bold text-slate-800">
+                <div className="text-lg font-bold text-[#3a2828]">
                   {members.map((p) => p.name).join(", ")}
                 </div>
               )}
             </div>
           ) : null}
 
-          <div className="flex items-center justify-between rounded bg-slate-50 px-3 py-2">
-            <span className="font-semibold text-slate-700">
+          <div className="flex items-center justify-between rounded bg-[#f5f0f0] px-3 py-2">
+            <span className="font-semibold text-[#4a3535]">
               {formatSlotTime(slot.startTime, slot.endTime)}
             </span>
             <span
-              className="rounded px-2 py-0.5 text-[0.6875rem] font-semibold text-slate-900"
+              className="rounded px-2 py-0.5 text-[0.6875rem] font-semibold text-[#390002]"
               style={{
                 backgroundColor: slot.branchId
                   ? (branchColorById.get(slot.branchId) ?? "#E2E8F0")
@@ -1051,18 +1051,18 @@ function SlotDetailModal({
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <div className="text-xs font-semibold text-slate-500 uppercase">
+              <div className="text-xs font-semibold text-[#8b6b6b] uppercase">
                 Trainer
               </div>
-              <div className="mt-1 text-slate-700">
+              <div className="mt-1 text-[#4a3535]">
                 {slot.trainerName ?? "Unassigned"}
               </div>
             </div>
             <div>
-              <div className="text-xs font-semibold text-slate-500 uppercase">
+              <div className="text-xs font-semibold text-[#8b6b6b] uppercase">
                 Type
               </div>
-              <div className="mt-1 text-slate-700">
+              <div className="mt-1 text-[#4a3535]">
                 {slot.slotType ?? slot.recordType}
               </div>
             </div>
@@ -1071,18 +1071,18 @@ function SlotDetailModal({
           {slot.recordType === "trial" ? (
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <div className="text-xs font-semibold text-slate-500 uppercase">
+                <div className="text-xs font-semibold text-[#8b6b6b] uppercase">
                   Age
                 </div>
-                <div className="mt-1 text-slate-700">
+                <div className="mt-1 text-[#4a3535]">
                   {typeof slot.age === "number" ? slot.age : "—"}
                 </div>
               </div>
               <div>
-                <div className="text-xs font-semibold text-slate-500 uppercase">
+                <div className="text-xs font-semibold text-[#8b6b6b] uppercase">
                   Gender
                 </div>
-                <div className="mt-1 text-slate-700">{slot.gender ?? "—"}</div>
+                <div className="mt-1 text-[#4a3535]">{slot.gender ?? "—"}</div>
               </div>
             </div>
           ) : null}
@@ -1090,24 +1090,24 @@ function SlotDetailModal({
           {/* Quota info for group sessions */}
           {isGroupSession(slot) && slot.capacity != null ? (
             <div className="rounded border border-slate-200 bg-slate-50 px-3 py-2">
-              <div className="text-xs font-semibold text-slate-500 uppercase">
+              <div className="text-xs font-semibold text-[#8b6b6b] uppercase">
                 Kuota Kelas
               </div>
               <div className="mt-1 flex items-center gap-2">
-                <span className="text-lg font-bold text-slate-800">
+                <span className="text-lg font-bold text-[#3a2828]">
                   {members.length}
                 </span>
-                <span className="text-slate-500">/</span>
-                <span className="text-lg font-medium text-slate-600">
+                <span className="text-[#8b6b6b]">/</span>
+                <span className="text-lg font-medium text-[#6b4f4f]">
                   {slot.capacity}
                 </span>
-                <span className="text-sm text-slate-500">peserta</span>
+                <span className="text-sm text-[#8b6b6b]">peserta</span>
                 {members.length >= slot.capacity ? (
                   <span className="ml-auto rounded bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-700">
                     Penuh
                   </span>
                 ) : (
-                  <span className="ml-auto text-xs text-slate-500">
+                  <span className="ml-auto text-xs text-[#8b6b6b]">
                     ({slot.capacity - members.length} slot tersisa)
                   </span>
                 )}
@@ -1117,10 +1117,10 @@ function SlotDetailModal({
 
           {slot.slotStatus ? (
             <div>
-              <div className="text-xs font-semibold text-slate-500 uppercase">
+              <div className="text-xs font-semibold text-[#8b6b6b] uppercase">
                 Status
               </div>
-              <div className="mt-1 text-slate-700">{slot.slotStatus}</div>
+              <div className="mt-1 text-[#4a3535]">{slot.slotStatus}</div>
             </div>
           ) : null}
 
@@ -1141,14 +1141,14 @@ function SlotDetailModal({
               }}
               className="rounded border border-slate-200 bg-slate-50 px-3 py-2"
             >
-              <div className="text-xs font-semibold text-slate-500 uppercase">
+              <div className="text-xs font-semibold text-[#8b6b6b] uppercase">
                 Update Session Status
               </div>
               <div className="mt-2 flex items-center gap-2">
                 <select
                   name="status"
                   defaultValue={normalizeSessionStatusForUi(slot.slotStatus)}
-                  className="w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+                  className="w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-[#4a3535]"
                 >
                   <option value="scheduled">scheduled</option>
                   <option value="done">done</option>
@@ -1157,7 +1157,7 @@ function SlotDetailModal({
                 <button
                   type="submit"
                   disabled={isPending}
-                  className="rounded bg-slate-800 px-3 py-2 text-sm font-medium text-white hover:bg-slate-700"
+                  className="rounded bg-[#390002] px-3 py-2 text-sm font-medium text-white hover:bg-[#550000]"
                 >
                   Save
                 </button>
@@ -1167,10 +1167,10 @@ function SlotDetailModal({
 
           {slot.notes ? (
             <div>
-              <div className="text-xs font-semibold text-slate-500 uppercase">
+              <div className="text-xs font-semibold text-[#8b6b6b] uppercase">
                 Notes
               </div>
-              <div className="mt-1 rounded bg-slate-50 px-2 py-1 whitespace-pre-wrap text-slate-600">
+              <div className="mt-1 rounded bg-slate-50 px-2 py-1 whitespace-pre-wrap text-[#6b4f4f]">
                 {slot.notes}
               </div>
             </div>
@@ -1178,7 +1178,7 @@ function SlotDetailModal({
 
           {slot.recordType === "session" ? (
             <div className="space-y-2">
-              <div className="text-xs font-semibold text-slate-500 uppercase">
+              <div className="text-xs font-semibold text-[#8b6b6b] uppercase">
                 Members ({members.length})
               </div>
               {members.length > 0 ? (
@@ -1189,12 +1189,12 @@ function SlotDetailModal({
                         {m.customerId ? (
                           <Link
                             href={`/customers/${m.customerId}`}
-                            className="text-slate-700 hover:underline"
+                            className="text-[#4a3535] hover:underline"
                           >
                             {m.name}
                           </Link>
                         ) : (
-                          <span className="text-slate-700">{m.name}</span>
+                          <span className="text-[#4a3535]">{m.name}</span>
                         )}
                         {canManageSessions ? (
                           <form
@@ -1248,7 +1248,7 @@ function SlotDetailModal({
                                 m.outcome,
                                 slot.slotStatus,
                               )}
-                              className="w-full rounded border border-slate-200 bg-white px-2 py-1 text-xs text-slate-700"
+                              className="w-full rounded border border-slate-200 bg-white px-2 py-1 text-xs text-[#4a3535]"
                             >
                               <option value="scheduled">scheduled</option>
                               <option value="done">done</option>
@@ -1257,14 +1257,14 @@ function SlotDetailModal({
                             <button
                               type="submit"
                               disabled={isPending}
-                              className="rounded bg-slate-800 px-2 py-1 text-xs font-medium text-white hover:bg-slate-700"
+                              className="rounded bg-[#390002] px-2 py-1 text-xs font-medium text-white hover:bg-[#550000]"
                             >
                               Save
                             </button>
                           </div>
                         </form>
                       ) : m.outcome ? (
-                        <div className="mt-1 text-[0.6875rem] text-slate-500">
+                        <div className="mt-1 text-[0.6875rem] text-[#8b6b6b]">
                           {effectiveSessionBookingStatus(
                             m.outcome,
                             slot.slotStatus,
@@ -1275,7 +1275,7 @@ function SlotDetailModal({
                   ))}
                 </ul>
               ) : (
-                <div className="text-sm text-slate-500">No members yet.</div>
+                <div className="text-sm text-[#8b6b6b]">No members yet.</div>
               )}
 
               {/* Add Member form - only for CS, not admin */}
@@ -1299,7 +1299,7 @@ function SlotDetailModal({
                   }}
                   className="rounded border border-slate-200 bg-slate-50 px-3 py-2"
                 >
-                  <div className="text-xs font-semibold text-slate-500 uppercase">
+                  <div className="text-xs font-semibold text-[#8b6b6b] uppercase">
                     Add Member
                   </div>
                   <div className="mt-2 flex items-center gap-2">
@@ -1307,7 +1307,7 @@ function SlotDetailModal({
                       name="customerId"
                       value={selectedMemberId}
                       onChange={(e) => setSelectedMemberId(e.target.value)}
-                      className="w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+                      className="w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-[#4a3535]"
                     >
                       <option value="">Select member…</option>
                       {eligibleMembers.map((m) => (
@@ -1334,7 +1334,7 @@ function SlotDetailModal({
             </div>
           ) : null}
 
-          <div className="text-xs text-slate-400">Date: {slot.slotDate}</div>
+          <div className="text-xs text-[#a89090]">Date: {slot.slotDate}</div>
 
           {/* Update Status - at the end */}
           {canEditTrialMember &&
@@ -1359,14 +1359,14 @@ function SlotDetailModal({
               }}
               className="rounded border border-slate-200 bg-slate-50 px-3 py-2"
             >
-              <div className="text-xs font-semibold text-slate-500 uppercase">
+              <div className="text-xs font-semibold text-[#8b6b6b] uppercase">
                 Update Status
               </div>
               <div className="mt-2 flex items-center gap-2">
                 <select
                   name="status"
                   defaultValue={slot.slotStatus ?? "scheduled"}
-                  className="w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+                  className="w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-[#4a3535]"
                 >
                   {slot.recordType === "trial" ? (
                     <>
@@ -1431,7 +1431,7 @@ function SlotDetailModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="w-full rounded bg-slate-100 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-200"
+                className="w-full rounded bg-slate-100 px-4 py-2 text-sm font-medium text-[#4a3535] hover:bg-[#dfd6d6]"
               >
                 Close
               </button>
@@ -1561,11 +1561,11 @@ function EditReservationModal({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-center justify-between">
-          <h3 className="text-lg font-semibold text-slate-800">Edit</h3>
+          <h3 className="text-lg font-semibold text-[#3a2828]">Edit</h3>
           <button
             type="button"
             onClick={onClose}
-            className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+            className="rounded p-1 text-[#a89090] hover:bg-slate-100 hover:text-[#6b4f4f]"
             aria-label="Close"
           >
             <svg
@@ -1626,7 +1626,7 @@ function EditReservationModal({
 
           <div className="grid grid-cols-3 gap-3">
             <label className="block">
-              <div className="text-xs font-semibold text-slate-500 uppercase">
+              <div className="text-xs font-semibold text-[#8b6b6b] uppercase">
                 Date
               </div>
               <input
@@ -1634,18 +1634,18 @@ function EditReservationModal({
                 type="date"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+                className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-[#4a3535]"
               />
             </label>
             <label className="block">
-              <div className="text-xs font-semibold text-slate-500 uppercase">
+              <div className="text-xs font-semibold text-[#8b6b6b] uppercase">
                 Start Time
               </div>
               <select
                 name={slot.recordType === "trial" ? "trialTime" : "startTime"}
                 value={startTime}
                 onChange={(e) => setStartTime(e.target.value)}
-                className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+                className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-[#4a3535]"
               >
                 {startTimeOptions.map((t) => (
                   <option key={t} value={t}>
@@ -1657,13 +1657,13 @@ function EditReservationModal({
 
             {slot.recordType === "member" ? (
               <label className="block">
-                <div className="text-xs font-semibold text-slate-500 uppercase">
+                <div className="text-xs font-semibold text-[#8b6b6b] uppercase">
                   End Time
                 </div>
                 <select
                   value={effectiveEndTime}
                   onChange={(e) => setEndTime(e.target.value)}
-                  className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+                  className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-[#4a3535]"
                 >
                   {endTimeOptions.map((t) => (
                     <option key={t} value={t}>
@@ -1676,10 +1676,10 @@ function EditReservationModal({
               <div />
             )}
             <div>
-              <div className="text-xs font-semibold text-slate-500 uppercase">
+              <div className="text-xs font-semibold text-[#8b6b6b] uppercase">
                 Type
               </div>
-              <div className="mt-1 rounded border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">
+              <div className="mt-1 rounded border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-[#4a3535]">
                 {slot.recordType}
               </div>
             </div>
@@ -1687,7 +1687,7 @@ function EditReservationModal({
 
           <div className="grid grid-cols-2 gap-3">
             <label className="block">
-              <div className="text-xs font-semibold text-slate-500 uppercase">
+              <div className="text-xs font-semibold text-[#8b6b6b] uppercase">
                 Branch
               </div>
               <select
@@ -1710,7 +1710,7 @@ function EditReservationModal({
                     setCustomerId("");
                 }}
                 disabled={Boolean(lockedBranchId)}
-                className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 disabled:bg-slate-50"
+                className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-[#4a3535] disabled:bg-slate-50"
               >
                 {branchSelectOptions.map((b) => (
                   <option key={b.id} value={b.id}>
@@ -1721,13 +1721,13 @@ function EditReservationModal({
             </label>
 
             <label className="block">
-              <div className="text-xs font-semibold text-slate-500 uppercase">
+              <div className="text-xs font-semibold text-[#8b6b6b] uppercase">
                 Trainer
               </div>
               <select
                 value={trainerId}
                 onChange={(e) => setTrainerId(e.target.value)}
-                className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+                className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-[#4a3535]"
               >
                 <option value="">Unassigned</option>
                 {filteredTrainers.map((t) => (
@@ -1741,14 +1741,14 @@ function EditReservationModal({
 
           {slot.recordType === "member" ? (
             <label className="block">
-              <div className="text-xs font-semibold text-slate-500 uppercase">
+              <div className="text-xs font-semibold text-[#8b6b6b] uppercase">
                 Member
               </div>
               <select
                 name="customerId"
                 value={customerId}
                 onChange={(e) => setCustomerId(e.target.value)}
-                className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+                className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-[#4a3535]"
               >
                 <option value="">Select member…</option>
                 {filteredMembers.map((m) => (
@@ -1762,7 +1762,7 @@ function EditReservationModal({
             <>
               <div className="grid grid-cols-2 gap-3">
                 <label className="block">
-                  <div className="text-xs font-semibold text-slate-500 uppercase">
+                  <div className="text-xs font-semibold text-[#8b6b6b] uppercase">
                     Booking Date
                   </div>
                   <input
@@ -1770,11 +1770,11 @@ function EditReservationModal({
                     type="date"
                     value={bookingDate}
                     onChange={(e) => setBookingDate(e.target.value)}
-                    className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+                    className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-[#4a3535]"
                   />
                 </label>
                 <label className="block">
-                  <div className="text-xs font-semibold text-slate-500 uppercase">
+                  <div className="text-xs font-semibold text-[#8b6b6b] uppercase">
                     F / P
                   </div>
                   <select
@@ -1783,7 +1783,7 @@ function EditReservationModal({
                     onChange={(e) =>
                       setTrialType(e.target.value as "free" | "paid")
                     }
-                    className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+                    className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-[#4a3535]"
                   >
                     <option value="free">Free</option>
                     <option value="paid">Paid</option>
@@ -1793,7 +1793,7 @@ function EditReservationModal({
 
               <div className="grid grid-cols-2 gap-3">
                 <label className="block">
-                  <div className="text-xs font-semibold text-slate-500 uppercase">
+                  <div className="text-xs font-semibold text-[#8b6b6b] uppercase">
                     Whatsapp
                   </div>
                   <input
@@ -1801,11 +1801,11 @@ function EditReservationModal({
                     value={trialWhatsapp}
                     onChange={(e) => setTrialWhatsapp(e.target.value)}
                     placeholder="08xxxx"
-                    className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+                    className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-[#4a3535]"
                   />
                 </label>
                 <label className="block">
-                  <div className="text-xs font-semibold text-slate-500 uppercase">
+                  <div className="text-xs font-semibold text-[#8b6b6b] uppercase">
                     Name
                   </div>
                   <input
@@ -1813,14 +1813,14 @@ function EditReservationModal({
                     value={trialName}
                     onChange={(e) => setTrialName(e.target.value)}
                     placeholder="Nama"
-                    className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+                    className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-[#4a3535]"
                   />
                 </label>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <label className="block">
-                  <div className="text-xs font-semibold text-slate-500 uppercase">
+                  <div className="text-xs font-semibold text-[#8b6b6b] uppercase">
                     Age
                   </div>
                   <input
@@ -1828,18 +1828,18 @@ function EditReservationModal({
                     inputMode="numeric"
                     value={trialAge}
                     onChange={(e) => setTrialAge(e.target.value)}
-                    className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+                    className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-[#4a3535]"
                   />
                 </label>
                 <label className="block">
-                  <div className="text-xs font-semibold text-slate-500 uppercase">
+                  <div className="text-xs font-semibold text-[#8b6b6b] uppercase">
                     Gender
                   </div>
                   <select
                     name="gender"
                     value={trialGender}
                     onChange={(e) => setTrialGender(e.target.value)}
-                    className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+                    className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-[#4a3535]"
                   >
                     <option value="">—</option>
                     <option value="Female">Female</option>
@@ -1850,14 +1850,14 @@ function EditReservationModal({
 
               <div className="grid grid-cols-2 gap-3">
                 <label className="block">
-                  <div className="text-xs font-semibold text-slate-500 uppercase">
+                  <div className="text-xs font-semibold text-[#8b6b6b] uppercase">
                     Inquiry
                   </div>
                   <select
                     name="whyBooking"
                     value={trialWhyBooking}
                     onChange={(e) => setTrialWhyBooking(e.target.value)}
-                    className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+                    className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-[#4a3535]"
                   >
                     <option value="">—</option>
                     {trialWhyBooking &&
@@ -1878,14 +1878,14 @@ function EditReservationModal({
                   </select>
                 </label>
                 <label className="block">
-                  <div className="text-xs font-semibold text-slate-500 uppercase">
+                  <div className="text-xs font-semibold text-[#8b6b6b] uppercase">
                     Status
                   </div>
                   <select
                     name="status"
                     value={trialStatus}
                     onChange={(e) => setTrialStatus(e.target.value)}
-                    className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+                    className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-[#4a3535]"
                   >
                     <option value="scheduled">Scheduled</option>
                     <option value="done">Done</option>
@@ -1899,7 +1899,7 @@ function EditReservationModal({
           )}
 
           <label className="block">
-            <div className="text-xs font-semibold text-slate-500 uppercase">
+            <div className="text-xs font-semibold text-[#8b6b6b] uppercase">
               Notes
             </div>
             <textarea
@@ -1907,7 +1907,7 @@ function EditReservationModal({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               rows={3}
-              className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+              className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-[#4a3535]"
             />
           </label>
 
@@ -1916,7 +1916,7 @@ function EditReservationModal({
               type="button"
               onClick={onClose}
               disabled={isPending}
-              className="rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
+              className="rounded border border-slate-200 bg-white px-3 py-2 text-sm text-[#4a3535] hover:bg-[#f5f0f0]"
             >
               Cancel
             </button>
@@ -2289,7 +2289,7 @@ export function ScheduleGridView({
 
   if (rowsByDate.size === 0) {
     return (
-      <div className="rounded border border-slate-200 bg-slate-50 p-8 text-center text-sm text-slate-500">
+      <div className="rounded border border-slate-200 bg-slate-50 p-8 text-center text-sm text-[#8b6b6b]">
         No days to display.
       </div>
     );
@@ -2310,7 +2310,7 @@ export function ScheduleGridView({
               <div className="text-sm font-medium leading-snug">{toast.message}</div>
               <button
                 type="button"
-                className="ml-auto text-slate-400 hover:text-slate-600"
+                className="ml-auto text-[#a89090] hover:text-[#6b4f4f]"
                 onClick={() => setToast(null)}
                 aria-label="Close"
               >
@@ -2326,13 +2326,13 @@ export function ScheduleGridView({
         <table className="w-full table-fixed border-collapse text-[0.625rem] sm:text-[0.6875rem]">
           <thead>
             <tr className="bg-slate-100">
-              <th className="sticky left-0 top-0 z-30 w-[96px] min-w-[96px] border-r border-b border-slate-200 bg-slate-100 px-2 py-1.5 text-left font-semibold text-slate-600">
+              <th className="sticky left-0 top-0 z-30 w-[96px] min-w-[96px] border-r border-b border-slate-200 bg-slate-100 px-2 py-1.5 text-left font-semibold text-[#6b4f4f]">
                 Trainer
               </th>
               {DISPLAY_TIME_SLOTS.map((time) => (
                 <th
                   key={time}
-                  className="sticky top-0 z-20 w-[36px] min-w-[36px] border-r border-b border-slate-200 bg-slate-100 px-0.5 py-1.5 text-center font-medium text-slate-500"
+                  className="sticky top-0 z-20 w-[36px] min-w-[36px] border-r border-b border-slate-200 bg-slate-100 px-0.5 py-1.5 text-center font-medium text-[#8b6b6b]"
                 >
                   {time}
                 </th>
@@ -2359,16 +2359,16 @@ export function ScheduleGridView({
                 <Fragment key={dateKey}>
                   {/* Date header row - clickable to collapse/expand */}
                   <tr
-                    className="bg-slate-100 cursor-pointer hover:bg-slate-200/80 transition-colors"
+                    className="bg-slate-100 cursor-pointer hover:bg-[#dfd6d6]/80 transition-colors"
                     onClick={() => toggleDayCollapse(dateKey)}
                   >
                     <td
                       colSpan={DISPLAY_TIME_SLOTS.length + 1}
-                      className="border-b border-slate-200 px-3 py-2 text-xs font-bold text-slate-700"
+                      className="border-b border-slate-200 px-3 py-2 text-xs font-bold text-[#4a3535]"
                     >
                       <div className="flex flex-wrap items-center gap-2">
                         <svg
-                          className={`h-3.5 w-3.5 text-slate-500 transition-transform ${isCollapsed ? "" : "rotate-90"}`}
+                          className={`h-3.5 w-3.5 text-[#8b6b6b] transition-transform ${isCollapsed ? "" : "rotate-90"}`}
                           fill="none"
                           viewBox="0 0 24 24"
                           stroke="currentColor"
@@ -2377,7 +2377,7 @@ export function ScheduleGridView({
                           <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
                         </svg>
                         <span>{dateDisplay}</span>
-                        <span className="text-[0.5625rem] font-normal text-slate-500">
+                        <span className="text-[0.5625rem] font-normal text-[#8b6b6b]">
                           ({rows.length} trainer{rows.length === 1 ? "" : "s"})
                         </span>
                         {branchEntries.length ? (
@@ -2385,7 +2385,7 @@ export function ScheduleGridView({
                             {branchEntries.map(([code, bId]) => (
                               <span
                                 key={code}
-                                className="rounded px-1.5 py-0.5 text-[0.5625rem] font-semibold text-slate-900"
+                                className="rounded px-1.5 py-0.5 text-[0.5625rem] font-semibold text-[#390002]"
                                 style={{
                                   backgroundColor: bId
                                     ? (branchColorById.get(bId) ?? "#E2E8F0")
@@ -2415,13 +2415,13 @@ export function ScheduleGridView({
                         <td className="sticky left-0 z-10 w-[96px] min-w-[96px] border-r border-b border-slate-200 bg-inherit px-2 py-1">
                           <div className="flex items-center justify-between gap-2">
                             <span
-                              className="truncate font-medium text-slate-700"
+                              className="truncate font-medium text-[#4a3535]"
                               title={row.trainerName}
                             >
                               {row.trainerName}
                             </span>
                             <span
-                              className="rounded px-1.5 py-0.5 text-[0.5625rem] font-semibold text-slate-900"
+                              className="rounded px-1.5 py-0.5 text-[0.5625rem] font-semibold text-[#390002]"
                               style={{
                                 backgroundColor: row.branchId
                                   ? (branchColorById.get(row.branchId) ?? "#E2E8F0")
@@ -2452,7 +2452,7 @@ export function ScheduleGridView({
                                         DISPLAY_TIME_SLOTS[cellIndex],
                                       )
                                     }
-                                    className="h-full w-full px-1 py-2 text-[0.625rem] text-transparent hover:bg-slate-100/60 hover:text-slate-500 focus:ring-1 focus:ring-blue-400 focus:outline-none focus:ring-inset"
+                                    className="h-full w-full px-1 py-2 text-[0.625rem] text-transparent hover:bg-slate-100/60 hover:text-[#8b6b6b] focus:ring-1 focus:ring-blue-400 focus:outline-none focus:ring-inset"
                                     title="Create"
                                   >
                                     +
@@ -2489,7 +2489,7 @@ export function ScheduleGridView({
                               ? "bg-orange-500"
                               : cell.slot.recordType === "session"
                                 ? "bg-slate-500"
-                                : "bg-blue-500";
+                                : "bg-[#B11226]";
 
                           return (
                             <td
@@ -2511,11 +2511,11 @@ export function ScheduleGridView({
                                     {typeLabel}
                                   </span>
                                   <div className="min-w-0 flex-1 overflow-hidden">
-                                    <div className="overflow-hidden text-[0.625rem] leading-tight font-medium text-ellipsis whitespace-nowrap text-slate-800">
+                                    <div className="overflow-hidden text-[0.625rem] leading-tight font-medium text-ellipsis whitespace-nowrap text-[#3a2828]">
                                       {memberText}
                                     </div>
                                     {cell.slot.slotStatus && (
-                                      <div className="overflow-hidden text-ellipsis whitespace-nowrap text-[0.5625rem] text-slate-500">
+                                      <div className="overflow-hidden text-ellipsis whitespace-nowrap text-[0.5625rem] text-[#8b6b6b]">
                                         {cell.slot.slotStatus}
                                       </div>
                                     )}

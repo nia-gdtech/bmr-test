@@ -46,13 +46,13 @@ export default async function SaleDetailPage({
         <div className="soft-panel">
           <div className="text-sm font-medium">Sale</div>
           <dl className="mt-3 grid grid-cols-3 gap-x-3 gap-y-2 text-sm">
-            <dt className="col-span-1 text-slate-600">Date</dt>
-            <dd className="col-span-2 text-slate-900">
+            <dt className="col-span-1 text-[#6b4f4f]">Date</dt>
+            <dd className="col-span-2 text-[#390002]">
               {new Date(sale.date).toLocaleDateString()}
             </dd>
 
-            <dt className="col-span-1 text-slate-600">Member</dt>
-            <dd className="col-span-2 text-slate-900">
+            <dt className="col-span-1 text-[#]600">Member</dt>
+            <dd className="col-span-2 text-[#390002]">
               <Link
                 href={`/customers/${sale.customerId}`}
                 className="soft-link"
@@ -61,36 +61,36 @@ export default async function SaleDetailPage({
               </Link>
             </dd>
 
-            <dt className="col-span-1 text-slate-600">Branch</dt>
-            <dd className="col-span-2 text-slate-900">
+            <dt className="col-span-1 text-[#6b4f4f]">Branch</dt>
+            <dd className="col-span-2 text-[#390002]">
               {sale.branch.code ?? sale.branch.name}
             </dd>
 
-            <dt className="col-span-1 text-slate-600">Package</dt>
-            <dd className="col-span-2 text-slate-900">{sale.package.name}</dd>
+            <dt className="col-span-1 text-[#6b4f4f]">Package</dt>
+            <dd className="col-span-2 text-[#390002]">{sale.package.name}</dd>
 
-            <dt className="col-span-1 text-slate-600">Base Price</dt>
-            <dd className="col-span-2 text-slate-900">
+            <dt className="col-span-1 text-[#6b4f4f]">Base Price</dt>
+            <dd className="col-span-2 text-[#390002]">
               {sale.basePrice.toLocaleString()}
             </dd>
 
-            <dt className="col-span-1 text-slate-600">Discount</dt>
-            <dd className="col-span-2 text-slate-900">
+            <dt className="col-span-1 text-[#6b4f4f]">Discount</dt>
+            <dd className="col-span-2 text-[#390002]">
               {(sale.discount ?? 0).toLocaleString()}
             </dd>
 
-            <dt className="col-span-1 text-slate-600">Final Price</dt>
-            <dd className="col-span-2 text-slate-900">
+            <dt className="col-span-1 text-[#6b4f4f]">Final Price</dt>
+            <dd className="col-span-2 text-[#390002]">
               {sale.finalPrice.toLocaleString()}
             </dd>
 
-            <dt className="col-span-1 text-slate-600">Payment</dt>
-            <dd className="col-span-2 text-slate-900">
+            <dt className="col-span-1 text-[#6b4f4f]">Payment</dt>
+            <dd className="col-span-2 text-[#390002]">
               {sale.paymentStatus}
               {sale.paymentMethod ? ` (${sale.paymentMethod})` : ""}
             </dd>
 
-            <dt className="col-span-1 text-slate-600">Notes</dt>
+            <dt className="col-span-1 text-[#6b4f4f]">Notes</dt>
             <dd className="col-span-2 text-slate-900">{sale.notes ?? "—"}</dd>
           </dl>
         </div>

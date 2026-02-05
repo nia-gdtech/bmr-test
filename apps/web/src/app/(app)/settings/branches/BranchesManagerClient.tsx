@@ -204,14 +204,14 @@ export function BranchesManagerClient(props: {
           <tbody>
             {props.branches.length === 0 ? (
               <tr>
-                <td colSpan={6} className="py-6 text-sm text-slate-600">
+                <td colSpan={6} className="py-6 text-sm text-[#6b4f4f]">
                   {props.labels.empty}
                 </td>
               </tr>
             ) : (
               props.branches.map((b) => (
                 <tr key={b.id}>
-                  <td className="soft-td font-medium text-slate-900">{b.name}</td>
+                  <td className="soft-td font-medium text-[#390002]">{b.name}</td>
                   <td className="soft-td">{b.code ?? "-"}</td>
                   <td className="soft-td">
                     <span className="inline-flex items-center gap-2" title={b.color}>
@@ -257,7 +257,7 @@ export function BranchesManagerClient(props: {
 
       <dialog
         ref={dialogRef}
-        className="fixed left-1/2 top-1/2 w-full max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-xl border border-slate-200 p-0 shadow-xl"
+        className="fixed left-1/2 top-1/2 w-full max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-xl border border-[#dfd6d6] p-0 shadow-xl"
         onClick={(e) => {
           // Close when clicking backdrop.
           if (e.target === dialogRef.current) close();
@@ -266,10 +266,10 @@ export function BranchesManagerClient(props: {
         <div className="max-h-[90vh] overflow-auto p-5">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <div className="text-base font-semibold text-slate-900">
+              <div className="text-base font-semibold text-[#390002]">
                 {mode === "create" ? props.labels.add : props.labels.edit}
               </div>
-              <div className="mt-1 text-xs text-slate-600">
+              <div className="mt-1 text-xs text-[#6b4f4f]">
                 {mode === "create"
                   ? "Create a new branch."
                   : "Update branch details."}
@@ -299,7 +299,7 @@ export function BranchesManagerClient(props: {
             }}
           >
             <label className="block">
-              <div className="text-sm font-medium text-slate-800">{props.labels.name} *</div>
+              <div className="text-sm font-medium text-[#3a2828]">{props.labels.name} *</div>
               <input
                 name="name"
                 required
@@ -311,7 +311,7 @@ export function BranchesManagerClient(props: {
 
             <div className="grid gap-3 md:grid-cols-2">
               <label className="block">
-                <div className="text-sm font-medium text-slate-800">{props.labels.code}</div>
+                <div className="text-sm font-medium text-[#3a2828]">{props.labels.code}</div>
                 <input
                   name="code"
                   className="soft-input mt-2 w-full"
@@ -321,7 +321,7 @@ export function BranchesManagerClient(props: {
               </label>
 
               <label className="block">
-                <div className="text-sm font-medium text-slate-800">{props.labels.status}</div>
+                <div className="text-sm font-medium text-[#3a2828]">{props.labels.status}</div>
                 <select
                   name="status"
                   className="soft-select mt-2 w-full"
@@ -334,9 +334,9 @@ export function BranchesManagerClient(props: {
             </div>
 
             <label className="block">
-              <div className="text-sm font-medium text-slate-800">{props.labels.color}</div>
+              <div className="text-sm font-medium text-[#3a2828]">{props.labels.color}</div>
               <input type="hidden" name="color" value={draftColor} />
-              <div className="mt-2 grid grid-cols-10 gap-1 rounded border border-slate-200 bg-white p-2">
+              <div className="mt-2 grid grid-cols-10 gap-1 rounded border border-[#dfd6d6] bg-white p-2">
                 {COLOR_PRESETS.map((c) => {
                   const isActive = c.toUpperCase() === String(draftColor).toUpperCase();
                   return (
@@ -345,7 +345,7 @@ export function BranchesManagerClient(props: {
                       type="button"
                       className={
                         "h-6 w-6 rounded border " +
-                        (isActive ? "border-slate-900 ring-2 ring-slate-900/30" : "border-slate-200")
+                        (isActive ? "border-[#390002] ring-2 ring-[#390002]/30" : "border-[#dfd6d6]")
                       }
                       style={{ backgroundColor: c }}
                       onClick={() => setDraftColor(c)}
@@ -361,7 +361,7 @@ export function BranchesManagerClient(props: {
                   type="color"
                   value={draftColor}
                   onChange={(e) => setDraftColor(e.currentTarget.value.toUpperCase())}
-                  className="h-[42px] w-[42px] cursor-pointer rounded border border-slate-200 bg-white p-0"
+                  className="h-[42px] w-[42px] cursor-pointer rounded border border-[#dfd6d6] bg-white p-0"
                   aria-label="Pick custom color"
                   title="Pick custom color"
                 />
@@ -376,7 +376,7 @@ export function BranchesManagerClient(props: {
                   placeholder="#RRGGBB"
                 />
               </div>
-              <div className="mt-1 text-xs text-slate-600">Example: <span className="font-mono">#1E293B</span></div>
+              <div className="mt-1 text-xs text-[#6b4f4f]">Example: <span className="font-mono">#1E293B</span></div>
             </label>
 
             <div className="mt-2 flex items-center justify-end gap-2">

@@ -436,7 +436,7 @@ export default async function KpiConductPage({
           className="flex flex-wrap items-end gap-3"
         >
           <label className="block">
-            <div className="text-xs text-slate-600">Month</div>
+            <div className="text-xs text-[#6b4f4f]">Month</div>
             <input
               name="trainerMonth"
               type="month"
@@ -446,7 +446,7 @@ export default async function KpiConductPage({
           </label>
 
           <label className="block">
-            <div className="text-xs text-slate-600">Period</div>
+            <div className="text-xs text-[#6b4f4f]">Period</div>
             <select
               name="trainerMode"
               defaultValue={trainerMode}
@@ -466,17 +466,17 @@ export default async function KpiConductPage({
         />
       </div>
 
-      <div className="mt-4 rounded-xl bg-white/60 p-4 text-sm text-slate-700 shadow-sm">
+      <div className="mt-4 rounded-xl bg-white/60 p-4 text-sm text-[#4a3535] shadow-sm">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <div>
-            <span className="text-slate-500">Done items:</span>{" "}
-            <span className="font-semibold text-slate-900">
+            <span className="text-[#8b6b6b]">Done items:</span>{" "}
+            <span className="font-semibold text-[#390002]">
               {trainerConductItemsCount}
             </span>
           </div>
           <div>
-            <span className="text-slate-500">Total units:</span>{" "}
-            <span className="font-semibold text-slate-900">
+            <span className="text-[#8b6b6b]">Total units:</span>{" "}
+            <span className="font-semibold text-[#390002]">
               {nf1.format(trainerConductGrandTotal.totalUnits)}
             </span>
           </div>
@@ -485,7 +485,7 @@ export default async function KpiConductPage({
 
       <div className="mt-4 space-y-3">
         {trainerKpiList.length === 0 ? (
-          <div className="rounded-lg bg-white/70 p-4 text-sm text-slate-700">
+          <div className="rounded-lg bg-white/70 p-4 text-sm text-[#4a3535]">
             No trainer conduct data for this period.
           </div>
         ) : (
@@ -497,7 +497,7 @@ export default async function KpiConductPage({
                   <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl p-4 hover:bg-white/80 transition-colors [&::-webkit-details-marker]:hidden">
                     <div className="flex items-center gap-3">
                       <svg
-                        className="h-4 w-4 text-slate-500 transition-transform group-open:rotate-90"
+                        className="h-4 w-4 text-[#8b6b6b] transition-transform group-open:rotate-90"
                         fill="none"
                         viewBox="0 0 24 24"
                         stroke="currentColor"
@@ -506,7 +506,7 @@ export default async function KpiConductPage({
                         <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
                       </svg>
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-sm font-semibold text-slate-900">{branchLabel}</span>
+                        <span className="text-sm font-semibold text-[#390002]">{branchLabel}</span>
                         {group.branchId ? (
                           <BranchPill
                             code={group.branchCode}
@@ -519,14 +519,14 @@ export default async function KpiConductPage({
                       </div>
                     </div>
                     <div className="flex items-center gap-3">
-                      <span className="text-sm font-semibold text-slate-700 tabular-nums">
+                      <span className="text-sm font-semibold text-[#4a3535] tabular-nums">
                         {nf1.format(group.totals.totalUnits)} units
                       </span>
-                      <span className="text-xs text-slate-500 group-open:hidden">Click to expand</span>
+                      <span className="text-xs text-[#8b6b6b] group-open:hidden">Click to expand</span>
                     </div>
                   </summary>
 
-                  <div className="border-t border-slate-100 overflow-x-auto">
+                  <div className="border-t border-[#e8dede] overflow-x-auto">
                     <table className="min-w-[800px] w-full border-separate border-spacing-0 text-sm">
                       <thead>
                         <tr className="soft-thead text-left text-xs font-semibold tracking-wide uppercase">
@@ -549,9 +549,9 @@ export default async function KpiConductPage({
                           return (
                             <tr
                               key={trainer.id}
-                              className="bg-white/60 hover:bg-slate-50/80 transition-colors"
+                              className="bg-white/60 hover:bg-[#f5f0f0]/80 transition-colors"
                             >
-                              <td className="soft-td font-medium text-slate-900">
+                              <td className="soft-td font-medium text-[#390002]">
                                 <a href={`/employees/${trainer.id}`} className="soft-link">
                                   {trainer.name}
                                 </a>
@@ -579,8 +579,8 @@ export default async function KpiConductPage({
                             </tr>
                           );
                         })}
-                        <tr className="bg-slate-50/70">
-                          <td className="soft-td font-semibold text-slate-800">
+                        <tr className="bg-[#f5f0f0]/70">
+                          <td className="soft-td font-semibold text-[#3a2828]">
                             Total {branchLabel}
                           </td>
                           <td className="soft-td text-center tabular-nums font-semibold">

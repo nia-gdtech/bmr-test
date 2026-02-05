@@ -51,10 +51,10 @@ export function ColumnFilter({
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        className={`ml-1 inline-flex h-5 w-5 items-center justify-center rounded text-xs hover:bg-slate-200/50 ${
+        className={`ml-1 inline-flex h-5 w-5 items-center justify-center rounded text-xs hover:bg-[#dfd6d6]/50 ${
           hasFilter
-            ? "bg-blue-100 text-blue-700"
-            : "text-slate-400 hover:text-slate-600"
+            ? "bg-[#fce8ea] text-[#920012]"
+            : "text-[#a89090] hover:text-[#6b4f4f]"
         }`}
         title="Filter"
       >
@@ -75,12 +75,12 @@ export function ColumnFilter({
       </button>
 
       {open && (
-        <div className="absolute top-full left-0 z-50 mt-1 min-w-[140px] rounded-md border border-slate-200 bg-white py-1 shadow-lg">
+        <div className="absolute top-full left-0 z-50 mt-1 min-w-[140px] rounded-md border border-[#dfd6d6] bg-white py-1 shadow-lg">
           <button
             type="button"
             onClick={() => applyFilter("")}
-            className={`block w-full px-3 py-1.5 text-left text-xs hover:bg-slate-100 ${
-              !currentValue ? "bg-blue-50 font-medium text-blue-700" : ""
+            className={`block w-full px-3 py-1.5 text-left text-xs hover:bg-[#ebe4e4] ${
+              !currentValue ? "bg-[#fef5f6] font-medium text-[#920012]" : ""
             }`}
           >
             {allLabel}
@@ -90,9 +90,9 @@ export function ColumnFilter({
               key={opt.value}
               type="button"
               onClick={() => applyFilter(opt.value)}
-              className={`block w-full px-3 py-1.5 text-left text-xs hover:bg-slate-100 ${
+              className={`block w-full px-3 py-1.5 text-left text-xs hover:bg-[#ebe4e4] ${
                 currentValue === opt.value
-                  ? "bg-blue-50 font-medium text-blue-700"
+                  ? "bg-[#fef5f6] font-medium text-[#920012]"
                   : ""
               }`}
             >

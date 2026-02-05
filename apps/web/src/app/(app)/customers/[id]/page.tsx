@@ -153,7 +153,7 @@ export default async function CustomerDetailPage({
         <div className="mb-4 flex items-center gap-2">
           <Link
             href="/customers"
-            className="text-slate-500 hover:text-slate-700"
+            className="text-[#8b6b6b] hover:text-[#4a3535]"
           >
             <svg
               className="h-5 w-5"
@@ -169,7 +169,7 @@ export default async function CustomerDetailPage({
               />
             </svg>
           </Link>
-          <h1 className="text-xl font-semibold text-slate-900">
+          <h1 className="text-xl font-semibold text-[#390002]">
             Customer Not Found
           </h1>
         </div>
@@ -184,7 +184,7 @@ export default async function CustomerDetailPage({
         <div className="flex items-center gap-3">
           <Link
             href="/customers"
-            className="rounded-md p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+            className="rounded-md p-1 text-[#]500 hover:bg-[#ebe4e4] hover:text-[#4a3535]"
             title="Back to Customers"
           >
             <svg
@@ -202,10 +202,10 @@ export default async function CustomerDetailPage({
             </svg>
           </Link>
           <div>
-            <h1 className="text-xl font-semibold text-slate-900">
+            <h1 className="text-xl font-semibold text-[#390002]">
               {customer.fullName}
             </h1>
-            <p className="text-sm text-slate-500">
+            <p className="text-sm text-[#8b6b6b]">
               Customer profile and history
             </p>
           </div>
@@ -242,38 +242,38 @@ export default async function CustomerDetailPage({
           </div>
 
           <dl className="mt-3 grid grid-cols-3 gap-x-3 gap-y-2 text-sm">
-            <dt className="col-span-1 text-slate-600">Global status</dt>
-            <dd className="col-span-2 text-slate-900">
+            <dt className="col-span-1 text-[#6b4f4f]">Global status</dt>
+            <dd className="col-span-2 text-[#390002]">
               <span className="soft-badge">
                 {GLOBAL_STATUS_LABELS[customer.globalStatus as keyof typeof GLOBAL_STATUS_LABELS] ??
                   String(customer.globalStatus)}
               </span>
             </dd>
 
-            <dt className="col-span-1 text-slate-600">Phone</dt>
-            <dd className="col-span-2 text-slate-900">
+            <dt className="col-span-1 text-[#6b4f4f]">Phone</dt>
+            <dd className="col-span-2 text-[#390002]">
               {customer.phone ?? "—"}
             </dd>
 
-            <dt className="col-span-1 text-slate-600">Email</dt>
-            <dd className="col-span-2 text-slate-900">
+            <dt className="col-span-1 text-[#6b4f4f]">Email</dt>
+            <dd className="col-span-2 text-[#390002]">
               {customer.email ?? "—"}
             </dd>
 
-            <dt className="col-span-1 text-slate-600">DOB</dt>
-            <dd className="col-span-2 text-slate-900">
+            <dt className="col-span-1 text-[#6b4f4f]">DOB</dt>
+            <dd className="col-span-2 text-[#390002]">
               {customer.dateOfBirth
                 ? new Date(customer.dateOfBirth).toLocaleDateString()
                 : "—"}
             </dd>
 
-            <dt className="col-span-1 text-slate-600">Gender</dt>
-            <dd className="col-span-2 text-slate-900">
+            <dt className="col-span-1 text-[#6b4f4f]">Gender</dt>
+            <dd className="col-span-2 text-[#390002]">
               {customer.gender ?? "—"}
             </dd>
 
-            <dt className="col-span-1 text-slate-600">Address</dt>
-            <dd className="col-span-2 text-slate-900">
+            <dt className="col-span-1 text-[#6b4f4f]">Address</dt>
+            <dd className="col-span-2 text-[#390002]">
               {customer.address ?? "—"}
             </dd>
           </dl>
@@ -291,14 +291,14 @@ export default async function CustomerDetailPage({
             </div>
           ) : null}
 
-          <details className="mt-4 rounded-md border border-slate-200 bg-white/50 p-3">
-            <summary className="cursor-pointer text-sm font-medium text-slate-800">
+          <details className="mt-4 rounded-md border border-[#dfd6d6] bg-white/50 p-3">
+            <summary className="cursor-pointer text-sm font-medium text-[#3a2828]">
               View counseling details
             </summary>
-            <div className="mt-3 text-sm text-slate-700">
+            <div className="mt-3 text-sm text-[#4a3535]">
               {customer.counseling ? (
                 <div>
-                  <div className="text-xs text-slate-600">Stored payload</div>
+                  <div className="text-xs text-[#6b4f4f]">Stored payload</div>
                   <pre className="mt-2 max-h-80 overflow-auto rounded-md bg-slate-950/10 p-3 text-xs text-slate-900">
                     {JSON.stringify(customer.counseling.payload, null, 2)}
                   </pre>
@@ -315,7 +315,7 @@ export default async function CustomerDetailPage({
           <div className="flex items-center justify-between gap-3">
             <div>
               <div className="text-sm font-medium">Assessment Images</div>
-              <div className="mt-1 text-xs text-slate-600">
+              <div className="mt-1 text-xs text-[#6b4f4f]">
                 Upload assessment screenshots/photos (image only).
               </div>
             </div>
@@ -370,7 +370,7 @@ export default async function CustomerDetailPage({
                   href={img.imageUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="group overflow-hidden rounded-lg border border-slate-200 bg-white/60"
+                  className="group overflow-hidden rounded-lg border border-[#dfd6d6] bg-white/60"
                   title="Open image"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -381,7 +381,7 @@ export default async function CustomerDetailPage({
                     loading="lazy"
                   />
                   <div className="p-3">
-                    <div className="text-xs text-slate-500">
+                    <div className="text-xs text-[#8b6b6b]">
                       {new Date(img.createdAt).toLocaleString()}
                       {img.uploadedByRole ? ` • ${img.uploadedByRole}` : ""}
                       {img.uploadedByEmployee?.name
@@ -399,7 +399,7 @@ export default async function CustomerDetailPage({
             </div>
           )}
 
-          <details className="mt-6 rounded-md border border-slate-200 bg-white/40 p-3">
+          <details className="mt-6 rounded-md border border-[#dfd6d6] bg-white/40 p-3">
             <summary className="cursor-pointer text-sm font-medium text-slate-800">
               Legacy assessment table
             </summary>
@@ -412,20 +412,20 @@ export default async function CustomerDetailPage({
                 {customer.assessments.map((a) => (
                   <div
                     key={a.id}
-                    className="rounded-md border border-slate-200 bg-white/50 p-3"
+                    className="rounded-md border border-[#dfd6d6] bg-white/50 p-3"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="text-sm font-medium text-slate-900">
                         {new Date(a.createdAt).toLocaleString()}
                       </div>
-                      <div className="text-xs text-slate-500">
+                      <div className="text-xs text-[#8b6b6b]">
                         {a.items.length} item(s)
                       </div>
                     </div>
 
                     {a.notes ? (
-                      <div className="mt-2 text-sm text-slate-700">
-                        <span className="text-slate-500">Notes:</span> {a.notes}
+                      <div className="mt-2 text-sm text-[#4a3535]">
+                        <span className="text-[#8b6b6b]">Notes:</span> {a.notes}
                       </div>
                     ) : null}
 
@@ -433,7 +433,7 @@ export default async function CustomerDetailPage({
                       <div className="mt-3 overflow-auto">
                         <table className="w-full text-sm">
                           <thead>
-                            <tr className="text-left text-xs font-semibold tracking-wide text-slate-500 uppercase">
+                            <tr className="text-left text-xs font-semibold tracking-wide text-[#8b6b6b] uppercase">
                               <th className="py-2">Category</th>
                               <th className="py-2">Test</th>
                               <th className="py-2">Side</th>
@@ -445,7 +445,7 @@ export default async function CustomerDetailPage({
                             {a.items.map((it) => (
                               <tr
                                 key={it.id}
-                                className="border-t border-slate-200"
+                                className="border-t border-[#dfd6d6]"
                               >
                                 <td className="py-2 pr-3">{it.category}</td>
                                 <td className="py-2 pr-3">{it.testName}</td>
@@ -497,7 +497,7 @@ export default async function CustomerDetailPage({
                     ? isExpired(s.pass.expiresAt)
                     : false;
                   return (
-                    <tr key={s.id} className="text-xs text-slate-700">
+                    <tr key={s.id} className="text-xs text-[#4a3535]">
                       <td className="soft-td">
                         {new Date(s.date).toISOString().slice(0, 10)}
                       </td>
@@ -573,7 +573,7 @@ export default async function CustomerDetailPage({
               </thead>
               <tbody>
                 {customer.trialReservations.map((tr) => (
-                  <tr key={tr.id} className="text-xs text-slate-700">
+                  <tr key={tr.id} className="text-xs text-[#4a3535]">
                     <td className="soft-td">
                       {new Date(tr.bookingDate).toISOString().slice(0, 10)}
                     </td>
@@ -632,7 +632,7 @@ export default async function CustomerDetailPage({
               </thead>
               <tbody>
                 {customer.memberReservations.map((mr) => (
-                  <tr key={mr.id} className="text-xs text-slate-700">
+                  <tr key={mr.id} className="text-xs text-[#4a3535]">
                     <td className="soft-td">
                       {new Date(mr.date).toISOString().slice(0, 10)}
                     </td>
