@@ -4,16 +4,9 @@ import Link from "next/link";
 import { getLocale, t } from "@/lib/i18n";
 import {
   deleteEmployeeAction,
-  updateSessionBookingNotesAction,
 } from "@/app/(app)/employees/actions";
 import { DeleteEmployeeButton } from "./_components/DeleteEmployeeButton";
-import { AssessmentModalButton } from "./_components/AssessmentModal";
 import { AutoRefreshQueryForm } from "@/components/AutoRefreshQueryForm";
-
-function fmtTime(d: Date | null | undefined): string {
-  if (!d) return "—";
-  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-}
 
 function parseYearMonth(
   value: string | undefined,
@@ -188,79 +181,6 @@ export default async function EmployeeDetailPage({
   const role = await getRole();
   const canEdit = role === "admin";
 
-  const conductSessions = isTrainer
-    ? await prisma.classSession.findMany({
-        where: {
-          trainerId: id,
-          status: { in: ["done", "confirmed"] },
-          date: { gte: conductStartDate, lte: conductEndDate },
-        },
-        orderBy: [
-          { date: "desc" },
-          { startTime: "desc" },
-          { createdAt: "desc" },
-        ],
-        take: 500,
-        include: {
-          bookings: {
-            select: {
-              id: true,
-              status: true,
-              notes: true,
-              customer: { select: { id: true, fullName: true } },
-            },
-          },
-        },
-      })
-    : [];
-
-  // Get member reservations for conduct history is now the same as above (memberReservations)
-
-  // Build conduct history from ClassSession bookings + MemberReservation
-  const conductRowsFromClass = conductSessions.flatMap((s) =>
-    s.bookings.map((b) => ({
-      bookingId: b.id,
-      date: s.date,
-      startTime: s.startTime,
-      endTime: s.endTime,
-      customerId: b.customer.id,
-      customerName: b.customer.fullName,
-      attendanceStatus: b.status,
-      notes: b.notes ?? "",
-      source: "class" as const,
-      packageName: null as string | null,
-    })),
-  );
-
-  const conductRowsFromMember = memberReservations
-    .filter((r) => r.customer)
-    .map((r) => {
-      const activePass = r.customer?.passes?.[0];
-      const packageName = activePass?.sale?.package?.name ?? null;
-      return {
-        bookingId: r.id,
-        date: r.date,
-        startTime: r.startTime,
-        endTime: r.endTime,
-        customerId: r.customer!.id,
-        customerName: r.customer!.fullName,
-        attendanceStatus: "done" as const,
-        notes: "",
-        source: "member" as const,
-        packageName,
-      };
-    });
-
-  const conductRows = [...conductRowsFromClass, ...conductRowsFromMember].sort(
-    (a, b) => {
-      const dateCompare = new Date(b.date).getTime() - new Date(a.date).getTime();
-      if (dateCompare !== 0) return dateCompare;
-      const aTime = a.startTime?.getTime() ?? 0;
-      const bTime = b.startTime?.getTime() ?? 0;
-      return bTime - aTime;
-    },
-  );
-
   return (
     <div>
       <div className="mb-6 flex items-center justify-between">
@@ -393,7 +313,7 @@ export default async function EmployeeDetailPage({
             {/* Header with month navigation */}
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <div className="text-sm font-medium">Trainer Conduct</div>
+                <div className="text-sm font-medium">Trainer Conduct (Summary)</div>
                 <div className="mt-1 text-xs text-slate-600">
                   Session history and summary for {monthLabel}
                 </div>
@@ -476,118 +396,44 @@ export default async function EmployeeDetailPage({
               const totalUnits =
                 freeTrialUnits + paidTrialUnits + paidSessionUnits + groupClassUnits;
               return (
-                <div className="mt-4 grid gap-3 sm:grid-cols-5">
-                  <div className="rounded-lg bg-white/60 p-3 text-center">
-                    <div className="text-xs font-medium tracking-wide text-slate-500 uppercase">Free Trial</div>
-                    <div className="mt-1 text-xl font-bold text-slate-900">{nf1.format(freeTrialUnits)}</div>
-                  </div>
-                  <div className="rounded-lg bg-white/60 p-3 text-center">
-                    <div className="text-xs font-medium tracking-wide text-slate-500 uppercase">Paid Trial</div>
-                    <div className="mt-1 text-xl font-bold text-slate-900">{nf1.format(paidTrialUnits)}</div>
-                  </div>
-                  <div className="rounded-lg bg-white/60 p-3 text-center">
-                    <div className="text-xs font-medium tracking-wide text-slate-500 uppercase">Paid Session</div>
-                    <div className="mt-1 text-xl font-bold text-slate-900">{nf1.format(paidSessionUnits)}</div>
-                  </div>
-                  <div className="rounded-lg bg-white/60 p-3 text-center">
-                    <div className="text-xs font-medium tracking-wide text-slate-500 uppercase">Group Class</div>
-                    <div className="mt-1 text-xl font-bold text-slate-900">{nf1.format(groupClassUnits)}</div>
-                  </div>
-                  <div className="rounded-lg bg-white/60 p-3 text-center">
-                    <div className="text-xs font-medium tracking-wide text-slate-500 uppercase">Total</div>
-                    <div className="mt-1 text-xl font-bold text-slate-900">{nf1.format(totalUnits)}</div>
+                <div className="mt-4 rounded-xl bg-white/60">
+                  <div className="grid grid-cols-1 divide-y divide-slate-200/70 sm:grid-cols-5 sm:divide-x sm:divide-y-0">
+                    <div className="p-3 text-center">
+                      <div className="text-[0.7rem] font-medium tracking-wide text-slate-500 uppercase">Free Trial</div>
+                      <div className="mt-1 text-xl font-bold text-slate-900">{nf1.format(freeTrialUnits)}</div>
+                    </div>
+                    <div className="p-3 text-center">
+                      <div className="text-[0.7rem] font-medium tracking-wide text-slate-500 uppercase">Paid Trial</div>
+                      <div className="mt-1 text-xl font-bold text-slate-900">{nf1.format(paidTrialUnits)}</div>
+                    </div>
+                    <div className="p-3 text-center">
+                      <div className="text-[0.7rem] font-medium tracking-wide text-slate-500 uppercase">Paid Session</div>
+                      <div className="mt-1 text-xl font-bold text-slate-900">{nf1.format(paidSessionUnits)}</div>
+                    </div>
+                    <div className="p-3 text-center">
+                      <div className="text-[0.7rem] font-medium tracking-wide text-slate-500 uppercase">Group Class</div>
+                      <div className="mt-1 text-xl font-bold text-slate-900">{nf1.format(groupClassUnits)}</div>
+                    </div>
+                    <div className="p-3 text-center">
+                      <div className="text-[0.7rem] font-medium tracking-wide text-slate-500 uppercase">Total</div>
+                      <div className="mt-1 text-xl font-bold text-slate-900">{nf1.format(totalUnits)}</div>
+                    </div>
                   </div>
                 </div>
               );
             })()}
 
-            {/* History table */}
-            {conductRows.length === 0 ? (
-              <div className="mt-4 text-sm text-slate-600">
-                No conducted sessions found in {monthLabel}.
+            <div className="mt-4 flex flex-col items-center gap-3 text-center">
+              <div className="text-xs text-slate-600">
+                Detailed conduct history (customers, packages, assessments) is available in the KPI report.
               </div>
-            ) : (
-              <div className="soft-table-wrap mt-4">
-                <table className="w-full border-separate border-spacing-0 text-sm">
-                  <thead>
-                    <tr className="soft-thead text-center text-xs font-semibold tracking-wide uppercase">
-                      <th className="soft-th">Date</th>
-                      <th className="soft-th">Time</th>
-                      <th className="soft-th">Customer</th>
-                      <th className="soft-th">Package</th>
-                      <th className="soft-th">Notes</th>
-                      <th className="soft-th">Assessment</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {conductRows.map((r) => (
-                      <tr key={`${r.source}-${r.bookingId}`} className="bg-white/60">
-                        <td className="soft-td text-center text-slate-900">
-                          {new Date(r.date).toLocaleDateString()}
-                        </td>
-                        <td className="soft-td text-center text-slate-700">
-                          {fmtTime(r.startTime)}–{fmtTime(r.endTime)}
-                        </td>
-                        <td className="soft-td text-center font-medium text-slate-900">
-                          <Link
-                            href={`/customers/${r.customerId}`}
-                            className="soft-link"
-                          >
-                            {r.customerName}
-                          </Link>
-                        </td>
-                        <td className="soft-td text-center text-slate-700">
-                          {r.source === "member" && r.packageName ? (
-                            <span className="inline-flex items-center rounded bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-700">
-                              {r.packageName}
-                            </span>
-                          ) : r.source === "member" ? (
-                            <span className="text-xs text-slate-400">Member</span>
-                          ) : (
-                            <span className="inline-flex items-center rounded bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">
-                              Class
-                            </span>
-                          )}
-                        </td>
-                        <td className="soft-td text-center">
-                          {r.source === "class" ? (
-                            <form
-                              action={updateSessionBookingNotesAction.bind(
-                                null,
-                                r.bookingId,
-                                id,
-                              )}
-                              className="flex items-center justify-center gap-2"
-                            >
-                              <input
-                                name="notes"
-                                defaultValue={r.notes}
-                                className="soft-input w-full max-w-[150px]"
-                                placeholder="Add note..."
-                              />
-                              <button
-                                type="submit"
-                                className="soft-button text-xs"
-                              >
-                                Save
-                              </button>
-                            </form>
-                          ) : (
-                            <span className="text-xs text-slate-400">—</span>
-                          )}
-                        </td>
-                        <td className="soft-td text-center">
-                          <AssessmentModalButton
-                            customerId={r.customerId}
-                            customerName={r.customerName}
-                          />
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
+              <Link
+                href={`/kpi/conduct/${id}?trainerMonth=${encodeURIComponent(conductMonthValue)}&trainerMode=branch#history`}
+                className="btn-primary"
+              >
+                open conduct history
+              </Link>
+            </div>
           </div>
         ) : null}
       </div>

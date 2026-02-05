@@ -3,8 +3,10 @@ import { BranchPill } from "@/components/BranchPill";
 import { getBranchId, getRole } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { getLocale } from "@/lib/i18n";
+import { AssessmentModalButton } from "@/app/(app)/employees/[id]/_components/AssessmentModal";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { isAllowed } from "@/lib/routeAccess";
 
 export const dynamic = "force-dynamic";
 
@@ -114,10 +116,48 @@ type HistoryRow = {
   };
   kind: "freeTrial" | "paidTrial" | "paidSession" | "groupSession";
   kindLabel: string;
-  units: number;
   durationMins: number | null;
-  customers: Array<{ id: string; name: string }>;
+  customer: { id: string; name: string } | null;
+  packageName: string | null;
 };
+
+function packageBadge(kind: HistoryRow["kind"]): {
+  letter: "M" | "T" | "G";
+  typeColorClass: string;
+  dotClassName: string;
+  dotTitle: string;
+} {
+  if (kind === "freeTrial") {
+    return {
+      letter: "T",
+      typeColorClass: "bg-orange-500",
+      dotClassName: "bg-amber-400",
+      dotTitle: "Free",
+    };
+  }
+  if (kind === "paidTrial") {
+    return {
+      letter: "T",
+      typeColorClass: "bg-orange-500",
+      dotClassName: "bg-emerald-500",
+      dotTitle: "Paid",
+    };
+  }
+  if (kind === "paidSession") {
+    return {
+      letter: "M",
+      typeColorClass: "bg-blue-500",
+      dotClassName: "bg-emerald-500",
+      dotTitle: "Paid",
+    };
+  }
+  return {
+    letter: "G",
+    typeColorClass: "bg-purple-500",
+    dotClassName: "bg-emerald-500",
+    dotTitle: "Paid",
+  };
+}
 
 export default async function KpiConductTrainerHistoryPage({
   params,
@@ -142,8 +182,10 @@ export default async function KpiConductTrainerHistoryPage({
   const branchParam = typeof sp.branchId === "string" ? sp.branchId : undefined;
   const fyParam = typeof sp.fy === "string" ? sp.fy : undefined;
 
-  const scopedBranchId = role === "cs" && branchId ? branchId : null;
-  const selectedBranchId = scopedBranchId ?? (branchParam && branchParam !== "__all__" ? branchParam : null);
+  const scopedBranchId =
+    (role === "cs" || role === "trainer") && branchId ? branchId : null;
+  const selectedBranchId =
+    scopedBranchId ?? (branchParam && branchParam !== "__all__" ? branchParam : null);
 
   const selectedMonth = (() => {
     const parsed = parseYearMonth(trainerMonthParam);
@@ -256,7 +298,20 @@ export default async function KpiConductTrainerHistoryPage({
             status: true,
           },
         },
-        customer: { select: { id: true, fullName: true } },
+        customer: {
+          select: {
+            id: true,
+            fullName: true,
+            passes: {
+              where: { status: "active" },
+              orderBy: { createdAt: "desc" },
+              take: 1,
+              select: {
+                sale: { select: { package: { select: { name: true } } } },
+              },
+            },
+          },
+        },
       },
       take: 5000,
     }),
@@ -286,6 +341,7 @@ export default async function KpiConductTrainerHistoryPage({
         },
         bookings: {
           select: {
+            id: true,
             customer: {
               select: { id: true, fullName: true },
             },
@@ -297,6 +353,35 @@ export default async function KpiConductTrainerHistoryPage({
   ]);
 
   const rows: HistoryRow[] = [];
+
+  const totals = (() => {
+    const trialDone = {
+      freeTrial: trialRows.filter((r) => r.trialType === "free").length,
+      paidTrial: trialRows.filter((r) => r.trialType === "paid").length,
+    };
+
+    const paidSession = memberRows.reduce((sum, r) => {
+      const units =
+        r.startTime && r.endTime
+          ? conductUnitsFromSession({ startTime: r.startTime, endTime: r.endTime })
+          : 1;
+      return sum + units;
+    }, 0);
+
+    const groupSession = classRows.reduce((sum, s) => {
+      const units = conductUnitsFromSession({ startTime: s.startTime, endTime: s.endTime });
+      return sum + units;
+    }, 0);
+
+    const total = trialDone.freeTrial + trialDone.paidTrial + paidSession + groupSession;
+    return {
+      freeTrial: trialDone.freeTrial,
+      paidTrial: trialDone.paidTrial,
+      paidSession,
+      groupSession,
+      total,
+    };
+  })();
 
   for (const r of trialRows) {
     if (!r.trialAt || !r.branch) continue;
@@ -316,24 +401,20 @@ export default async function KpiConductTrainerHistoryPage({
       },
       kind: r.trialType === "paid" ? "paidTrial" : "freeTrial",
       kindLabel: r.trialType === "paid" ? "Paid Trial" : "Free Trial",
-      units: 1,
       durationMins: null,
-      customers:
-        customerId && customerName
-          ? [{ id: customerId, name: customerName }]
-          : [],
+      customer:
+        customerId && customerName ? { id: customerId, name: customerName } : null,
+      packageName: null,
     });
   }
 
   for (const r of memberRows) {
-    const units =
-      r.startTime && r.endTime
-        ? conductUnitsFromSession({ startTime: r.startTime, endTime: r.endTime })
-        : 1;
     const durationMins =
       r.startTime && r.endTime
         ? durationMinsFromSession({ startTime: r.startTime, endTime: r.endTime })
         : null;
+    const activePass = r.customer?.passes?.[0];
+    const packageName = activePass?.sale?.package?.name ?? null;
     rows.push({
       id: r.id,
       date: r.date,
@@ -348,38 +429,61 @@ export default async function KpiConductTrainerHistoryPage({
       },
       kind: "paidSession",
       kindLabel: "Paid Session",
-      units,
       durationMins,
-      customers: r.customer?.id && r.customer.fullName ? [{ id: r.customer.id, name: r.customer.fullName }] : [],
+      customer: r.customer?.id && r.customer.fullName ? { id: r.customer.id, name: r.customer.fullName } : null,
+      packageName,
     });
   }
 
   for (const s of classRows) {
-    const units = conductUnitsFromSession({ startTime: s.startTime, endTime: s.endTime });
     const durationMins = durationMinsFromSession({ startTime: s.startTime, endTime: s.endTime });
-    const customers = s.bookings
-      .map((b) => ({ id: b.customer.id, name: b.customer.fullName }))
-      .filter((c) => Boolean(c.id) && Boolean(c.name));
-    rows.push({
-      id: s.id,
-      date: s.date,
-      startTime: s.startTime,
-      endTime: s.endTime,
-      branch: {
-        id: s.branch.id,
-        name: s.branch.name,
-        code: s.branch.code,
-        color: s.branch.color,
-        status: s.branch.status,
-      },
-      kind: s.kind,
-      kindLabel:
-        kindLabel(s.kind) +
-        (s.kind === "groupSession" && s.groupName ? ` · ${s.groupName}` : ""),
-      units,
-      durationMins,
-      customers,
-    });
+    const kindText =
+      kindLabel(s.kind) +
+      (s.kind === "groupSession" && s.groupName ? ` · ${s.groupName}` : "");
+
+    if (!s.bookings.length) {
+      rows.push({
+        id: s.id,
+        date: s.date,
+        startTime: s.startTime,
+        endTime: s.endTime,
+        branch: {
+          id: s.branch.id,
+          name: s.branch.name,
+          code: s.branch.code,
+          color: s.branch.color,
+          status: s.branch.status,
+        },
+        kind: s.kind,
+        kindLabel: kindText,
+        durationMins,
+        customer: null,
+        packageName: null,
+      });
+      continue;
+    }
+
+    for (const b of s.bookings) {
+      const customer = b.customer?.id && b.customer.fullName ? { id: b.customer.id, name: b.customer.fullName } : null;
+      rows.push({
+        id: b.id,
+        date: s.date,
+        startTime: s.startTime,
+        endTime: s.endTime,
+        branch: {
+          id: s.branch.id,
+          name: s.branch.name,
+          code: s.branch.code,
+          color: s.branch.color,
+          status: s.branch.status,
+        },
+        kind: s.kind,
+        kindLabel: kindText,
+        durationMins,
+        customer,
+        packageName: null,
+      });
+    }
   }
 
   const windowStartMs = windowInfo.start.getTime();
@@ -397,24 +501,20 @@ export default async function KpiConductTrainerHistoryPage({
     return at - bt;
   });
 
-  const totals = rowsInWindow.reduce(
-    (acc, r) => {
-      if (r.kind === "freeTrial") acc.freeTrial += r.units;
-      else if (r.kind === "paidTrial") acc.paidTrial += r.units;
-      else if (r.kind === "groupSession") acc.groupSession += r.units;
-      else acc.paidSession += r.units;
-      acc.total += r.units;
-      return acc;
-    },
-    { freeTrial: 0, paidTrial: 0, paidSession: 0, groupSession: 0, total: 0 },
-  );
-
   const backQs = new URLSearchParams();
   backQs.set("trainerMonth", trainerMonthValue);
   backQs.set("trainerMode", trainerMode);
   if (fyParam) backQs.set("fy", fyParam);
   if (branchParam) backQs.set("branchId", branchParam);
-  const backHref = `/kpi?${backQs.toString()}`;
+
+  const backToKpiHref = `/kpi?${backQs.toString()}`;
+  const backHref =
+    role === "trainer"
+      ? "/kpi/conduct/me"
+      : isAllowed("/kpi", role)
+        ? backToKpiHref
+        : "/kpi/conduct";
+  const backTitle = isAllowed("/kpi", role) ? "Back to KPI" : "Back";
 
   const timeFmt = new Intl.DateTimeFormat(locale, {
     hour: "2-digit",
@@ -434,7 +534,7 @@ export default async function KpiConductTrainerHistoryPage({
             <Link
               href={backHref}
               className="rounded-md p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-700"
-              title="Back to KPI"
+              title={backTitle}
             >
               <BackIcon className="h-6 w-6" />
             </Link>
@@ -519,7 +619,7 @@ export default async function KpiConductTrainerHistoryPage({
               No sessions for this period.
             </div>
           ) : (
-            <table className="w-full border-separate border-spacing-0 text-sm">
+            <table id="history" className="w-full border-separate border-spacing-0 text-sm">
               <thead>
                 <tr className="soft-thead text-left text-xs font-semibold tracking-wide uppercase">
                   <th className="soft-th">Date</th>
@@ -527,12 +627,20 @@ export default async function KpiConductTrainerHistoryPage({
                   <th className="soft-th">Branch</th>
                   <th className="soft-th">Kind</th>
                   <th className="soft-th text-center">Duration (min)</th>
-                  <th className="soft-th">Customers</th>
+                  <th className="soft-th">Customer</th>
+                  <th className="soft-th">Package</th>
+                  <th className="soft-th">Assessment</th>
                 </tr>
               </thead>
               <tbody>
                 {rowsInWindow.map((s) => {
-                  const customers = s.customers;
+                  const badge = packageBadge(s.kind);
+                  const packageText =
+                    s.kind === "paidSession"
+                      ? s.packageName ?? "Member"
+                      : s.kind === "freeTrial" || s.kind === "paidTrial"
+                        ? "Trial"
+                        : "Group";
                   return (
                     <tr key={s.id} className="bg-white/60">
                       <td className="soft-td whitespace-nowrap font-medium text-slate-900">
@@ -558,17 +666,44 @@ export default async function KpiConductTrainerHistoryPage({
                         {typeof s.durationMins === "number" ? s.durationMins : "—"}
                       </td>
                       <td className="soft-td text-slate-700">
-                        {customers.length ? (
-                          customers.map((c, idx) => (
-                            <span key={c.id}>
-                              {idx > 0 ? ", " : null}
-                              <Link href={`/customers/${c.id}`} className="soft-link">
-                                {c.name}
-                              </Link>
-                            </span>
-                          ))
+                        {s.customer ? (
+                          <Link
+                            href={`/customers/${s.customer.id}`}
+                            className="soft-link text-slate-900 hover:text-slate-900"
+                          >
+                            {s.customer.name}
+                          </Link>
                         ) : (
                           "—"
+                        )}
+                      </td>
+                      <td className="soft-td text-slate-700">
+                        <div className="flex min-w-0 items-center gap-2">
+                          <span
+                            className={`h-2 w-2 rounded-full ${badge.dotClassName}`}
+                            title={badge.dotTitle}
+                          />
+                          <span
+                            className={`${badge.typeColorClass} mt-0.5 flex h-3 w-3 flex-shrink-0 items-center justify-center rounded text-[0.5rem] font-bold text-white`}
+                            title={badge.letter}
+                          >
+                            {badge.letter}
+                          </span>
+                          <span className="min-w-0 truncate text-slate-700" title={packageText}>
+                            {packageText}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="soft-td">
+                        {s.customer ? (
+                          <div className="flex justify-start">
+                            <AssessmentModalButton
+                              customerId={s.customer.id}
+                              customerName={s.customer.name}
+                            />
+                          </div>
+                        ) : (
+                          <span className="text-xs text-slate-400">—</span>
                         )}
                       </td>
                     </tr>

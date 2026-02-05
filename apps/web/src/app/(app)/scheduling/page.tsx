@@ -82,7 +82,7 @@ export default async function SchedulingPage({
   const locale = await getLocale();
   const role = await getRole();
   const branchId = await getBranchId();
-  const scopedBranchId = role === "cs" && branchId ? branchId : null;
+  const scopedBranchId = (role === "cs" || role === "trainer") && branchId ? branchId : null;
   const canEditStatus = can(role, "scheduling.manage");
   const canManageSessions = role === "admin" || role === "cs";
   const canCreateGroupSession = role === "admin";

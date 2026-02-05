@@ -105,7 +105,8 @@ export default async function CustomersPage({
   const packageParam =
     typeof sp.packageId === "string" ? sp.packageId.trim() : "";
 
-  const scopedBranchId = role === "cs" && branchId ? branchId : null;
+  const scopedBranchId =
+    (role === "cs" || role === "trainer") && branchId ? branchId : null;
 
   const globalStatusFilter =
     statusParam !== "all"

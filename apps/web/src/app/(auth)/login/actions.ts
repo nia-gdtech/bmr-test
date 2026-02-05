@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { clearBranchId, clearRole, setBranchId, setRole } from "@/lib/auth";
 import type { Role } from "@/lib/roles";
 import { roles } from "@/lib/roles";
+import { isAllowed } from "@/lib/routeAccess";
 
 export async function loginAction(formData: FormData) {
   const role = String(formData.get("role") ?? "");
@@ -23,7 +24,14 @@ export async function loginAction(formData: FormData) {
       await setBranchId(null);
     }
 
-    redirect(nextPath.startsWith("/") ? nextPath : "/scheduling");
+    const defaultNext = "/scheduling";
+    const candidate = nextPath.startsWith("/") ? nextPath : "";
+    const candidatePath = candidate.split("?")[0]?.split("#")[0] ?? "";
+    const safeNext =
+      candidate && candidatePath && isAllowed(candidatePath, role as Role)
+        ? candidate
+        : defaultNext;
+    redirect(safeNext);
   }
 
   // fallback

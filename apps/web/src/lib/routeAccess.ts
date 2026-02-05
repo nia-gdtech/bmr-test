@@ -58,7 +58,7 @@ const accessRules: Array<{ prefix: string; roles: Role[] }> = [
   },
   {
     prefix: "/kpi",
-    roles: ["marketing", "management"],
+    roles: ["marketing", "management", "cs"],
   },
   {
     prefix: "/scheduling",

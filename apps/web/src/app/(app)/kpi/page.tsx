@@ -1378,40 +1378,38 @@ export default async function KpiPage({
       <div>
         {/* Trainer Conduct KPI - full content with collapsible branches */}
         {canSeeTrainerConduct ? (
-          <details className="group mt-4 rounded-xl bg-white/60 shadow-sm">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl p-4 hover:bg-white/80 transition-colors [&::-webkit-details-marker]:hidden">
-              <div className="flex items-center gap-3">
-                <svg
-                  className="h-4 w-4 text-slate-500 transition-transform group-open:rotate-90"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  strokeWidth={2}
-                >
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-                </svg>
-                <div>
-                  <div className="text-sm font-semibold text-slate-900">
-                    🧑‍🏫 Trainer Conduct KPI
-                  </div>
-                  <div className="mt-0.5 text-xs text-slate-600">
-                    {trainerWindow.label}
+          scopedBranchId ? (
+            <details className="group mt-4 rounded-xl bg-white/60 shadow-sm" open>
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl p-4 hover:bg-white/80 transition-colors [&::-webkit-details-marker]:hidden">
+                <div className="flex items-center gap-3">
+                  <svg
+                    className="h-4 w-4 text-slate-500 transition-transform group-open:rotate-90"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    strokeWidth={2}
+                  >
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+                  </svg>
+                  <div>
+                    <div className="text-sm font-semibold text-slate-900">
+                      🧑‍🏫 Trainer Conduct KPI
+                    </div>
+                    <div className="mt-0.5 text-xs text-slate-600">
+                      {trainerWindow.label}
+                    </div>
                   </div>
                 </div>
-              </div>
-            </summary>
+              </summary>
 
-            <div className="border-t border-slate-100 px-4 pb-4 pt-3">
-              <div className="flex flex-wrap items-end justify-between gap-3">
+              <div className="border-t border-slate-100 px-4 pb-4 pt-3">
+                <div className="flex flex-wrap items-end justify-between gap-3">
                 <AutoRefreshQueryForm
                   action="/kpi"
                   className="flex flex-wrap items-end gap-3"
                 >
-                  {/* Preserve other params */}
                   <input type="hidden" name="fy" value={String(fiscalYearEnd)} />
-                  {selectedBranchId && selectedBranchId !== ALL_BRANCHES && (
-                    <input type="hidden" name="branchId" value={selectedBranchId} />
-                  )}
+                  <input type="hidden" name="branchId" value={scopedBranchId} />
                   <label className="block">
                     <div className="text-xs text-slate-600">Month</div>
                     <input
@@ -1441,150 +1439,91 @@ export default async function KpiPage({
                   rows={conductCsvRows}
                   label="Download CSV"
                 />
-              </div>
+                </div>
 
-              <div className="mt-4 space-y-3">
+                <div className="mt-4">
                 {trainerKpiList.length === 0 ? (
                   <div className="rounded-lg bg-white/70 p-4 text-sm text-slate-700">
                     No trainer conduct data for this period.
                   </div>
                 ) : (
                   <>
-                    {trainerConductByBranch.map((group) => {
-                      const branchLabel = group.branchName ?? "No branch";
-                      return (
-                        <details key={group.key} className="group/branch rounded-xl bg-white/60 shadow-sm">
-                          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl p-4 hover:bg-white/80 transition-colors [&::-webkit-details-marker]:hidden">
-                            <div className="flex items-center gap-3">
-                              <svg
-                                className="h-4 w-4 text-slate-500 transition-transform group-open/branch:rotate-90"
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                stroke="currentColor"
-                                strokeWidth={2}
+                    <div className="overflow-x-auto rounded-xl bg-white/60 shadow-sm">
+                      <table className="min-w-[800px] w-full border-separate border-spacing-0 text-sm">
+                        <thead>
+                          <tr className="soft-thead text-left text-xs font-semibold tracking-wide uppercase">
+                            <th className="soft-th">Trainer</th>
+                            <th className="soft-th !text-center tabular-nums">Free Trial</th>
+                            <th className="soft-th !text-center tabular-nums">Paid Trial</th>
+                            <th className="soft-th !text-center tabular-nums">Paid Session</th>
+                            <th className="soft-th !text-center tabular-nums">Group Class</th>
+                            <th className="soft-th !text-center tabular-nums">Total</th>
+                            <th className="soft-th w-28 min-w-[120px] !text-center">Detail</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {(trainerConductByBranch[0]?.rows ?? []).map((trainer) => {
+                            const qs = new URLSearchParams();
+                            qs.set("trainerMonth", trainerMonthValue);
+                            qs.set("trainerMode", trainerMode);
+                            const historyHref = `/kpi/conduct/${trainer.id}?${qs.toString()}`;
+
+                            return (
+                              <tr
+                                key={trainer.id}
+                                className="bg-white/60 hover:bg-slate-50/80 transition-colors"
                               >
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-                              </svg>
-                              <div className="flex flex-wrap items-center gap-2">
-                                <span className="text-sm font-semibold text-slate-900">{branchLabel}</span>
-                                {group.branchId ? (
-                                  <BranchPill
-                                    code={group.branchCode}
-                                    name={group.branchName}
-                                    color={group.branchColor}
-                                    status={group.branchStatus}
-                                    className="text-[10px]"
-                                  />
-                                ) : null}
-                              </div>
-                            </div>
-                            <div className="flex items-center gap-3">
-                              <span className="text-sm font-semibold text-slate-700 tabular-nums">
-                                {nf1.format(group.totals.totalUnits)} units
-                              </span>
-                            </div>
-                          </summary>
-
-                          <div className="border-t border-slate-100 overflow-x-auto">
-                            <table className="min-w-[800px] w-full border-separate border-spacing-0 text-sm">
-                              <thead>
-                                <tr className="soft-thead text-left text-xs font-semibold tracking-wide uppercase">
-                                  <th className="soft-th">Trainer</th>
-                                  <th className="soft-th !text-center tabular-nums">Free Trial</th>
-                                  <th className="soft-th !text-center tabular-nums">Paid Trial</th>
-                                  <th className="soft-th !text-center tabular-nums">Paid Session</th>
-                                  <th className="soft-th !text-center tabular-nums">Group Class</th>
-                                  <th className="soft-th !text-center tabular-nums">Total</th>
-                                  <th className="soft-th w-28 min-w-[120px] !text-center">Detail</th>
-                                </tr>
-                              </thead>
-                              <tbody>
-                                {group.rows.map((trainer) => {
-                                  const qs = new URLSearchParams();
-                                  qs.set("trainerMonth", trainerMonthValue);
-                                  qs.set("trainerMode", trainerMode);
-                                  const historyHref = `/kpi/conduct/${trainer.id}?${qs.toString()}`;
-
-                                  return (
-                                    <tr
-                                      key={trainer.id}
-                                      className="bg-white/60 hover:bg-slate-50/80 transition-colors"
+                                <td className="soft-td font-medium text-slate-900">
+                                  <a href={`/employees/${trainer.id}`} className="soft-link">
+                                    {trainer.name}
+                                  </a>
+                                </td>
+                                <td className="soft-td !text-center tabular-nums">
+                                  {nf1.format(trainer.freeTrialUnits)}
+                                </td>
+                                <td className="soft-td !text-center tabular-nums">
+                                  {nf1.format(trainer.paidTrialUnits)}
+                                </td>
+                                <td className="soft-td !text-center tabular-nums">
+                                  {nf1.format(trainer.paidSessionUnits)}
+                                </td>
+                                <td className="soft-td !text-center tabular-nums">
+                                  {nf1.format(trainer.groupSessionUnits)}
+                                </td>
+                                <td className="soft-td !text-center tabular-nums font-semibold">
+                                  {trainer.totalUnitsLabel}
+                                </td>
+                                <td className="soft-td text-center">
+                                  <Link
+                                    href={historyHref}
+                                    className="inline-flex items-center gap-2 whitespace-nowrap rounded-md px-2.5 py-1 text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+                                    title="View detail"
+                                    aria-label={`View detail for ${trainer.name}`}
+                                  >
+                                    <svg
+                                      xmlns="http://www.w3.org/2000/svg"
+                                      viewBox="0 0 24 24"
+                                      fill="none"
+                                      stroke="currentColor"
+                                      strokeWidth="2"
+                                      strokeLinecap="round"
+                                      strokeLinejoin="round"
+                                      className="h-4 w-4"
                                     >
-                                      <td className="soft-td font-medium text-slate-900">
-                                        <a href={`/employees/${trainer.id}`} className="soft-link">
-                                          {trainer.name}
-                                        </a>
-                                      </td>
-                                      <td className="soft-td !text-center tabular-nums">
-                                        {nf1.format(trainer.freeTrialUnits)}
-                                      </td>
-                                      <td className="soft-td !text-center tabular-nums">
-                                        {nf1.format(trainer.paidTrialUnits)}
-                                      </td>
-                                      <td className="soft-td !text-center tabular-nums">
-                                        {nf1.format(trainer.paidSessionUnits)}
-                                      </td>
-                                      <td className="soft-td !text-center tabular-nums">
-                                        {nf1.format(trainer.groupSessionUnits)}
-                                      </td>
-                                      <td className="soft-td !text-center tabular-nums font-semibold">
-                                        {trainer.totalUnitsLabel}
-                                      </td>
-                                      <td className="soft-td text-center">
-                                        <Link
-                                          href={historyHref}
-                                          className="inline-flex items-center gap-2 whitespace-nowrap rounded-md px-2.5 py-1 text-slate-500 hover:bg-slate-100 hover:text-slate-700"
-                                          title="View detail"
-                                          aria-label={`View detail for ${trainer.name}`}
-                                        >
-                                          <svg
-                                            xmlns="http://www.w3.org/2000/svg"
-                                            viewBox="0 0 24 24"
-                                            fill="none"
-                                            stroke="currentColor"
-                                            strokeWidth="2"
-                                            strokeLinecap="round"
-                                            strokeLinejoin="round"
-                                            className="h-4 w-4"
-                                          >
-                                            <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
-                                            <path d="M14 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z" />
-                                          </svg>
-                                          <span className="text-xs font-medium whitespace-nowrap">view detail</span>
-                                        </Link>
-                                      </td>
-                                    </tr>
-                                  );
-                                })}
-                                <tr className="bg-slate-50/70">
-                                  <td className="soft-td font-semibold text-slate-800">
-                                    Total {branchLabel}
-                                  </td>
-                                  <td className="soft-td !text-center tabular-nums font-semibold">
-                                    {nf1.format(group.totals.freeTrialUnits)}
-                                  </td>
-                                  <td className="soft-td !text-center tabular-nums font-semibold">
-                                    {nf1.format(group.totals.paidTrialUnits)}
-                                  </td>
-                                  <td className="soft-td !text-center tabular-nums font-semibold">
-                                    {nf1.format(group.totals.paidSessionUnits)}
-                                  </td>
-                                  <td className="soft-td !text-center tabular-nums font-semibold">
-                                    {nf1.format(group.totals.groupSessionUnits)}
-                                  </td>
-                                  <td className="soft-td !text-center tabular-nums font-semibold">
-                                    {nf1.format(group.totals.totalUnits)}
-                                  </td>
-                                  <td className="soft-td" />
-                                </tr>
-                              </tbody>
-                            </table>
-                          </div>
-                        </details>
-                      );
-                    })}
+                                      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+                                      <path d="M14 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z" />
+                                    </svg>
+                                    <span className="text-xs font-medium whitespace-nowrap">view detail</span>
+                                  </Link>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
 
-                    <div className="mt-2 border-t border-slate-200 pt-3">
+                    <div className="mt-3">
                       <div className="flex flex-wrap items-center justify-between gap-3">
                         <span className="text-sm font-semibold text-slate-800">Grand Total</span>
                         <div className="flex flex-wrap items-center gap-4 text-sm font-semibold text-slate-700 tabular-nums">
@@ -1598,9 +1537,234 @@ export default async function KpiPage({
                     </div>
                   </>
                 )}
+                </div>
               </div>
-            </div>
-          </details>
+            </details>
+          ) : (
+            <details className="group mt-4 rounded-xl bg-white/60 shadow-sm">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl p-4 hover:bg-white/80 transition-colors [&::-webkit-details-marker]:hidden">
+                <div className="flex items-center gap-3">
+                  <svg
+                    className="h-4 w-4 text-slate-500 transition-transform group-open:rotate-90"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    strokeWidth={2}
+                  >
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+                  </svg>
+                  <div>
+                    <div className="text-sm font-semibold text-slate-900">
+                      🧑‍🏫 Trainer Conduct KPI
+                    </div>
+                    <div className="mt-0.5 text-xs text-slate-600">
+                      {trainerWindow.label}
+                    </div>
+                  </div>
+                </div>
+              </summary>
+
+              <div className="border-t border-slate-100 px-4 pb-4 pt-3">
+                <div className="flex flex-wrap items-end justify-between gap-3">
+                  <AutoRefreshQueryForm
+                    action="/kpi"
+                    className="flex flex-wrap items-end gap-3"
+                  >
+                    {/* Preserve other params */}
+                    <input type="hidden" name="fy" value={String(fiscalYearEnd)} />
+                    {selectedBranchId && selectedBranchId !== ALL_BRANCHES && (
+                      <input type="hidden" name="branchId" value={selectedBranchId} />
+                    )}
+                    <label className="block">
+                      <div className="text-xs text-slate-600">Month</div>
+                      <input
+                        name="trainerMonth"
+                        type="month"
+                        defaultValue={trainerMonthValue}
+                        className="soft-input mt-1"
+                      />
+                    </label>
+
+                    <label className="block">
+                      <div className="text-xs text-slate-600">Period</div>
+                      <select
+                        name="trainerMode"
+                        defaultValue={trainerMode}
+                        className="soft-select mt-1"
+                      >
+                        <option value="branch">Calendar month</option>
+                        <option value="salary">Salary (16–15)</option>
+                      </select>
+                    </label>
+                  </AutoRefreshQueryForm>
+
+                  <DownloadCsvButton
+                    fileName={conductCsvFileName}
+                    headers={conductCsvHeaders}
+                    rows={conductCsvRows}
+                    label="Download CSV"
+                  />
+                </div>
+
+                <div className="mt-4 space-y-3">
+                  {trainerKpiList.length === 0 ? (
+                    <div className="rounded-lg bg-white/70 p-4 text-sm text-slate-700">
+                      No trainer conduct data for this period.
+                    </div>
+                  ) : (
+                    <>
+                      {trainerConductByBranch.map((group) => {
+                        const branchLabel = group.branchName ?? "No branch";
+                        return (
+                          <details key={group.key} className="group/branch rounded-xl bg-white/60 shadow-sm">
+                            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl p-4 hover:bg-white/80 transition-colors [&::-webkit-details-marker]:hidden">
+                              <div className="flex items-center gap-3">
+                                <svg
+                                  className="h-4 w-4 text-slate-500 transition-transform group-open/branch:rotate-90"
+                                  fill="none"
+                                  viewBox="0 0 24 24"
+                                  stroke="currentColor"
+                                  strokeWidth={2}
+                                >
+                                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+                                </svg>
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span className="text-sm font-semibold text-slate-900">{branchLabel}</span>
+                                  {group.branchId ? (
+                                    <BranchPill
+                                      code={group.branchCode}
+                                      name={group.branchName}
+                                      color={group.branchColor}
+                                      status={group.branchStatus}
+                                      className="text-[10px]"
+                                    />
+                                  ) : null}
+                                </div>
+                              </div>
+                              <div className="flex items-center gap-3">
+                                <span className="text-sm font-semibold text-slate-700 tabular-nums">
+                                  {nf1.format(group.totals.totalUnits)} units
+                                </span>
+                              </div>
+                            </summary>
+
+                            <div className="border-t border-slate-100 overflow-x-auto">
+                              <table className="min-w-[800px] w-full border-separate border-spacing-0 text-sm">
+                                <thead>
+                                  <tr className="soft-thead text-left text-xs font-semibold tracking-wide uppercase">
+                                    <th className="soft-th">Trainer</th>
+                                    <th className="soft-th !text-center tabular-nums">Free Trial</th>
+                                    <th className="soft-th !text-center tabular-nums">Paid Trial</th>
+                                    <th className="soft-th !text-center tabular-nums">Paid Session</th>
+                                    <th className="soft-th !text-center tabular-nums">Group Class</th>
+                                    <th className="soft-th !text-center tabular-nums">Total</th>
+                                    <th className="soft-th w-28 min-w-[120px] !text-center">Detail</th>
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  {group.rows.map((trainer) => {
+                                    const qs = new URLSearchParams();
+                                    qs.set("trainerMonth", trainerMonthValue);
+                                    qs.set("trainerMode", trainerMode);
+                                    const historyHref = `/kpi/conduct/${trainer.id}?${qs.toString()}`;
+
+                                    return (
+                                      <tr
+                                        key={trainer.id}
+                                        className="bg-white/60 hover:bg-slate-50/80 transition-colors"
+                                      >
+                                        <td className="soft-td font-medium text-slate-900">
+                                          <a href={`/employees/${trainer.id}`} className="soft-link">
+                                            {trainer.name}
+                                          </a>
+                                        </td>
+                                        <td className="soft-td !text-center tabular-nums">
+                                          {nf1.format(trainer.freeTrialUnits)}
+                                        </td>
+                                        <td className="soft-td !text-center tabular-nums">
+                                          {nf1.format(trainer.paidTrialUnits)}
+                                        </td>
+                                        <td className="soft-td !text-center tabular-nums">
+                                          {nf1.format(trainer.paidSessionUnits)}
+                                        </td>
+                                        <td className="soft-td !text-center tabular-nums">
+                                          {nf1.format(trainer.groupSessionUnits)}
+                                        </td>
+                                        <td className="soft-td !text-center tabular-nums font-semibold">
+                                          {trainer.totalUnitsLabel}
+                                        </td>
+                                        <td className="soft-td text-center">
+                                          <Link
+                                            href={historyHref}
+                                            className="inline-flex items-center gap-2 whitespace-nowrap rounded-md px-2.5 py-1 text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+                                            title="View detail"
+                                            aria-label={`View detail for ${trainer.name}`}
+                                          >
+                                            <svg
+                                              xmlns="http://www.w3.org/2000/svg"
+                                              viewBox="0 0 24 24"
+                                              fill="none"
+                                              stroke="currentColor"
+                                              strokeWidth="2"
+                                              strokeLinecap="round"
+                                              strokeLinejoin="round"
+                                              className="h-4 w-4"
+                                            >
+                                              <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+                                              <path d="M14 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z" />
+                                            </svg>
+                                            <span className="text-xs font-medium whitespace-nowrap">view detail</span>
+                                          </Link>
+                                        </td>
+                                      </tr>
+                                    );
+                                  })}
+                                  <tr className="bg-slate-50/70">
+                                    <td className="soft-td font-semibold text-slate-800">
+                                      Total {branchLabel}
+                                    </td>
+                                    <td className="soft-td !text-center tabular-nums font-semibold">
+                                      {nf1.format(group.totals.freeTrialUnits)}
+                                    </td>
+                                    <td className="soft-td !text-center tabular-nums font-semibold">
+                                      {nf1.format(group.totals.paidTrialUnits)}
+                                    </td>
+                                    <td className="soft-td !text-center tabular-nums font-semibold">
+                                      {nf1.format(group.totals.paidSessionUnits)}
+                                    </td>
+                                    <td className="soft-td !text-center tabular-nums font-semibold">
+                                      {nf1.format(group.totals.groupSessionUnits)}
+                                    </td>
+                                    <td className="soft-td !text-center tabular-nums font-semibold">
+                                      {nf1.format(group.totals.totalUnits)}
+                                    </td>
+                                    <td className="soft-td" />
+                                  </tr>
+                                </tbody>
+                              </table>
+                            </div>
+                          </details>
+                        );
+                      })}
+
+                      <div className="mt-2 border-t border-slate-200 pt-3">
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <span className="text-sm font-semibold text-slate-800">Grand Total</span>
+                          <div className="flex flex-wrap items-center gap-4 text-sm font-semibold text-slate-700 tabular-nums">
+                            <span>Free Trial: {nf1.format(trainerConductGrandTotal.freeTrialUnits)}</span>
+                            <span>Paid Trial: {nf1.format(trainerConductGrandTotal.paidTrialUnits)}</span>
+                            <span>Paid Session: {nf1.format(trainerConductGrandTotal.paidSessionUnits)}</span>
+                            <span>Group Class: {nf1.format(trainerConductGrandTotal.groupSessionUnits)}</span>
+                            <span className="text-base text-slate-900">Total: {nf1.format(trainerConductGrandTotal.totalUnits)}</span>
+                          </div>
+                        </div>
+                      </div>
+                    </>
+                  )}
+                </div>
+              </div>
+            </details>
+          )
         ) : null}
 
         {!isTrainerView && periodMode === "yearly" ? (
@@ -1617,7 +1781,13 @@ export default async function KpiPage({
                   <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
                 </svg>
                 <div>
-                  <div className="text-sm font-semibold text-slate-900">🏢 Company KPI (Monthly)</div>
+                  <div className="text-sm font-semibold text-slate-900">
+                    {isAllBranches
+                      ? "🏢 Company KPI"
+                      : selectedBranch
+                        ? `🏬 Branch KPI (${selectedBranch.code ?? selectedBranch.name})`
+                        : "🏬 Branch KPI"}
+                  </div>
                   <div className="mt-0.5 text-xs text-slate-600">{rangeLabel}</div>
                 </div>
               </div>
@@ -1646,28 +1816,29 @@ export default async function KpiPage({
                     </select>
                   </label>
 
-                  <label className="block">
-                    <div className="text-xs text-slate-600">
-                      {t(locale, "table.branch")}
-                    </div>
-                    <select
-                      name="branchId"
-                      defaultValue={selectedBranchId ?? ""}
-                      disabled={Boolean(scopedBranchId)}
-                      className="soft-select mt-1"
-                    >
-                      {!scopedBranchId && (
+                  {scopedBranchId ? (
+                    <input type="hidden" name="branchId" value={scopedBranchId} />
+                  ) : (
+                    <label className="block">
+                      <div className="text-xs text-slate-600">
+                        {t(locale, "table.branch")}
+                      </div>
+                      <select
+                        name="branchId"
+                        defaultValue={selectedBranchId ?? ""}
+                        className="soft-select mt-1"
+                      >
                         <option value={ALL_BRANCHES}>
                           {t(locale, "kpi.allBranches")}
                         </option>
-                      )}
-                      {branches.map((b) => (
-                        <option key={b.id} value={b.id}>
-                          {b.code ?? b.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                        {branches.map((b) => (
+                          <option key={b.id} value={b.id}>
+                            {b.code ?? b.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
                 </AutoRefreshQueryForm>
 
                 <DownloadCsvButton

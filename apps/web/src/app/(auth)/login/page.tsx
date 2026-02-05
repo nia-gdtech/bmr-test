@@ -10,7 +10,7 @@ export default async function LoginPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const sp = await searchParams;
-  const nextPath = typeof sp.next === "string" ? sp.next : "/customers";
+  const nextPath = typeof sp.next === "string" ? sp.next : "/scheduling";
 
   const branches = await prisma.branch.findMany({
     where: { status: "active" },

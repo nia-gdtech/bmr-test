@@ -1,6 +1,6 @@
 import { BranchPill } from "@/components/BranchPill";
 import { prisma } from "@/lib/db";
-import { getRole } from "@/lib/auth";
+import { getBranchId, getRole } from "@/lib/auth";
 import { can } from "@/lib/permissions";
 import { recomputeCustomerGlobalStatus } from "@/lib/customerStatus";
 import Link from "next/link";
@@ -51,13 +51,16 @@ export default async function CustomerDetailPage({
   const { id } = await params;
   const locale = await getLocale();
 
-  // Keep the stored globalStatus in sync with tickets/expiry.
-  await recomputeCustomerGlobalStatus(prisma, id);
+  const role = await getRole();
+  const branchId = await getBranchId();
+  const scopedBranchId =
+    (role === "cs" || role === "trainer") && branchId ? branchId : null;
 
   const customer = await prisma.customer.findFirst({
     where: {
       id,
       OR: [{ branchId: null }, { branch: { is: { status: "active" } } }],
+      ...(scopedBranchId ? { branchId: scopedBranchId } : {}),
     },
     include: {
       counseling: true,
@@ -135,7 +138,10 @@ export default async function CustomerDetailPage({
     },
   });
 
-  const role = await getRole();
+  if (customer) {
+    // Keep the stored globalStatus in sync with tickets/expiry.
+    await recomputeCustomerGlobalStatus(prisma, id);
+  }
   const canEdit = can(role, "customers.update");
   const canDelete = can(role, "customers.delete");
   const canUploadAssessment =

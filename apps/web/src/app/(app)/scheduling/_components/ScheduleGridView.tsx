@@ -697,7 +697,7 @@ function CreateReservationModal({
               <div className="grid grid-cols-2 gap-3">
                 <label className="block">
                   <div className="text-xs font-semibold text-slate-500 uppercase">
-                    TRIAL
+                    Inquiry
                   </div>
                   <select
                     name="whyBooking"
@@ -706,9 +706,21 @@ function CreateReservationModal({
                     className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
                   >
                     <option value="">—</option>
-                    <option value="Online">Online</option>
+                    {trialWhyBooking &&
+                    ![
+                      "WhatsApp",
+                      "Instagram",
+                      "Telphone",
+                      "Walk In",
+                      "Other",
+                    ].includes(trialWhyBooking) ? (
+                      <option value={trialWhyBooking}>{trialWhyBooking} (legacy)</option>
+                    ) : null}
+                    <option value="WhatsApp">Whatsapp</option>
+                    <option value="Instagram">Instagram</option>
+                    <option value="Telphone">Telphone</option>
                     <option value="Walk In">Walk In</option>
-                    <option value="WhatsApp">WhatsApp</option>
+                    <option value="Other">Other</option>
                   </select>
                 </label>
                 <label className="block">
@@ -1638,7 +1650,7 @@ function EditReservationModal({
               <div className="grid grid-cols-2 gap-3">
                 <label className="block">
                   <div className="text-xs font-semibold text-slate-500 uppercase">
-                    Trial
+                    Inquiry
                   </div>
                   <select
                     name="whyBooking"
@@ -1647,9 +1659,21 @@ function EditReservationModal({
                     className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
                   >
                     <option value="">—</option>
-                    <option value="Online">Online</option>
+                    {trialWhyBooking &&
+                    ![
+                      "WhatsApp",
+                      "Instagram",
+                      "Telphone",
+                      "Walk In",
+                      "Other",
+                    ].includes(trialWhyBooking) ? (
+                      <option value={trialWhyBooking}>{trialWhyBooking} (legacy)</option>
+                    ) : null}
+                    <option value="WhatsApp">Whatsapp</option>
+                    <option value="Instagram">Instagram</option>
+                    <option value="Telphone">Telphone</option>
                     <option value="Walk In">Walk In</option>
-                    <option value="WhatsApp">WhatsApp</option>
+                    <option value="Other">Other</option>
                   </select>
                 </label>
                 <label className="block">

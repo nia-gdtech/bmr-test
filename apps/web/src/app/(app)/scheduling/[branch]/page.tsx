@@ -7,6 +7,7 @@ import { getLocale, t, type Locale } from "@/lib/i18n";
 import { createSessionWithOptionalBookingAction } from "../actions";
 import { GLOBAL_STATUS_LABELS } from "@/lib/customerLabels";
 import { can } from "@/lib/permissions";
+import { redirect } from "next/navigation";
 
 function toDateInput(d: Date): string {
   // Use UTC to avoid timezone shifting - database stores dates in UTC
@@ -118,7 +119,8 @@ export default async function BranchSchedulingPage({
   const locale = await getLocale();
   const role = await getRole();
   const canAdd = can(role, "scheduling.manage");
-  const scopedBranchId = role === "cs" ? await getBranchId() : null;
+  const branchId = await getBranchId();
+  const scopedBranchId = (role === "cs" || role === "trainer") && branchId ? branchId : null;
   const resolvedParams = (await params) ?? {};
   const branchCode =
     typeof resolvedParams.branch === "string"
@@ -159,21 +161,20 @@ export default async function BranchSchedulingPage({
   }
 
   if (scopedBranchId && branch.id !== scopedBranchId) {
-    return (
-      <div>
-        <div className="mb-4">
-          <Link
-            href="/scheduling"
-            className="text-xs text-slate-500 hover:text-slate-700"
-          >
-            Back to Scheduling
-          </Link>
-        </div>
-        <div className="rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900">
-          Forbidden: CS can only view their own branch schedule.
-        </div>
-      </div>
-    );
+    const myBranch = await prisma.branch.findUnique({
+      where: { id: scopedBranchId },
+      select: { code: true },
+    });
+    const code = String(myBranch?.code ?? "").trim();
+    if (code) {
+      const usp = new URLSearchParams();
+      if (typeof sp.date === "string" && sp.date) usp.set("date", sp.date);
+      if (typeof sp.reservationRef === "string" && sp.reservationRef)
+        usp.set("reservationRef", sp.reservationRef);
+      const qs = usp.toString();
+      redirect(qs ? `/scheduling/${code}?${qs}` : `/scheduling/${code}`);
+    }
+    redirect("/scheduling");
   }
 
   const dateStart = new Date(date);
